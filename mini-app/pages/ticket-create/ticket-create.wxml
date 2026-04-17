@@ -1,0 +1,72 @@
+<!--pages/ticket-create/ticket-create.wxml-->
+<view class="container" bindtap="hideSearch">
+  <view class="card">
+    <!-- 设备标题搜索 -->
+    <view class="form-item">
+      <text class="form-label">工单标题 *</text>
+      <view class="search-wrap">
+        <input
+          class="input-field"
+          placeholder="输入设备名称或编号搜索"
+          value="{{searchKeyword}}"
+          bindinput="onTitleInput"
+          maxlength="100"
+        />
+        <view wx:if="{{selectedDevice}}" class="selected-device">
+          <text class="device-tag">✓ {{selectedDevice.name}} ({{selectedDevice.code}})</text>
+          <text class="clear-btn" bindtap="clearDevice">✕</text>
+        </view>
+        <view wx:if="{{showSearchPanel && searchResults.length > 0}}" class="search-panel">
+          <view
+            wx:for="{{searchResults}}"
+            wx:key="id"
+            class="search-item"
+            data-idx="{{index}}"
+            bindtap="onSelectDevice"
+          >
+            <text class="search-name">{{item.name}}</text>
+            <text class="search-code">{{item.code}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">工单类型</text>
+      <picker mode="selector" range="{{typeOptions}}" range-key="label" bindchange="onTypeChange">
+        <view class="picker-field">
+          {{typeOptions[0].label}}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">优先级</text>
+      <picker mode="selector" range="{{priorityOptions}}" range-key="label" bindchange="onPriorityChange">
+        <view class="picker-field">
+          {{priorityOptions[1].label}}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <view wx:if="{{form.type === 'NEW_BUILD'}}" class="tip-box">
+      <text>建设工单创建后将进入4步流程：基础 → 放线 → 立杆 → 设备安装调试</text>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">问题描述 *</text>
+      <textarea
+        class="input-field desc-field"
+        placeholder="请详细描述问题现象或建设需求"
+        value="{{form.description}}"
+        bindinput="onDescInput"
+      />
+    </view>
+  </view>
+
+  <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
+    提交工单
+  </button>
+</view>

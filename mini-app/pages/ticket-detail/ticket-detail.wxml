@@ -1,0 +1,136 @@
+<!--pages/ticket-detail/ticket-detail.wxml-->
+<view class="container" wx:if="{{ticket}}">
+  <!-- 基本信息 -->
+  <view class="card">
+    <view class="flex flex-between" style="margin-bottom: 16rpx;">
+      <text class="ticket-no">{{ticket.ticketNo}}</text>
+      <view class="status-tag status-{{ticket.status.toLowerCase().replace('_', '-')}}">
+        {{ticket.statusText}}
+      </view>
+    </view>
+    <text class="detail-title">{{ticket.title}}</text>
+
+    <view class="info-grid">
+      <view class="info-item">
+        <text class="info-label">类型</text>
+        <text class="info-value">{{ticket.typeText}}</text>
+      </view>
+      <view class="info-item">
+        <text class="info-label">优先级</text>
+        <text class="info-value priority-{{ticket.priority.toLowerCase()}}">{{ticket.priority}}</text>
+      </view>
+      <view class="info-item">
+        <text class="info-label">创建人</text>
+        <text class="info-value">{{ticket.creator.realName}}</text>
+      </view>
+      <view class="info-item">
+        <text class="info-label">指派人</text>
+        <text class="info-value">{{ticket.assignee.realName || '未指派'}}</text>
+      </view>
+      <view class="info-item" wx:if="{{ticket.device}}">
+        <text class="info-label">关联设备</text>
+        <text class="info-value">{{ticket.device.code}} {{ticket.device.name}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 问题描述 -->
+  <view class="card">
+    <text class="card-title">问题描述</text>
+    <text class="description">{{ticket.description}}</text>
+  </view>
+
+  <!-- 处理方案 -->
+  <view class="card" wx:if="{{ticket.solution}}">
+    <text class="card-title">处理方案</text>
+    <text class="description">{{ticket.solution}}</text>
+  </view>
+
+  <!-- 评论列表 -->
+  <view class="card">
+    <text class="card-title">处理记录 ({{ticket.comments.length}})</text>
+    <view wx:if="{{ticket.comments.length === 0}}" class="text-muted" style="padding: 20rpx 0;">暂无记录</view>
+    <view class="comment-item" wx:for="{{ticket.comments}}" wx:key="id">
+      <view class="flex flex-between">
+        <text class="comment-author">{{item.user.realName}}</text>
+        <text class="text-muted">{{item.createdAt}}</text>
+      </view>
+      <text class="comment-content">{{item.content}}</text>
+    </view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-bar">
+    <!-- 待处理 → 指派（管理员） -->
+    <!-- 已指派 → 开始处理（被指派人） -->
+    <button
+      wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}"
+      class="btn-primary"
+      bindtap="handleStart"
+    >开始处理</button>
+
+    <!-- 处理中 → 提交完成（被指派人） -->
+    <button
+      wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}"
+      class="btn-primary"
+      bindtap="showCompleteForm"
+    >提交完成</button>
+  </view>
+
+  <!-- 评论输入 -->
+  <view class="comment-input-bar">
+    <input class="comment-input" placeholder="添加评论..." value="{{commentText}}" bindinput="onCommentInput" />
+    <button class="comment-send" size="mini" type="primary" bindtap="submitComment" disabled="{{!commentText}}">发送</button>
+  </view>
+
+  <!-- 完成弹窗 -->
+  <view class="modal-mask" wx:if="{{showCompleteModal}}" bindtap="hideCompleteForm">
+    <view class="modal-content" catchtap="">
+      <text class="modal-title">提交完成</text>
+      <textarea
+        class="input-field"
+        placeholder="请描述处理方案和结果"
+        value="{{solutionText}}"
+        bindinput="onSolutionInput"
+        style="height: 200rpx; width: 100%;"
+      />
+      <view class="modal-actions">
+        <button class="btn-cancel" bindtap="hideCompleteForm">取消</button>
+        <button class="btn-primary" style="flex: 1;" bindtap="handleComplete">提交</button>
+      </view>
+    </view>
+  
+    <!-- 建设工单步骤进度 -->
+    <view wx:if="{{ticket.type == 'NEW_BUILD'}}" class="section">
+      <view class="section-title">建设进度</view>
+      <view class="build-steps">
+        <view class="build-step {{ticket.step1Status ? 'done' : (ticket.currentStep == 1 ? 'active' : '')}}">
+          <text class="bs-num">1</text>
+          <text class="bs-label">基础</text>
+          <text class="bs-status">{{ticket.step1Status == 'completed' ? '✓' : ticket.step1Status == 'skipped' ? '跳过' : ''}}</text>
+        </view>
+        <view class="build-step {{ticket.step2Status ? 'done' : (ticket.currentStep == 2 ? 'active' : '')}}">
+          <text class="bs-num">2</text>
+          <text class="bs-label">放线</text>
+          <text class="bs-status">{{ticket.step2Status ? '✓' : ''}}</text>
+        </view>
+        <view class="build-step {{ticket.step3Status ? 'done' : (ticket.currentStep == 3 ? 'active' : '')}}">
+          <text class="bs-num">3</text>
+          <text class="bs-label">立杆</text>
+          <text class="bs-status">{{ticket.step3Status == 'completed' ? '✓' : ticket.step3Status == 'skipped' ? '跳过' : ''}}</text>
+        </view>
+        <view class="build-step {{ticket.step4Status ? 'done' : (ticket.currentStep == 4 ? 'active' : '')}}">
+          <text class="bs-num">4</text>
+          <text class="bs-label">安装调试</text>
+          <text class="bs-status">{{ticket.step4Status ? '✓' : ''}}</text>
+        </view>
+      </view>
+      <!-- 进入步骤处理 -->
+      <button wx:if="{{ticket.currentStep > 0 && ticket.assigneeId == userInfo.id}}" class="btn-step" bindtap="goToSteps">继续处理步骤 →</button>
+    </view>
+</view>
+</view>
+
+<view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
+  <text class="text-muted">加载中...</text>
+</view>

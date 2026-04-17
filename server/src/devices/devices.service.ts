@@ -1,0 +1,194 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '../common/prisma.service';
+
+@Injectable()
+export class DevicesService {
+  private readonly logger = new Logger(DevicesService.name);
+
+  constructor(private prisma: PrismaService) {}
+
+  async list(query: any) {
+    const { page = 1, pageSize = 50, keyword, status, categoryId } = query;
+    const where: any = {};
+    if (status) where.status = status;
+    if (categoryId) where.categoryId = categoryId;
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { code: { contains: keyword, mode: 'insensitive' } },
+        { location: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+    const skip = (Number(page) - 1) * Number(pageSize);
+    const [list, total] = await Promise.all([
+      this.prisma.device.findMany({
+        where, skip, take: Number(pageSize), orderBy: { createdAt: 'desc' },
+        include: {
+          category: { select: { id: true, name: true } },
+          _count: { select: { tickets: true } },
+        },
+      }),
+      this.prisma.device.count({ where }),
+    ]);
+    return { list, total, page: Number(page), pageSize: Number(pageSize) };
+  }
+
+  async detail(id: string) {
+    return this.prisma.device.findUnique({
+      where: { id },
+      include: {
+        category: { select: { id: true, name: true } },
+        tickets: { take: 20, orderBy: { createdAt: 'desc' }, select: { id: true, ticketNo: true, title: true, status: true, priority: true, type: true, createdAt: true, assignee: { select: { realName: true } } } },
+        _count: { select: { tickets: true } },
+      },
+    });
+  }
+
+  async create(data: any) {
+    return this.prisma.device.create({
+      data: {
+        code: data.code, name: data.name, type: data.type, categoryId: data.categoryId || null,
+        location: data.location || '', longitude: data.longitude, latitude: data.latitude,
+        ipAddress: data.ipAddress, manufacturer: data.manufacturer, model: data.model,
+        installDate: data.installDate ? new Date(data.installDate) : undefined,
+        remark: data.remark,
+      },
+    });
+  }
+
+  async update(id: string, data: any) {
+    const updateData: any = {};
+    const fields = ['name', 'type', 'categoryId', 'location', 'longitude', 'latitude', 'ipAddress',
+      'manufacturer', 'model', 'remark', 'cableMeters', 'powerType', 'meterNo',
+      'contactName', 'contactPhone', 'poleInstalled', 'status'];
+    fields.forEach(f => { if (data[f] !== undefined) updateData[f] = data[f]; });
+    if (data.installDate) updateData.installDate = new Date(data.installDate);
+    return this.prisma.device.update({ where: { id }, data: updateData });
+  }
+
+  async delete(id: string) {
+    return this.prisma.device.delete({ where: { id } });
+  }
+
+  async stats() {
+    const [total, online, offline, fault, maintenance] = await Promise.all([
+      this.prisma.device.count(),
+      this.prisma.device.count({ where: { status: 'ONLINE' } }),
+      this.prisma.device.count({ where: { status: 'OFFLINE' } }),
+      this.prisma.device.count({ where: { status: 'FAULT' } }),
+      this.prisma.device.count({ where: { status: 'MAINTENANCE' } }),
+    ]);
+    return { total, online, offline, fault, maintenance };
+  }
+
+  async mapDevices(keyword?: string) {
+    const where: any = { latitude: { not: null }, longitude: { not: null } };
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { code: { contains: keyword, mode: 'insensitive' } },
+        { location: { contains: keyword, mode: 'insensitive' } },
+      ];
+    }
+    return this.prisma.device.findMany({
+      where,
+      select: { id: true, code: true, name: true, type: true, location: true, status: true, longitude: true, latitude: true },
+    });
+  }
+
+  async search(keyword: string) {
+    if (!keyword) return [];
+    return this.prisma.device.findMany({
+      where: { OR: [
+        { name: { contains: keyword, mode: 'insensitive' } },
+        { code: { contains: keyword, mode: 'insensitive' } },
+      ]},
+      select: { id: true, code: true, name: true, location: true, longitude: true, latitude: true, status: true },
+      take: 20,
+    });
+  }
+
+  // ========== 设备状态自动联动 ==========
+  async syncDeviceStatus(deviceId: string) {
+    if (!deviceId) return;
+    const activeTicket = await this.prisma.ticket.findFirst({
+      where: {
+        deviceId,
+        status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_REVIEW', 'REOPENED'] },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let newStatus = 'ONLINE';
+    if (activeTicket) {
+      if (activeTicket.assigneeId && ['ASSIGNED', 'IN_PROGRESS', 'PENDING_REVIEW'].includes(activeTicket.status)) {
+        newStatus = 'MAINTENANCE';
+      } else {
+        newStatus = 'FAULT';
+      }
+    }
+
+    await this.prisma.device.update({
+      where: { id: deviceId },
+      data: { status: newStatus as any },
+    });
+
+    this.logger.log(`设备 ${deviceId} 状态同步为: ${newStatus}`);
+  }
+
+  // ========== CSV 导入 ==========
+  async importCsv(csvContent: string) {
+    const lines = csvContent.trim().split('\n');
+    if (lines.length < 2) throw new Error('CSV 文件为空或只有表头');
+
+    const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const codeIdx = header.findIndex(h => h.includes('编号') || h === 'code');
+    const nameIdx = header.findIndex(h => h.includes('名称') || h === 'name');
+    const lngIdx = header.findIndex(h => h.includes('经度') || h === 'longitude' || h === 'lng');
+    const latIdx = header.findIndex(h => h.includes('纬度') || h === 'latitude' || h === 'lat');
+    const locationIdx = header.findIndex(h => h.includes('位置') || h === 'location');
+    const typeIdx = header.findIndex(h => h.includes('类型') || h === 'type');
+
+    if (codeIdx === -1 || nameIdx === -1 || lngIdx === -1 || latIdx === -1) {
+      throw new Error('CSV 必须包含: 设备编号/编码、设备名称、经度/longitude、纬度/latitude');
+    }
+
+    let success = 0, failed = 0;
+    const errors: string[] = [];
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+      const code = cols[codeIdx];
+      const name = cols[nameIdx];
+      const longitude = parseFloat(cols[lngIdx]);
+      const latitude = parseFloat(cols[latIdx]);
+
+      if (!code || !name) { failed++; errors.push(`第${i + 1}行: 缺少编号或名称`); continue; }
+      if (isNaN(longitude) || isNaN(latitude)) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
+
+      try {
+        const existing = await this.prisma.device.findUnique({ where: { code } });
+        if (existing) {
+          await this.prisma.device.update({
+            where: { code },
+            data: { name, longitude, latitude, location: cols[locationIdx] || existing.location, type: cols[typeIdx] || existing.type },
+          });
+        } else {
+          await this.prisma.device.create({
+            data: {
+              code, name, longitude, latitude,
+              location: cols[locationIdx] || '',
+              type: cols[typeIdx] || '摄像头',
+            },
+          });
+        }
+        success++;
+      } catch (e) {
+        failed++;
+        errors.push(`第${i + 1}行: ${e.message}`);
+      }
+    }
+
+    return { success, failed, errors: errors.slice(0, 20) };
+  }
+}

@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ========== 用户与角色 ==========
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  TECHNICIAN
+  VIEWER
+}
+
+model User {
+  id          String   @id @default(uuid())
+  username    String   @unique
+  password    String
+  realName    String   @map("real_name")
+  phone       String?  @unique
+  avatar      String?
+  role        UserRole @default(TECHNICIAN)
+  department  String?
+  isActive    Boolean  @default(true) @map("is_active")
+  wxOpenId    String?  @unique @map("wx_open_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  createdTickets  Ticket[]       @relation("TicketCreator")
+  assignedTickets Ticket[]       @relation("TicketAssignee")
+  comments        TicketComment[]
+  operationLogs   OperationLog[]
+
+  @@map("users")
+}
+
+// ========== 设备分类（二级：区域 → 项目）==========
+
+model DeviceCategory {
+  id        String           @id @default(uuid())
+  name      String
+  code      String?
+  parentId  String?          @map("parent_id")
+  parent    DeviceCategory?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children  DeviceCategory[] @relation("CategoryParent")
+  level     Int              @default(1)         // 1=区域 2=项目
+  sort      Int              @default(0)
+  remark    String?
+  isActive  Boolean          @default(true)      @map("is_active")
+  createdAt DateTime         @default(now())     @map("created_at")
+  updatedAt DateTime         @updatedAt          @map("updated_at")
+
+  devices   Device[]
+
+  @@map("device_categories")
+}
+
+// ========== 设备 ==========
+
+enum DeviceStatus {
+  ONLINE
+  OFFLINE
+  FAULT
+  MAINTENANCE
+  DECOMMISSIONED
+}
+
+model Device {
+  id            String           @id @default(uuid())
+  code          String           @unique
+  name          String
+  type          String
+  categoryId    String?          @map("category_id")
+  category      DeviceCategory?  @relation(fields: [categoryId], references: [id])
+  location      String
+  longitude     Float?
+  latitude      Float?
+  ipAddress     String?          @map("ip_address")
+  status        DeviceStatus     @default(ONLINE)
+  manufacturer  String?
+  model         String?
+  installDate   DateTime?        @map("install_date")
+  lastCheckAt   DateTime?        @map("last_check_at")
+  remark        String?
+  // ========== 建设工单同步字段 ==========
+  cableMeters   Float?           @map("cable_meters")    // 放线米数
+  powerType     String?          @map("power_type")      // 搭电方式
+  meterNo       String?          @map("meter_no")        // 表号
+  contactName   String?          @map("contact_name")    // 联系人
+  contactPhone  String?          @map("contact_phone")   // 联系方式
+  poleInstalled Boolean          @default(false) @map("pole_installed") // 是否立杆
+
+  createdAt     DateTime         @default(now())     @map("created_at")
+  updatedAt     DateTime         @updatedAt          @map("updated_at")
+
+  tickets       Ticket[]
+
+  @@map("devices")
+}
+
+// ========== 工单系统 ==========
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  PENDING_REVIEW
+  COMPLETED
+  CLOSED
+  REOPENED
+}
+
+enum TicketType {
+  FAULT_REPAIR
+  REGULAR_MAINT
+  EMERGENCY
+  INSPECTION
+  UPGRADE
+  NEW_BUILD
+  OTHER
+}
+
+model Ticket {
+  id            String         @id @default(uuid())
+  ticketNo      String         @unique @map("ticket_no")
+  title         String
+  description   String
+  type          TicketType     @default(FAULT_REPAIR)
+  priority      TicketPriority @default(NORMAL)
+  status        TicketStatus   @default(PENDING)
+
+  deviceId      String?        @map("device_id")
+  device        Device?        @relation(fields: [deviceId], references: [id])
+  creatorId     String         @map("creator_id")
+  creator       User           @relation("TicketCreator", fields: [creatorId], references: [id])
+  assigneeId    String?        @map("assignee_id")
+  assignee      User?          @relation("TicketAssignee", fields: [assigneeId], references: [id])
+
+  deadline      DateTime?
+  startedAt     DateTime?      @map("started_at")
+  completedAt   DateTime?      @map("completed_at")
+  closedAt      DateTime?      @map("closed_at")
+
+  solution      String?
+  resultRemark  String?        @map("result_remark")
+  workLongitude Float?         @map("work_longitude")
+  workLatitude  Float?         @map("work_latitude")
+
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  comments      TicketComment[]
+  attachments   TicketAttachment[]
+  operationLogs OperationLog[]
+
+  // ========== 建设工单4步流程 ==========
+  currentStep       Int              @default(1)          // 当前步骤 1-4
+  step1Status       String?          @map("step1_status") // pending/completed/skipped
+  step1Remark       String?          @map("step1_remark")
+  step1Photos       String?          @map("step1_photos")
+  step1At           DateTime?        @map("step1_at")
+
+  step2Status       String?          @map("step2_status")
+  step2CableMeters  Float?           @map("step2_cable_meters")  // 放线米数
+  step2PowerType    String?          @map("step2_power_type")    // 开表/协商用电/其他
+  step2MeterNo      String?          @map("step2_meter_no")      // 表号
+  step2ContactName  String?          @map("step2_contact_name")  // 联系人
+  step2ContactPhone String?          @map("step2_contact_phone") // 联系方式
+  step2Remark       String?          @map("step2_remark")
+  step2Photos       String?          @map("step2_photos")
+  step2At           DateTime?        @map("step2_at")
+
+  step3Status       String?          @map("step3_status") // completed/skipped
+  step3Photos       String?          @map("step3_photos")
+  step3At           DateTime?        @map("step3_at")
+
+  step4Status       String?          @map("step4_status")
+  step4IpAddress    String?          @map("step4_ip_address")
+  step4Photos       String?          @map("step4_photos")
+  step4At           DateTime?        @map("step4_at")
+
+  @@index([status])
+  @@index([priority])
+  @@index([assigneeId])
+  @@index([deviceId])
+  @@index([createdAt])
+  @@map("tickets")
+}
+
+model TicketComment {
+  id        String   @id @default(uuid())
+  ticketId  String   @map("ticket_id")
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  content   String
+  images    String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_comments")
+}
+
+model TicketAttachment {
+  id        String   @id @default(uuid())
+  ticketId  String   @map("ticket_id")
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  fileName  String   @map("file_name")
+  filePath  String   @map("file_path")
+  fileSize  Int      @map("file_size")
+  fileType  String   @map("file_type")
+  uploadedBy String  @map("uploaded_by")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("ticket_attachments")
+}
+
+// ========== 操作日志 ==========
+
+model OperationLog {
+  id          String   @id @default(uuid())
+  ticketId    String   @map("ticket_id")
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  userId      String   @map("user_id")
+  user        User     @relation(fields: [userId], references: [id])
+  action      String
+  oldValue    String?  @map("old_value")
+  newValue    String?  @map("new_value")
+  remark      String?
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([ticketId])
+  @@index([userId])
+  @@map("operation_logs")
+}
+
+// ========== 系统配置 ==========
+
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_configs")
+}

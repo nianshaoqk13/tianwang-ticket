@@ -1,0 +1,71 @@
+/* pages/profile/profile.wxss */
+.user-card {
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff;
+}
+
+.user-card .user-name {
+  color: #fff;
+  font-size: 36rpx;
+  font-weight: 600;
+}
+
+.user-card .text-muted {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.avatar-large {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 48rpx;
+  font-weight: 600;
+}
+
+.menu-card {
+  padding: 0;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.menu-icon {
+  font-size: 36rpx;
+  margin-right: 20rpx;
+}
+
+.menu-text {
+  flex: 1;
+  font-size: 30rpx;
+  color: #1a1a1a;
+}
+
+.menu-arrow {
+  font-size: 32rpx;
+  color: #bfbfbf;
+}
+
+.btn-logout {
+  margin-top: 40rpx;
+  background: #fff;
+  color: #ff4d4f;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  padding: 20rpx 0;
+  border: none;
+}
+
+.btn-logout::after { border: none; }

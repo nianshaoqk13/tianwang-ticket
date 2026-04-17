@@ -1,0 +1,59 @@
+<!--pages/ticket-list/ticket-list.wxml-->
+<view class="container">
+  <!-- 搜索 -->
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索工单号/标题" confirm-type="search" bindconfirm="onSearch" />
+  </view>
+
+  <!-- 状态筛选 -->
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-list">
+      <view
+        class="filter-item {{filters.status === item.value ? 'active' : ''}}"
+        wx:for="{{statusOptions}}"
+        wx:key="value"
+        bindtap="onStatusChange"
+        data-status="{{item.value}}"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </scroll-view>
+
+  <!-- 工单列表 -->
+  <view wx:if="{{tickets.length === 0 && !loading}}" class="empty-state">
+    <text>暂无工单</text>
+  </view>
+
+  <view class="ticket-card" wx:for="{{tickets}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+    <view class="flex flex-between" style="margin-bottom: 12rpx;">
+      <text class="ticket-no">{{item.ticketNo}}</text>
+      <view class="status-tag status-{{item.status.toLowerCase().replace('_', '-')}}">
+        {{item.statusText}}
+      </view>
+    </view>
+
+    <text class="ticket-title">{{item.title}}</text>
+
+    <view class="ticket-meta">
+      <text class="text-muted">{{item.type === 'FAULT_REPAIR' ? '故障维修' : item.type === 'EMERGENCY' ? '紧急抢修' : '维护'}}</text>
+      <text class="text-muted">·</text>
+      <text class="text-muted">指派: {{item.assignee.realName || '未指派'}}</text>
+    </view>
+
+    <view class="ticket-footer">
+      <text class="text-muted">{{item.creator.realName}} 创建</text>
+      <text class="priority-{{item.priority.toLowerCase()}}">
+        {{item.priority === 'URGENT' ? '🔥 紧急' : item.priority === 'HIGH' ? '⚠️ 高' : ''}}
+      </text>
+    </view>
+  </view>
+
+  <!-- 加载更多 -->
+  <view wx:if="{{loading}}" class="flex-center" style="padding: 30rpx 0;">
+    <text class="text-muted">加载中...</text>
+  </view>
+  <view wx:if="{{!hasMore && tickets.length > 0}}" class="flex-center" style="padding: 30rpx 0;">
+    <text class="text-muted">没有更多了</text>
+  </view>
+</view>

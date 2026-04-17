@@ -1,0 +1,80 @@
+<!--pages/map/map.wxml-->
+<view class="map-page">
+  <!-- 搜索栏 -->
+  <view class="search-bar">
+    <view class="search-input-wrap">
+      <input
+        class="search-input"
+        placeholder="搜索设备名称、编号"
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+      />
+      <view class="locate-btn" bindtap="onLocate">
+        <text>📍</text>
+      </view>
+    </view>
+
+    <!-- 搜索联想结果 -->
+    <view class="search-results" wx:if="{{showSearchResult && searchResults.length > 0}}">
+      <view
+        class="search-item"
+        wx:for="{{searchResults}}"
+        wx:key="id"
+        bindtap="onResultTap"
+        data-device="{{item}}"
+      >
+        <view class="search-item-status status-{{item.status.toLowerCase()}}"></view>
+        <view class="search-item-info">
+          <text class="search-item-name">{{item.code}} {{item.name}}</text>
+          <text class="search-item-location">{{item.location}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 地图 -->
+  <map
+    id="deviceMap"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location="{{true}}"
+    style="width: 100%; height: 100%;"
+    bindcallouttap="onCalloutTap"
+  />
+
+  <!-- 状态筛选栏 -->
+  <view class="filter-bar">
+    <view
+      class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="ONLINE"
+    >
+      <view class="filter-dot" style="background: #67c23a;"></view>
+      <text>在线 {{onlineCount}}</text>
+    </view>
+    <view
+      class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="FAULT"
+    >
+      <view class="filter-dot" style="background: #f56c6c;"></view>
+      <text>故障 {{faultCount}}</text>
+    </view>
+    <view
+      class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="OFFLINE"
+    >
+      <view class="filter-dot" style="background: #909399;"></view>
+      <text>离线 {{offlineCount}}</text>
+    </view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-text">加载中...</view>
+  </view>
+</view>

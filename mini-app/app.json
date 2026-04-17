@@ -1,0 +1,58 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/index/index",
+    "pages/ticket-steps/ticket-steps",
+    "pages/ticket-list/ticket-list",
+    "pages/ticket-detail/ticket-detail",
+    "pages/ticket-create/ticket-create",
+    "pages/map/map",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#1a1a2e",
+    "navigationBarTitleText": "天网工单",
+    "navigationBarTextStyle": "white"
+  },
+  "tabBar": {
+    "color": "#8c8c8c",
+    "selectedColor": "#1890ff",
+    "backgroundColor": "#fff",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/home.png",
+        "selectedIconPath": "static/home-active.png"
+      },
+      {
+        "pagePath": "pages/ticket-list/ticket-list",
+        "text": "工单",
+        "iconPath": "static/ticket.png",
+        "selectedIconPath": "static/ticket-active.png"
+      },
+      {
+        "pagePath": "pages/map/map",
+        "text": "地图",
+        "iconPath": "static/map.png",
+        "selectedIconPath": "static/map-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "static/user.png",
+        "selectedIconPath": "static/user-active.png"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于设备地图定位和工单位置打卡"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation"
+  ]
+}

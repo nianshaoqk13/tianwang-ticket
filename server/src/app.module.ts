@@ -1,0 +1,36 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ScheduleModule } from '@nestjs/schedule';
+import { PrismaService } from './common/prisma.service';
+import { AuthModule } from './auth/auth.module';
+import { TicketsModule } from './tickets/tickets.module';
+import { DevicesModule } from './devices/devices.module';
+import { UsersModule } from './users/users.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { UploadModule } from './upload.module';
+import { DeviceCategoriesModule } from './device-categories/device-categories.module';
+import { ReportsModule } from './reports/reports.module';
+import { EventsGateway } from './common/events.gateway';
+
+@Module({
+  imports: [
+    ScheduleModule.forRoot(),
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+    JwtModule.register({
+      secret: process.env.JWT_SECRET || 'default-secret',
+      signOptions: { expiresIn: process.env.JWT_EXPIRES_IN || '7d' },
+    }),
+    AuthModule,
+    TicketsModule,
+    DevicesModule,
+    DeviceCategoriesModule,
+    UsersModule,
+    DashboardModule,
+    UploadModule,
+    ReportsModule,
+  ],
+  providers: [PrismaService, EventsGateway],
+  exports: [PrismaService, EventsGateway],
+})
+export class AppModule {}

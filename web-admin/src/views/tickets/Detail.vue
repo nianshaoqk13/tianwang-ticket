@@ -1,0 +1,122 @@
+<template>
+  <div v-loading="loading" v-if="ticket">
+    <el-card class="card-container">
+      <template #header>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start">
+          <div>
+            <h2 style="margin: 0">{{ ticket.title }}</h2>
+            <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center">
+              <span style="color: #909399">{{ ticket.ticketNo }}</span>
+              <el-tag :type="statusType(ticket.status)" size="small">{{ statusText(ticket.status) }}</el-tag>
+              <el-tag :type="priorityType(ticket.priority)" size="small" effect="plain">{{ priorityText(ticket.priority) }}</el-tag>
+            </div>
+          </div>
+          <el-space>
+            <el-button v-if="ticket.status === 'PENDING' && userStore.isManager" type="primary" @click="showAssign">指派</el-button>
+            <el-button v-if="ticket.status === 'ASSIGNED' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="handleStart">开始处理</el-button>
+            <el-button v-if="ticket.status === 'IN_PROGRESS' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="showComplete">提交完成</el-button>
+            <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">关闭工单</el-button>
+            <el-button @click="$router.back()">返回</el-button>
+          </el-space>
+        </div>
+      </template>
+
+      <el-descriptions :column="3" border size="small">
+        <el-descriptions-item label="类型">{{ typeText(ticket.type) }}</el-descriptions-item>
+        <el-descriptions-item label="创建人">{{ ticket.creator?.realName }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ dayjs(ticket.createdAt).format('YYYY-MM-DD HH:mm') }}</el-descriptions-item>
+        <el-descriptions-item label="指派人">{{ ticket.assignee?.realName || '未指派' }}</el-descriptions-item>
+        <el-descriptions-item label="关联设备">{{ ticket.device ? `${ticket.device.code} - ${ticket.device.name}` : '无' }}</el-descriptions-item>
+        <el-descriptions-item label="截止时间">{{ ticket.deadline ? dayjs(ticket.deadline).format('YYYY-MM-DD HH:mm') : '无' }}</el-descriptions-item>
+        <el-descriptions-item v-if="ticket.solution" label="处理方案" :span="3">{{ ticket.solution }}</el-descriptions-item>
+      </el-descriptions>
+
+      <el-divider />
+      <h4>问题描述</h4>
+      <p style="white-space: pre-wrap; color: #606266">{{ ticket.description }}</p>
+    </el-card>
+
+    <el-card class="card-container" style="margin-top: 16px">
+      <template #header><span>处理记录</span></template>
+      <el-timeline>
+        <el-timeline-item v-for="c in ticket.comments" :key="c.id" :timestamp="dayjs(c.createdAt).format('YYYY-MM-DD HH:mm')" placement="top">
+          <el-card shadow="never">
+            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
+              <el-avatar :size="28">{{ c.user?.realName?.charAt(0) }}</el-avatar>
+              <b>{{ c.user?.realName }}</b>
+            </div>
+            <p>{{ c.content }}</p>
+          </el-card>
+        </el-timeline-item>
+      </el-timeline>
+      <el-divider />
+      <div style="display: flex; gap: 12px">
+        <el-input v-model="commentText" placeholder="添加评论..." type="textarea" :rows="2" />
+        <el-button type="primary" :disabled="!commentText" @click="submitComment">发表</el-button>
+      </div>
+    </el-card>
+
+    <el-dialog v-model="assignVisible" title="指派工单" width="400px">
+      <el-select v-model="assigneeId" placeholder="选择维护人员" style="width: 100%"><el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" /></el-select>
+      <template #footer><el-button @click="assignVisible = false">取消</el-button><el-button type="primary" @click="confirmAssign">确认</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="completeVisible" title="提交完成" width="500px">
+      <el-input v-model="solution" type="textarea" :rows="4" placeholder="描述处理方案和结果" />
+      <template #footer><el-button @click="completeVisible = false">取消</el-button><el-button type="primary" @click="confirmComplete">提交</el-button></template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import { ticketApi, userApi } from '@/api';
+import { useUserStore } from '@/stores/user';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import dayjs from 'dayjs';
+
+const route = useRoute();
+const userStore = useUserStore();
+const ticket = ref<any>(null);
+const loading = ref(false);
+const commentText = ref('');
+const assignVisible = ref(false);
+const assigneeId = ref('');
+const technicians = ref<any[]>([]);
+const completeVisible = ref(false);
+const solution = ref('');
+
+const statusMap: Record<string, any> = { PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' }, IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' }, COMPLETED: { text: '已完成', type: 'info' }, CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' } };
+const priorityMap: Record<string, any> = { LOW: { text: '低', type: 'info' }, NORMAL: { text: '普通', type: '' }, HIGH: { text: '高', type: 'warning' }, URGENT: { text: '紧急', type: 'danger' } };
+const typeMap: Record<string, string> = { FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修', INSPECTION: '巡检', UPGRADE: '升级改造', OTHER: '其他' };
+
+const statusText = (s: string) => statusMap[s]?.text || s;
+const statusType = (s: string) => statusMap[s]?.type || '';
+const priorityText = (p: string) => priorityMap[p]?.text || p;
+const priorityType = (p: string) => priorityMap[p]?.type || '';
+const typeText = (t: string) => typeMap[t] || t;
+
+async function loadDetail() {
+  loading.value = true;
+  try { ticket.value = (await ticketApi.detail(route.params.id as string)).data; }
+  finally { loading.value = false; }
+}
+
+async function submitComment() {
+  if (!commentText.value) return;
+  await ticketApi.addComment(ticket.value.id, { content: commentText.value });
+  commentText.value = '';
+  ElMessage.success('评论成功');
+  loadDetail();
+}
+
+function showAssign() { assigneeId.value = ''; assignVisible.value = true; if (!technicians.value.length) userApi.technicians().then(r => technicians.value = r.data); }
+async function confirmAssign() { if (!assigneeId.value) return; await ticketApi.assign(ticket.value.id, assigneeId.value); ElMessage.success('指派成功'); assignVisible.value = false; loadDetail(); }
+async function handleStart() { await ticketApi.start(ticket.value.id); ElMessage.success('已开始处理'); loadDetail(); }
+function showComplete() { solution.value = ''; completeVisible.value = true; }
+async function confirmComplete() { if (!solution.value) return; await ticketApi.complete(ticket.value.id, { solution: solution.value }); ElMessage.success('已提交'); completeVisible.value = false; loadDetail(); }
+function handleClose() { ElMessageBox.confirm('确认关闭？', '提示', { type: 'warning' }).then(async () => { await ticketApi.close(ticket.value.id); ElMessage.success('已关闭'); loadDetail(); }); }
+
+onMounted(loadDetail);
+</script>

@@ -1,0 +1,119 @@
+import { Controller, Get, Post, Put, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { TicketsService } from './tickets.service';
+import { JwtAuthGuard } from '../common/guards/auth.guard';
+
+@ApiTags('工单')
+@Controller('tickets')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+export class TicketsController {
+  constructor(private ticketsService: TicketsService) {}
+
+  @Get()
+  @ApiOperation({ summary: '工单列表' })
+  async list(@Query() query: any, @Request() req: any) {
+    const data = await this.ticketsService.list(query, req.user.userId, req.user.role);
+    return { code: 0, data };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: '工单详情' })
+  async detail(@Param('id') id: string) {
+    const data = await this.ticketsService.detail(id);
+    if (!data) throw new HttpException('工单不存在', HttpStatus.NOT_FOUND);
+    return { code: 0, data };
+  }
+
+  @Post()
+  @ApiOperation({ summary: '创建工单' })
+  async create(@Body() body: any, @Request() req: any) {
+    const data = await this.ticketsService.create(body, req.user.userId);
+    return { code: 0, data, message: '创建成功' };
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: '更新工单' })
+  async update(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    const data = await this.ticketsService.update(id, body, req.user.userId);
+    return { code: 0, data, message: '更新成功' };
+  }
+
+  @Post(':id/assign')
+  @ApiOperation({ summary: '指派工单' })
+  async assign(@Param('id') id: string, @Body() body: { assigneeId: string }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    const data = await this.ticketsService.assign(id, body.assigneeId, req.user.userId);
+    return { code: 0, data, message: '指派成功' };
+  }
+
+  @Post(':id/start')
+  @ApiOperation({ summary: '开始处理' })
+  async start(@Param('id') id: string, @Request() req: any) {
+    try {
+      const data = await this.ticketsService.start(id, req.user.userId);
+      return { code: 0, data, message: '已开始处理' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.FORBIDDEN);
+    }
+  }
+
+  @Post(':id/complete')
+  @ApiOperation({ summary: '提交完成' })
+  async complete(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    try {
+      const data = await this.ticketsService.complete(id, body, req.user.userId);
+      return { code: 0, data, message: '已提交' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.FORBIDDEN);
+    }
+  }
+
+  @Post(':id/close')
+  @ApiOperation({ summary: '关闭工单' })
+  async close(@Param('id') id: string, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    const data = await this.ticketsService.close(id, req.user.userId);
+    return { code: 0, data, message: '已关闭' };
+  }
+
+  @Post(':id/reopen')
+  @ApiOperation({ summary: '重开工单' })
+  async reopen(@Param('id') id: string, @Body() body: { reason: string }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    const data = await this.ticketsService.reopen(id, body.reason, req.user.userId);
+    return { code: 0, data, message: '已重开' };
+  }
+
+  @Post(':id/comments')
+  @ApiOperation({ summary: '添加评论' })
+  async addComment(@Param('id') id: string, @Body() body: any, @Request() req: any) {
+    const data = await this.ticketsService.addComment(id, body, req.user.userId);
+    return { code: 0, data };
+  }
+
+  @Get(':id/logs')
+  @ApiOperation({ summary: '操作日志' })
+  async getLogs(@Param('id') id: string) {
+    const data = await this.ticketsService.getLogs(id);
+    return { code: 0, data };
+  }
+
+  // ========== 建设工单步骤 ==========
+
+  @Post(':id/step/:step')
+  @ApiOperation({ summary: '完成建设工单步骤' })
+  async completeStep(
+    @Param('id') id: string,
+    @Param('step') step: string,
+    @Body() body: any,
+    @Request() req: any,
+  ) {
+    try {
+      const data = await this.ticketsService.completeStep(id, Number(step), body, req.user.userId);
+      return { code: 0, data, message: `第${step}步完成` };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+}

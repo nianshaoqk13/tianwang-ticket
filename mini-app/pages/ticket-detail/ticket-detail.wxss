@@ -1,0 +1,174 @@
+/* pages/ticket-detail/ticket-detail.wxss */
+.detail-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+  display: block;
+  margin-bottom: 20rpx;
+}
+
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.info-label {
+  font-size: 24rpx;
+  color: #8c8c8c;
+}
+
+.info-value {
+  font-size: 28rpx;
+  color: #1a1a1a;
+}
+
+.description {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.comment-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.comment-item:last-child {
+  border-bottom: none;
+}
+
+.comment-author {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+.comment-content {
+  font-size: 28rpx;
+  color: #333;
+  margin-top: 8rpx;
+  display: block;
+}
+
+/* 操作栏 */
+.action-bar {
+  padding: 20rpx 0;
+  position: sticky;
+  bottom: 0;
+}
+
+/* 评论输入栏 */
+.comment-input-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 16rpx 24rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  display: flex;
+  gap: 16rpx;
+  align-items: center;
+  box-shadow: 0 -2rpx 12rpx rgba(0, 0, 0, 0.04);
+}
+
+.comment-input {
+  flex: 1;
+  background: #f5f5f5;
+  border-radius: 30rpx;
+  padding: 16rpx 24rpx;
+  font-size: 28rpx;
+}
+
+.comment-send {
+  border-radius: 30rpx;
+}
+
+/* 弹窗 */
+.modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+
+.modal-content {
+  background: #fff;
+  width: 100%;
+  border-radius: 32rpx 32rpx 0 0;
+  padding: 40rpx;
+  padding-bottom: calc(40rpx + env(safe-area-inset-bottom));
+}
+
+.modal-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  display: block;
+  margin-bottom: 24rpx;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+}
+
+.btn-cancel {
+  flex: 1;
+  background: #f5f5f5;
+  color: #595959;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  border: none;
+}
+
+.btn-cancel::after { border: none; }
+
+.build-steps {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 20rpx 0;
+}
+.build-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.bs-num {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #e4e7ed;
+  color: #909399;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.build-step.active .bs-num { background: #409eff; color: #fff; }
+.build-step.done .bs-num { background: #67c23a; color: #fff; }
+.bs-label { font-size: 22rpx; color: #909399; margin-top: 6rpx; }
+.bs-status { font-size: 20rpx; color: #67c23a; margin-top: 4rpx; }
+.btn-step {
+  background: #409eff;
+  color: #fff;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  margin-top: 20rpx;
+  padding: 16rpx 0;
+}

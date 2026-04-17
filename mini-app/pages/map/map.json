@@ -1,0 +1,5 @@
+{
+  "navigationBarTitleText": "设备地图",
+  "enablePullDownRefresh": true,
+  "navigationStyle": "custom"
+}

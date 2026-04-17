@@ -1,0 +1,267 @@
+<template>
+  <div>
+    <!-- 搜索筛选 -->
+    <el-card class="card-container" style="margin-bottom: 16px">
+      <el-form :inline="true">
+        <el-form-item label="角色">
+          <el-select v-model="filters.role" clearable placeholder="全部" style="width: 130px">
+            <el-option label="管理员" value="ADMIN" />
+            <el-option label="主管" value="MANAGER" />
+            <el-option label="技术员" value="TECHNICIAN" />
+            <el-option label="查看者" value="VIEWER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="filters.isActive" clearable placeholder="全部" style="width: 100px">
+            <el-option label="正常" :value="true" />
+            <el-option label="已禁用" :value="false" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-input v-model="filters.keyword" placeholder="姓名/用户名/手机" clearable @keyup.enter="loadData" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+        </el-form-item>
+        <el-form-item style="float: right">
+          <el-button type="primary" @click="showCreate"><el-icon><Plus /></el-icon> 新增员工</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <!-- 员工表格 -->
+    <el-card class="card-container">
+      <el-table :data="users" v-loading="loading" stripe>
+        <el-table-column label="用户名" prop="username" width="140">
+          <template #default="{ row }">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <el-avatar :size="28">{{ row.realName?.charAt(0) }}</el-avatar>
+              <b>{{ row.username }}</b>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="姓名" prop="realName" width="100" />
+        <el-table-column label="角色" prop="role" width="100">
+          <template #default="{ row }">
+            <el-tag :type="roleType(row.role)" size="small" effect="dark">{{ roleText(row.role) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="手机号" prop="phone" width="130" />
+        <el-table-column label="部门" prop="department" width="120" />
+        <el-table-column label="状态" prop="isActive" width="80">
+          <template #default="{ row }">
+            <el-tag :type="row.isActive ? 'success' : 'danger'" size="small" effect="plain">
+              {{ row.isActive ? '正常' : '已禁用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="工单数" width="80">
+          <template #default="{ row }">{{ row._count?.assignedTickets || 0 }}</template>
+        </el-table-column>
+        <el-table-column label="创建时间" width="160">
+          <template #default="{ row }">{{ dayjs(row.createdAt).format('YYYY-MM-DD HH:mm') }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="200" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="showEdit(row)">
+              <el-icon><Edit /></el-icon> 编辑
+            </el-button>
+            <el-button size="small" :type="row.isActive ? 'warning' : 'success'" @click="toggleActive(row)">
+              {{ row.isActive ? '禁用' : '启用' }}
+            </el-button>
+            <el-popconfirm title="确认删除该员工？此操作不可恢复" @confirm="handleDelete(row)">
+              <template #reference>
+                <el-button size="small" type="danger"><el-icon><Delete /></el-icon></el-button>
+              </template>
+            </el-popconfirm>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+        <el-pagination
+          v-model:current-page="pagination.page"
+          v-model:page-size="pagination.pageSize"
+          :total="pagination.total"
+          :page-sizes="[10, 20, 50]"
+          layout="total, sizes, prev, pager, next, jumper"
+          @change="loadData"
+        />
+      </div>
+    </el-card>
+
+    <!-- 新增/编辑弹窗 -->
+    <el-dialog
+      v-model="modalVisible"
+      :title="isEdit ? '编辑员工' : '新增员工'"
+      width="560px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="form" :rules="rules" ref="formRef" label-width="90px">
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="form.username" :disabled="isEdit" placeholder="登录用户名" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="姓名" prop="realName">
+              <el-input v-model="form.realName" placeholder="真实姓名" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item :label="isEdit ? '重置密码' : '密码'" :prop="isEdit ? '' : 'password'">
+              <el-input v-model="form.password" type="password" show-password :placeholder="isEdit ? '留空则不修改' : '请设置密码'" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="手机号">
+              <el-input v-model="form.phone" placeholder="手机号" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="角色" prop="role">
+              <el-select v-model="form.role" style="width: 100%">
+                <el-option label="管理员" value="ADMIN" />
+                <el-option label="主管" value="MANAGER" />
+                <el-option label="技术员" value="TECHNICIAN" />
+                <el-option label="查看者" value="VIEWER" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="部门">
+              <el-input v-model="form.department" placeholder="所属部门" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="modalVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleSave" :loading="saving">保存</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, reactive, onMounted } from 'vue';
+import { userApi } from '@/api';
+import { useUserStore } from '@/stores/user';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import dayjs from 'dayjs';
+
+const userStore = useUserStore();
+const loading = ref(false);
+const saving = ref(false);
+const users = ref<any[]>([]);
+const modalVisible = ref(false);
+const isEdit = ref(false);
+const formRef = ref();
+let editId = '';
+
+const filters = reactive({ role: '', isActive: undefined as boolean | undefined, keyword: '' });
+const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
+const form = reactive({
+  username: '', password: '', realName: '', phone: '',
+  role: 'TECHNICIAN', department: '',
+});
+
+const rules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  realName: [{ required: true, message: '请输入姓名', trigger: 'blur' }],
+  password: [{ required: true, message: '请设置密码', trigger: 'blur' }],
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
+};
+
+const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
+const roleText = (r: string) => ({ ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' }[r] || r);
+
+async function loadData() {
+  loading.value = true;
+  try {
+    const params: any = { page: pagination.page, pageSize: pagination.pageSize };
+    if (filters.role) params.role = filters.role;
+    if (filters.keyword) params.keyword = filters.keyword;
+    if (filters.isActive !== undefined) params.isActive = filters.isActive;
+    const res = await userApi.list(params);
+    users.value = res.data.list;
+    pagination.total = res.data.total;
+  } finally { loading.value = false; }
+}
+
+function resetFilters() {
+  Object.assign(filters, { role: '', isActive: undefined, keyword: '' });
+  pagination.page = 1;
+  loadData();
+}
+
+function showCreate() {
+  isEdit.value = false;
+  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '' });
+  formRef.value?.resetFields();
+  modalVisible.value = true;
+}
+
+function showEdit(row: any) {
+  isEdit.value = true;
+  editId = row.id;
+  Object.assign(form, {
+    username: row.username, password: '', realName: row.realName,
+    phone: row.phone || '', role: row.role, department: row.department || '',
+  });
+  modalVisible.value = true;
+}
+
+async function handleSave() {
+  if (!isEdit.value) {
+    await formRef.value?.validate();
+  } else {
+    // 编辑时只验证非密码字段
+    if (!form.username || !form.realName || !form.role) {
+      return ElMessage.warning('请填写必填项');
+    }
+  }
+
+  saving.value = true;
+  try {
+    if (isEdit.value) {
+      const data: any = { realName: form.realName, phone: form.phone, role: form.role, department: form.department };
+      if (form.password) data.password = form.password;
+      await userApi.update(editId, data);
+      ElMessage.success('更新成功');
+    } else {
+      await userApi.create(form);
+      ElMessage.success('创建成功');
+    }
+    modalVisible.value = false;
+    loadData();
+  } catch (err: any) {
+    ElMessage.error(err?.message || '操作失败');
+  } finally { saving.value = false; }
+}
+
+function toggleActive(row: any) {
+  const action = row.isActive ? '禁用' : '启用';
+  ElMessageBox.confirm(`确认${action}员工「${row.realName}」？`, '提示', { type: 'warning' }).then(async () => {
+    await userApi.update(row.id, { isActive: !row.isActive });
+    ElMessage.success(`已${action}`);
+    loadData();
+  });
+}
+
+function handleDelete(row: any) {
+  ElMessageBox.confirm(`确认删除员工「${row.realName}」？删除后不可恢复`, '警告', { type: 'error' }).then(async () => {
+    await userApi.delete(row.id);
+    ElMessage.success('已删除');
+    loadData();
+  });
+}
+
+onMounted(loadData);
+</script>

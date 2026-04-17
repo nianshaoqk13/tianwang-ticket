@@ -1,0 +1,7 @@
+node_modules/
+*.zip
+server/dist/
+web-admin/dist/
+server/.env
+logs/
+.prisma/

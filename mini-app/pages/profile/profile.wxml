@@ -1,0 +1,48 @@
+<!--pages/profile/profile.wxml-->
+<view class="container">
+  <!-- 用户卡片 -->
+  <view class="card user-card">
+    <view class="flex" style="align-items: center; gap: 24rpx;">
+      <view class="avatar-large">{{userInfo.realName[0]}}</view>
+      <view class="flex flex-column">
+        <text class="user-name">{{userInfo.realName}}</text>
+        <text class="text-muted">{{userInfo.role === 'TECHNICIAN' ? '维护人员' : userInfo.role === 'MANAGER' ? '运维主管' : '管理员'}}</text>
+        <text class="text-muted" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 菜单列表 -->
+  <view class="menu-card card">
+    <view class="menu-item" bindtap="callPhone">
+      <text class="menu-icon">📞</text>
+      <text class="menu-text">联系客服</text>
+      <text class="menu-arrow">›</text>
+    </view>
+    <view class="menu-item">
+      <text class="menu-icon">🔔</text>
+      <text class="menu-text">消息通知</text>
+      <switch checked="{{true}}" color="#1890ff" />
+    </view>
+    <view class="menu-item">
+      <text class="menu-icon">📍</text>
+      <text class="menu-text">位置权限</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="menu-card card">
+    <view class="menu-item">
+      <text class="menu-icon">📋</text>
+      <text class="menu-text">版本信息</text>
+      <text class="text-muted">v1.0.0</text>
+    </view>
+    <view class="menu-item">
+      <text class="menu-icon">ℹ️</text>
+      <text class="menu-text">关于我们</text>
+      <text class="menu-arrow">›</text>
+    </view>
+  </view>
+
+  <button class="btn-logout" bindtap="handleLogout">退出登录</button>
+</view>

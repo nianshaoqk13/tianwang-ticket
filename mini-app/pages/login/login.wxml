@@ -1,0 +1,31 @@
+<!--pages/login/login.wxml-->
+<view class="login-page">
+  <view class="login-header">
+    <text class="login-icon">📹</text>
+    <text class="login-title">天网维护工单系统</text>
+    <text class="login-subtitle">移动端工作台</text>
+  </view>
+
+  <view class="login-form">
+    <view class="input-group">
+      <input class="input-field" placeholder="用户名" value="{{username}}" bindinput="onUsernameInput" />
+    </view>
+    <view class="input-group">
+      <input class="input-field" placeholder="密码" password="{{true}}" value="{{password}}" bindinput="onPasswordInput" />
+    </view>
+
+    <button class="btn-primary login-btn" loading="{{loading}}" bindtap="handleLogin">
+      登 录
+    </button>
+
+    <view class="divider-text">或</view>
+
+    <button class="wx-login-btn" loading="{{loading}}" bindtap="handleWxLogin">
+      微信快捷登录
+    </button>
+  </view>
+
+  <view class="login-footer">
+    <text>默认账号: tech01 / tech123</text>
+  </view>
+</view>
