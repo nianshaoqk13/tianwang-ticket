@@ -61,15 +61,11 @@
 
   <!-- 操作按钮 -->
   <view class="action-bar">
-    <!-- 待处理 → 指派（管理员） -->
-    <!-- 已指派 → 开始处理（被指派人） -->
     <button
       wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}"
       class="btn-primary"
       bindtap="handleStart"
     >开始处理</button>
-
-
   </view>
 
   <!-- 评论输入 -->
@@ -104,38 +100,38 @@
     <button class="btn-primary" style="margin-top: 20rpx;" loading="{{completing}}" bindtap="handleComplete">提交完成</button>
   </view>
 
-    <!-- 建设工单步骤进度 -->
-    <view wx:if="{{ticket.type == 'NEW_BUILD'}}" class="section">
-      <view class="section-title">建设进度</view>
-      <view class="build-steps">
-        <view class="build-step {{ticket.step1Status ? 'done' : (ticket.currentStep == 1 ? 'active' : '')}}">
-          <text class="bs-num">1</text>
-          <text class="bs-label">基础</text>
-          <text class="bs-status">{{ticket.step1Status == 'completed' ? '✓' : ticket.step1Status == 'skipped' ? '跳过' : ''}}</text>
-        </view>
-        <view class="build-step {{ticket.step2Status ? 'done' : (ticket.currentStep == 2 ? 'active' : '')}}">
-          <text class="bs-num">2</text>
-          <text class="bs-label">放线</text>
-          <text class="bs-status">{{ticket.step2Status ? '✓' : ''}}</text>
-        </view>
-        <view class="build-step {{ticket.step3Status ? 'done' : (ticket.currentStep == 3 ? 'active' : '')}}">
-          <text class="bs-num">3</text>
-          <text class="bs-label">立杆</text>
-          <text class="bs-status">{{ticket.step3Status == 'completed' ? '✓' : ticket.step3Status == 'skipped' ? '跳过' : ''}}</text>
-        </view>
-        <view class="build-step {{ticket.step4Status ? 'done' : (ticket.currentStep == 4 ? 'active' : '')}}">
-          <text class="bs-num">4</text>
-          <text class="bs-label">安装调试</text>
-          <text class="bs-status">{{ticket.step4Status ? '✓' : ''}}</text>
-        </view>
+  <!-- 建设工单步骤进度 -->
+  <view wx:if="{{ticket.type == 'NEW_BUILD'}}" class="section">
+    <view class="section-title">建设进度</view>
+    <view class="build-steps">
+      <view class="build-step {{ticket.step1Status ? 'done' : (ticket.currentStep == 1 ? 'active' : '')}}">
+        <text class="bs-num">1</text>
+        <text class="bs-label">基础</text>
+        <text class="bs-status">{{ticket.step1Status == 'completed' ? '✓' : ticket.step1Status == 'skipped' ? '跳过' : ''}}</text>
       </view>
-      <!-- 进入步骤处理 -->
-      <button wx:if="{{ticket.currentStep > 0 && ticket.assigneeId == userInfo.id}}" class="btn-step" bindtap="goToSteps">继续处理步骤 →</button>
+      <view class="build-step {{ticket.step2Status ? 'done' : (ticket.currentStep == 2 ? 'active' : '')}}">
+        <text class="bs-num">2</text>
+        <text class="bs-label">放线</text>
+        <text class="bs-status">{{ticket.step2Status ? '✓' : ''}}</text>
+      </view>
+      <view class="build-step {{ticket.step3Status ? 'done' : (ticket.currentStep == 3 ? 'active' : '')}}">
+        <text class="bs-num">3</text>
+        <text class="bs-label">立杆</text>
+        <text class="bs-status">{{ticket.step3Status == 'completed' ? '✓' : ticket.step3Status == 'skipped' ? '跳过' : ''}}</text>
+      </view>
+      <view class="build-step {{ticket.step4Status ? 'done' : (ticket.currentStep == 4 ? 'active' : '')}}">
+        <text class="bs-num">4</text>
+        <text class="bs-label">安装调试</text>
+        <text class="bs-status">{{ticket.step4Status ? '✓' : ''}}</text>
+      </view>
     </view>
+    <button wx:if="{{ticket.currentStep > 0 && ticket.assigneeId == myId}}" class="btn-step" bindtap="goToSteps">继续处理步骤 →</button>
+  </view>
 </view>
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
   <text class="text-muted">加载中...</text>
 </view>
 
-
+<!-- 隐藏的Canvas用于水印 -->
+<canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />

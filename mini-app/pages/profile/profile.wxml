@@ -46,6 +46,11 @@
   </view>
 
   <view class="menu-card card">
+    <view class="menu-item" bindtap="bindWxAccount">
+      <text class="menu-icon">🔗</text>
+      <text class="menu-text">绑定系统账号</text>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item">
       <text class="menu-icon">🔔</text>
       <text class="menu-text">消息通知</text>
@@ -54,15 +59,9 @@
     <view class="menu-item">
       <text class="menu-icon">ℹ️</text>
       <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.1.0</text>
+      <text class="text-muted">v1.1.1</text>
     </view>
   </view>
 
   <button class="btn-logout" bindtap="handleLogout">退出登录</button>
-
-  <view class="menu-item" bindtap="bindWxAccount">
-    <text class="menu-icon">🔗</text>
-    <text class="menu-text">绑定系统账号</text>
-    <text class="menu-arrow">›</text>
-  </view>
 </view>

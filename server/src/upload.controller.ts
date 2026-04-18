@@ -34,7 +34,8 @@ export class UploadController {
 
         const image = sharp(filePath);
         const metadata = await image.metadata();
-        const w = metadata.width || 1080;
+        const w = Math.round(metadata.width || 1080);
+        const h = Math.round(metadata.height || 1440);
         const fontSize = Math.round(Math.max(w * 0.035, 20));
 
         const lines = ['\u5929\u7f51\u7ef4\u62a4\u5de5\u5355\u7cfb\u7edf', timeStr];
@@ -50,14 +51,13 @@ export class UploadController {
           `${svgLines}</svg>`
         );
 
-        const finalHeight = metadata.height || 1440;
-        const topPos = Math.round(finalHeight - barHeight);
+        const topPos = Math.max(0, Math.round(h - barHeight));
 
         const wmFilename = file.filename.replace(/\.[^.]+$/, '_wm.jpg');
         const wmPath = path.join(__dirname, '..', 'uploads', wmFilename);
 
         await image
-          .composite([{ input: svgWatermark, top: Math.max(topPos, 0), left: 0 }])
+          .composite([{ input: svgWatermark, top: topPos, left: 0 }])
           .jpeg({ quality: 85 })
           .toFile(wmPath);
 

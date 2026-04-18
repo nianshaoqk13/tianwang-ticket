@@ -3,7 +3,6 @@ const app = getApp();
 
 Page({
   data: {
-    // 普通工单表单
     form: {
       title: '',
       type: 'FAULT_REPAIR',
@@ -11,12 +10,12 @@ Page({
       deviceId: '',
       description: '',
     },
-    // 搜索设备
     searchKeyword: '',
     searchResults: [],
     selectedDevice: null,
     showSearchPanel: false,
-
+    typeIndex: 0,
+    priorityIndex: 1,
     typeOptions: [
       { value: 'FAULT_REPAIR', label: '故障维修' },
       { value: 'REGULAR_MAINT', label: '定期维护' },
@@ -36,7 +35,6 @@ Page({
     submitting: false,
   },
 
-  // 设备搜索
   onSearchInput(e) {
     const kw = e.detail.value;
     this.setData({ searchKeyword: kw, showSearchPanel: true });
@@ -57,10 +55,20 @@ Page({
   onSelectDevice(e) {
     const idx = e.currentTarget.dataset.idx;
     const device = this.data.searchResults[idx];
+    // 自动填充设备基础资料到描述
+    let desc = this.data.form.description || '';
+    if (!desc && device) {
+      const parts = [];
+      if (device.location) parts.push('位置: ' + device.location);
+      if (device.model) parts.push('型号: ' + device.model);
+      if (device.ipAddress) parts.push('IP: ' + device.ipAddress);
+      if (parts.length > 0) desc = '【设备信息】\n' + parts.join('\n') + '\n\n';
+    }
     this.setData({
       selectedDevice: device,
       'form.title': device.name,
       'form.deviceId': device.id,
+      'form.description': desc,
       showSearchPanel: false,
       searchKeyword: device.name,
     });
@@ -77,7 +85,6 @@ Page({
 
   onTitleInput(e) {
     this.setData({ 'form.title': e.detail.value });
-    // 同时搜索设备
     const kw = e.detail.value;
     if (kw.length >= 1) {
       this.setData({ showSearchPanel: true });
@@ -86,25 +93,23 @@ Page({
   },
 
   onTypeChange(e) {
-    const type = this.data.typeOptions[e.detail.value].value;
-    this.setData({ 'form.type': type });
+    const idx = e.detail.value;
+    this.setData({ typeIndex: idx, 'form.type': this.data.typeOptions[idx].value });
   },
 
   onPriorityChange(e) {
-    this.setData({ 'form.priority': this.data.priorityOptions[e.detail.value].value });
+    const idx = e.detail.value;
+    this.setData({ priorityIndex: idx, 'form.priority': this.data.priorityOptions[idx].value });
   },
 
   onDescInput(e) {
     this.setData({ 'form.description': e.detail.value });
   },
 
-  // 隐藏搜索面板
   hideSearch() {
     setTimeout(() => this.setData({ showSearchPanel: false }), 200);
   },
 
-  // 拍照
-  // 拍照上传（直接上传，无客户端水印）
   takePhoto() {
     wx.chooseMedia({
       count: 9 - this.data.photos.length,
@@ -118,7 +123,7 @@ Page({
         }
         this.setData({ photos: p });
       },
-      fail: (err) => {
+      fail: () => {
         wx.showToast({ title: '拍照失败', icon: 'none' });
       },
     });
@@ -135,7 +140,6 @@ Page({
     wx.previewImage({ urls: this.data.photos, current: e.currentTarget.dataset.src });
   },
 
-  // upload photos
   async uploadPhotos(filePaths) {
     const urls = [];
     for (const fp of filePaths) {
@@ -177,7 +181,6 @@ Page({
         data: { ...this.data.form, photos: photoUrls },
       });
 
-      // 如果是新建建设工单，跳转到步骤处理页
       if (this.data.form.type === 'NEW_BUILD' && res.data?.id) {
         wx.redirectTo({ url: '/pages/ticket-steps/ticket-steps?id=' + res.data.id });
         return;
@@ -192,5 +195,3 @@ Page({
     }
   },
 });
-
-

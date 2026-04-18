@@ -9,12 +9,10 @@ Page({
     loading: true,
     submitting: false,
 
-    // 第1步 基础
-    step1Status: 'completed', // completed / skipped
+    step1Status: 'completed',
     step1Remark: '',
     step1Photos: [],
 
-    // 第2步 放线
     step2CableMeters: '',
     step2PowerType: '',
     step2MeterNo: '',
@@ -28,11 +26,9 @@ Page({
       { value: 'other', label: '其他' },
     ],
 
-    // 第3步 立杆
-    step3Status: 'completed', // completed / skipped
+    step3Status: 'completed',
     step3Photos: [],
 
-    // 第4步 设备安装调试
     step4IpAddress: '',
     step4Photos: [],
   },
@@ -52,7 +48,6 @@ Page({
       this.setData({
         ticket: t,
         currentStep: t.currentStep || 1,
-        // 回填已有数据
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
         step1Photos: t.step1Photos ? JSON.parse(t.step1Photos) : [],
@@ -73,8 +68,75 @@ Page({
     }
   },
 
+  // ========== 水印绘制 ==========
+  addWatermark(filePath) {
+    return new Promise((resolve, reject) => {
+      const query = wx.createSelectorQuery();
+      query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
+        if (!res || !res[0] || !res[0].node) {
+          console.warn('Canvas node not found, skip watermark');
+          resolve(filePath);
+          return;
+        }
+        const canvas = res[0].node;
+        const ctx = canvas.getContext('2d');
+
+        const img = canvas.createImage();
+        img.onload = () => {
+          const w = img.width;
+          const h = img.height;
+          canvas.width = w;
+          canvas.height = h;
+
+          // 画原图
+          ctx.drawImage(img, 0, 0, w, h);
+
+          // 水印参数
+          const now = new Date();
+          const timeStr = now.getFullYear() + '-' +
+            String(now.getMonth() + 1).padStart(2, '0') + '-' +
+            String(now.getDate()).padStart(2, '0') + ' ' +
+            String(now.getHours()).padStart(2, '0') + ':' +
+            String(now.getMinutes()).padStart(2, '0') + ':' +
+            String(now.getSeconds()).padStart(2, '0');
+          const fontSize = Math.max(Math.round(w * 0.035), 20);
+          const lines = 2;
+          const barH = fontSize * lines * 1.6 + 24;
+
+          // 半透明背景条
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+          ctx.fillRect(0, h - barH, w, barH);
+
+          // 白色文字
+          ctx.fillStyle = '#ffffff';
+          ctx.font = fontSize + 'px sans-serif';
+          ctx.textBaseline = 'top';
+
+          const padding = 20;
+          let y = h - barH + 14;
+          ctx.fillText('天网维护工单系统', padding, y);
+          y += fontSize * 1.5;
+          ctx.fillText(timeStr, padding, y);
+
+          // 导出
+          wx.canvasToTempFilePath({
+            canvas: canvas,
+            fileType: 'jpg',
+            quality: 0.85,
+            success: (r) => resolve(r.tempFilePath),
+            fail: () => resolve(filePath),
+          }, this);
+        };
+        img.onerror = () => {
+          console.warn('Image load failed for watermark');
+          resolve(filePath);
+        };
+        img.src = filePath;
+      });
+    });
+  },
+
   // ========== 拍照并加水印 ==========
-// 拍照上传（直接上传，无客户端水印）
   async takePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
     try {
@@ -88,15 +150,29 @@ Page({
       for (const f of res.tempFiles) {
         newPhotos.push(f.tempFilePath);
       }
-      console.log('拍照成功:', stepField, newPhotos.length);
       this.setData({ [stepField]: newPhotos });
+
+      // 逐张添加水印
+      for (let i = 0; i < newPhotos.length; i++) {
+        const path = newPhotos[i];
+        // 跳过已处理的（已有水印的是 wxfile:// 开头的临时文件）
+        if (path.indexOf('tmp') === -1 && path.indexOf('wxfile') === -1) continue;
+        try {
+          const watermarked = await this.addWatermark(path);
+          if (watermarked !== path) {
+            newPhotos[i] = watermarked;
+          }
+        } catch(err) {
+          console.warn('watermark failed for photo', i, err);
+        }
+      }
+      this.setData({ [stepField]: [...newPhotos] });
     } catch(e) {
-      console.error('takePhoto error:', e);
       wx.showToast({ title: '拍照失败', icon: 'none' });
     }
   },
 
-  // 从相册选择（无水印）
+  // 从相册选择（也有水印）
   async choosePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
     try {
@@ -110,72 +186,27 @@ Page({
         newPhotos.push(f.tempFilePath);
       }
       this.setData({ [stepField]: newPhotos });
+
+      for (let i = 0; i < newPhotos.length; i++) {
+        const path = newPhotos[i];
+        try {
+          const watermarked = await this.addWatermark(path);
+          if (watermarked !== path) {
+            newPhotos[i] = watermarked;
+          }
+        } catch(err) {}
+      }
+      this.setData({ [stepField]: [...newPhotos] });
     } catch(e) {
       wx.showToast({ title: '选择失败', icon: 'none' });
     }
   },
 
-  
-  drawWatermark(ctx, w, h, timeStr, lat, lng) {
-    const fontSize = Math.max(Math.round(w * 0.035), 24);
-    const lines = lat ? 3 : 2;
-    const barH = fontSize * lines * 1.6 + 20;
-
-    // 半透明黑色背景条
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.fillRect(0, h - barH, w, barH);
-
-    // 白色文字
-    ctx.fillStyle = '#ffffff';
-    ctx.font = fontSize + 'px sans-serif';
-    ctx.textBaseline = 'top';
-
-    const padding = 20;
-    let y = h - barH + 15;
-    ctx.fillText('天网维护工单系统', padding, y);
-    y += fontSize * 1.5;
-    ctx.fillText(timeStr, padding, y);
-    if (lat && lng) {
-      y += fontSize * 1.5;
-      ctx.fillText('位置: ' + lat.toFixed(6) + ', ' + lng.toFixed(6), padding, y);
-    }
-  },
-
-
-  drawWatermark(ctx, w, h, timeStr, lat, lng) {
-    const fontSize = Math.max(w * 0.035, 24);
-    ctx.setFontSize(fontSize);
-    ctx.setFillStyle('rgba(255,255,255,0.9)');
-
-    // 半透明背景条
-    const lines = lat ? 3 : 2;
-    const barH = fontSize * lines * 1.6 + 20;
-    ctx.setFillStyle('rgba(0,0,0,0.4)');
-    ctx.fillRect(0, h - barH, w, barH);
-
-    ctx.setFillStyle('#ffffff');
-    ctx.setFontSize(fontSize);
-
-    const padding = 20;
-    let y = h - barH + fontSize + 15;
-
-    ctx.fillText('天网维护工单系统', padding, y);
-    y += fontSize * 1.5;
-    ctx.fillText(timeStr, padding, y);
-
-    if (lat && lng) {
-      y += fontSize * 1.5;
-      ctx.fillText('位置: ' + lat.toFixed(6) + ', ' + lng.toFixed(6), padding, y);
-    }
-  },
-
-  // 预览图片
   previewImage(e) {
     const src = e.currentTarget.dataset.src;
     wx.previewImage({ current: src, urls: [src] });
   },
 
-  // 删除照片
   removePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
     const idx = e.currentTarget.dataset.idx;
@@ -184,7 +215,6 @@ Page({
     this.setData({ [stepField]: photos });
   },
 
-  // ========== 表单输入 ==========
   onInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [field]: e.detail.value });
@@ -204,25 +234,22 @@ Page({
     this.setData({ step3Status: options[e.detail.value] });
   },
 
-  // ========== 提交各步骤 ==========
-  // upload photos to server
-  // 上传照片到服务器
+  // ========== 上传照片 ==========
   uploadPhotos(filePaths) {
     return new Promise((resolve, reject) => {
       if (!filePaths || filePaths.length === 0) { resolve([]); return; }
       const urls = [];
       let done = 0;
       const total = filePaths.length;
-      const app = getApp();
+      const getApp2 = getApp;
 
       filePaths.forEach((fp, idx) => {
         wx.uploadFile({
-          url: app.globalData.API_BASE + '/upload',
+          url: getApp2().globalData.API_BASE + '/upload',
           filePath: fp,
           name: 'files',
-          header: { Authorization: 'Bearer ' + app.globalData.token },
+          header: { Authorization: 'Bearer ' + getApp2().globalData.token },
           success: (res) => {
-            console.log('upload[' + idx + ']:', res.statusCode);
             if (res.statusCode !== 201 && res.statusCode !== 200) {
               done++;
               if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('上传失败')); }
@@ -232,12 +259,11 @@ Page({
               const d = JSON.parse(res.data);
               if (d.data && Array.isArray(d.data)) { urls.push(...d.data); }
               else if (d.code === 0 && d.data) { urls.push(...d.data); }
-            } catch(e) { console.error('parse error:', e); }
+            } catch(e) {}
             done++;
             if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
           },
-          fail: (err) => {
-            console.error('upload fail[' + idx + ']:', JSON.stringify(err));
+          fail: () => {
             done++;
             if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('网络错误')); }
           },
@@ -246,13 +272,13 @@ Page({
     });
   },
 
+  // ========== 提交各步骤 ==========
   async submitStep(e) {
     const step = e.currentTarget.dataset.step;
     let data = {};
-    let canSubmit = true;
 
     switch(step) {
-      case 1:
+      case 1: {
         let u1 = [];
         if (this.data.step1Status !== 'skipped') {
           if (this.data.step1Photos.length === 0) {
@@ -260,87 +286,56 @@ Page({
           }
           u1 = await this.uploadPhotos(this.data.step1Photos);
         }
-        data = {
-          status: this.data.step1Status,
-          remark: this.data.step1Remark,
-          photos: u1,
-        };
+        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1 };
         break;
-
-      case 2:
-        if (!this.data.step2CableMeters) {
-          wx.showToast({ title: '请填写放线米数', icon: 'none' }); return;
-        }
-        if (!this.data.step2PowerType) {
-          wx.showToast({ title: '请选择搭电方式', icon: 'none' }); return;
-        }
+      }
+      case 2: {
+        if (!this.data.step2CableMeters) { wx.showToast({ title: '请填写放线米数', icon: 'none' }); return; }
+        if (!this.data.step2PowerType) { wx.showToast({ title: '请选择搭电方式', icon: 'none' }); return; }
         if (this.data.step2PowerType === 'open_meter' && !this.data.step2MeterNo) {
           wx.showToast({ title: '开表需填写表号', icon: 'none' }); return;
         }
         if (this.data.step2PowerType === 'negotiate' && (!this.data.step2ContactName || !this.data.step2ContactPhone)) {
           wx.showToast({ title: '协商用电需填写联系人及联系方式', icon: 'none' }); return;
         }
-        if (this.data.step2Photos.length === 0) {
-          wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
-        }
+        if (this.data.step2Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
         const u2 = await this.uploadPhotos(this.data.step2Photos);
         data = {
-          cableMeters: this.data.step2CableMeters,
-          powerType: this.data.step2PowerType,
-          meterNo: this.data.step2MeterNo,
-          contactName: this.data.step2ContactName,
-          contactPhone: this.data.step2ContactPhone,
-          remark: this.data.step2Remark,
-          photos: u2,
+          cableMeters: this.data.step2CableMeters, powerType: this.data.step2PowerType,
+          meterNo: this.data.step2MeterNo, contactName: this.data.step2ContactName,
+          contactPhone: this.data.step2ContactPhone, remark: this.data.step2Remark, photos: u2,
         };
         break;
-
-      case 3:
+      }
+      case 3: {
         let u3 = [];
         if (this.data.step3Status !== 'skipped') {
-          if (this.data.step3Photos.length === 0) {
-            wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
-          }
+          if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
           u3 = await this.uploadPhotos(this.data.step3Photos);
         }
-        data = {
-          status: this.data.step3Status,
-          photos: u3,
-        };
+        data = { status: this.data.step3Status, photos: u3 };
         break;
-
-      case 4:
-        if (!this.data.step4IpAddress) {
-          wx.showToast({ title: '请填写IP地址', icon: 'none' }); return;
-        }
-        if (this.data.step4Photos.length === 0) {
-          wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
-        }
+      }
+      case 4: {
+        if (!this.data.step4IpAddress) { wx.showToast({ title: '请填写IP地址', icon: 'none' }); return; }
+        if (this.data.step4Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
         const u4 = await this.uploadPhotos(this.data.step4Photos);
-        data = {
-          ipAddress: this.data.step4IpAddress,
-          photos: u4,
-        };
+        data = { ipAddress: this.data.step4IpAddress, photos: u4 };
         break;
+      }
     }
 
     this.setData({ submitting: true });
     try {
-      const res = await app.request({
+      await app.request({
         url: '/tickets/' + this.data.ticketId + '/step/' + step,
         method: 'POST',
         data: data,
       });
-
       wx.showToast({ title: '第' + step + '步完成', icon: 'success' });
-
       if (step === 4) {
-        // 全部完成
-        setTimeout(() => {
-          wx.navigateBack();
-        }, 1500);
+        setTimeout(() => wx.navigateBack(), 1500);
       } else {
-        // 加载下一步
         setTimeout(() => this.loadTicket(), 1000);
       }
     } catch(err) {

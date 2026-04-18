@@ -116,3 +116,32 @@
   font-size: 24rpx;
   color: #909399;
 }
+
+
+/* 设备信息卡片 */
+.device-info-card {
+  margin-top: 12rpx;
+  background: #f6f8fb;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+}
+.device-info-row {
+  display: flex;
+  align-items: center;
+  padding: 6rpx 0;
+}
+.device-info-label {
+  width: 80rpx;
+  font-size: 24rpx;
+  color: #999;
+  flex-shrink: 0;
+}
+.device-info-value {
+  font-size: 26rpx;
+  color: #333;
+  flex: 1;
+}
+.device-status-ONLINE { color: #52c41a; }
+.device-status-OFFLINE { color: #999; }
+.device-status-FAULT { color: #ff4d4f; }
+.device-status-MAINTENANCE { color: #faad14; }

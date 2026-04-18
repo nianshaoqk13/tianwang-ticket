@@ -16,6 +16,28 @@
           <text class="device-tag">✓ {{selectedDevice.name}} ({{selectedDevice.code}})</text>
           <text class="clear-btn" bindtap="clearDevice">✕</text>
         </view>
+        <view wx:if="{{selectedDevice}}" class="device-info-card">
+          <view class="device-info-row">
+            <text class="device-info-label">编号</text>
+            <text class="device-info-value">{{selectedDevice.code}}</text>
+          </view>
+          <view class="device-info-row" wx:if="{{selectedDevice.location}}">
+            <text class="device-info-label">位置</text>
+            <text class="device-info-value">{{selectedDevice.location}}</text>
+          </view>
+          <view class="device-info-row" wx:if="{{selectedDevice.model}}">
+            <text class="device-info-label">型号</text>
+            <text class="device-info-value">{{selectedDevice.model}}</text>
+          </view>
+          <view class="device-info-row" wx:if="{{selectedDevice.ipAddress}}">
+            <text class="device-info-label">IP</text>
+            <text class="device-info-value">{{selectedDevice.ipAddress}}</text>
+          </view>
+          <view class="device-info-row">
+            <text class="device-info-label">状态</text>
+            <text class="device-info-value device-status-{{selectedDevice.status}}">{{selectedDevice.status === 'ONLINE' ? '在线' : selectedDevice.status === 'OFFLINE' ? '离线' : selectedDevice.status === 'FAULT' ? '故障' : selectedDevice.status === 'MAINTENANCE' ? '维护中' : selectedDevice.status}}</text>
+          </view>
+        </view>
         <view wx:if="{{showSearchPanel && searchResults.length > 0}}" class="search-panel">
           <view
             wx:for="{{searchResults}}"
@@ -35,7 +57,7 @@
       <text class="form-label">工单类型</text>
       <picker mode="selector" range="{{typeOptions}}" range-key="label" bindchange="onTypeChange">
         <view class="picker-field">
-          {{typeOptions[0].label}}
+          {{typeOptions[typeIndex].label}}
           <text class="picker-arrow">▼</text>
         </view>
       </picker>
@@ -45,7 +67,7 @@
       <text class="form-label">优先级</text>
       <picker mode="selector" range="{{priorityOptions}}" range-key="label" bindchange="onPriorityChange">
         <view class="picker-field">
-          {{priorityOptions[1].label}}
+          {{priorityOptions[priorityIndex].label}}
           <text class="picker-arrow">▼</text>
         </view>
       </picker>
@@ -83,5 +105,4 @@
   <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
     提交工单
   </button>
-  
 </view>
