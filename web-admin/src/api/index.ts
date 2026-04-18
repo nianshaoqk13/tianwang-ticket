@@ -69,19 +69,24 @@ export const logApi = {
 };
 
 export const inventoryApi = {
-  // 物料
-  items: (params?: any) => apiGet('/inventory/items', params),
+  items: (p?: any) => apiGet('/inventory/items', p),
   getItem: (id: string) => apiGet(`/inventory/items/${id}`),
-  createItem: (data: any) => apiPost('/inventory/items', data),
-  updateItem: (id: string, data: any) => apiPut(`/inventory/items/${id}`, data),
+  createItem: (d: any) => apiPost('/inventory/items', d),
+  updateItem: (id: string, d: any) => apiPut(`/inventory/items/${id}`, d),
   deleteItem: (id: string) => apiDelete(`/inventory/items/${id}`),
-  // 操作
-  inbound: (data: any) => apiPost('/inventory/inbound', data),
-  outbound: (data: any) => apiPost('/inventory/outbound', data),
-  returnItem: (data: any) => apiPost('/inventory/return', data),
-  useItem: (data: any) => apiPost('/inventory/use', data),
+  inbound: (d: any) => apiPost('/inventory/inbound', d),
+  outbound: (d: any) => apiPost('/inventory/outbound', d),
+  returnItem: (d: any) => apiPost('/inventory/return', d),
+  useItem: (d: any) => apiPost('/inventory/use', d),
+  adjust: (d: any) => apiPost('/inventory/adjust', d),
+  // 调拨
+  createTransfer: (d: any) => apiPost('/inventory/transfer', d),
+  approveTransfer: (id: string, d: any) => apiPost(`/inventory/transfer/${id}/approve`, d),
+  completeTransfer: (id: string) => apiPost(`/inventory/transfer/${id}/complete`),
+  cancelTransfer: (id: string) => apiPost(`/inventory/transfer/${id}/cancel`),
+  transfers: (p?: any) => apiGet('/inventory/transfers', p),
   // 查询
-  transactions: (params?: any) => apiGet('/inventory/transactions', params),
+  transactions: (p?: any) => apiGet('/inventory/transactions', p),
   alerts: () => apiGet('/inventory/alerts'),
   stats: () => apiGet('/inventory/stats'),
   categories: () => apiGet('/inventory/categories'),

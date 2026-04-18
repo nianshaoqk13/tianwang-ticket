@@ -1,51 +1,69 @@
 <template>
   <div>
-    <el-form inline style="margin-bottom: 16px">
-      <el-form-item><el-input v-model="keyword" placeholder="搜索物料名称/编码" clearable @clear="loadData" style="width: 220px" /></el-form-item>
-      <el-form-item>
-        <el-select v-model="category" placeholder="全部分类" clearable style="width: 140px">
+    <!-- 统计卡片 -->
+    <el-row :gutter="16" style="margin-bottom: 16px">
+      <el-col :span="6"><el-card shadow="hover"><el-statistic title="物料总数" :value="stats.totalItems" /></el-card></el-col>
+      <el-col :span="6"><el-card shadow="hover"><el-statistic title="库存总量" :value="stats.totalStock" /></el-card></el-col>
+      <el-col :span="6"><el-card shadow="hover"><el-statistic title="库存预警" :value="stats.lowStock"><template #prefix><el-icon color="#f56c6c"><Warning /></el-icon></template></el-statistic></el-card></el-col>
+      <el-col :span="6"><el-card shadow="hover"><el-statistic title="待审调拨" :value="stats.pendingTransfers"><template #prefix><el-icon color="#e6a23c"><Clock /></el-icon></template></el-statistic></el-card></el-col>
+    </el-row>
+
+    <!-- 操作栏 -->
+    <el-row style="margin-bottom: 16px">
+      <el-col :span="18">
+        <el-input v-model="keyword" placeholder="搜索物料名称/编码" clearable style="width: 220px; margin-right: 8px" @clear="loadData" />
+        <el-select v-model="category" placeholder="全部分类" clearable style="width: 140px; margin-right: 8px">
           <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
         </el-select>
-      </el-form-item>
-      <el-form-item><el-button type="primary" @click="loadData">查询</el-button></el-form-item>
-      <el-form-item style="float: right">
-        <el-button type="primary" @click="showCreate"><el-icon><Plus /></el-icon> 新建物料</el-button>
-      </el-form-item>
-    </el-form>
+        <el-checkbox v-model="lowStockOnly" label="仅显示低库存" @change="loadData" />
+        <el-button type="primary" style="margin-left: 8px" @click="loadData">查询</el-button>
+      </el-col>
+      <el-col :span="6" style="text-align: right">
+        <el-button type="primary" @click="showDialog('create')"><el-icon><Plus /></el-icon> 新建物料</el-button>
+      </el-col>
+    </el-row>
 
+    <!-- 物料表格 -->
     <el-table :data="list" v-loading="loading" size="small" stripe>
-      <el-table-column label="编码" prop="code" width="120" />
-      <el-table-column label="名称" prop="name" width="150" />
-      <el-table-column label="分类" prop="category" width="100" />
+      <el-table-column label="编码" prop="code" width="110" />
+      <el-table-column label="名称" prop="name" width="140" />
+      <el-table-column label="分类" prop="category" width="90" />
       <el-table-column label="规格" prop="specification" show-overflow-tooltip />
-      <el-table-column label="单位" prop="unit" width="60" />
-      <el-table-column label="库存" width="80">
+      <el-table-column label="单位" prop="unit" width="55" />
+      <el-table-column label="库存" width="80" sortable>
         <template #default="{ row }">
-          <el-tag :type="row.stockQty <= row.minQty ? 'danger' : 'success'" size="small">{{ row.stockQty }}</el-tag>
+          <el-tag :type="row.stockQty <= row.minQty ? 'danger' : 'success'" size="small" effect="dark">{{ row.stockQty }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="最低库存" prop="minQty" width="80" />
-      <el-table-column label="单价" width="80">
+      <el-table-column label="最低" prop="minQty" width="55" />
+      <el-table-column label="单价" width="75">
         <template #default="{ row }">{{ row.price ? '¥' + row.price : '-' }}</template>
       </el-table-column>
-      <el-table-column label="位置" prop="location" width="100" />
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="位置" prop="location" width="80" />
+      <el-table-column label="操作" width="280" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="showEdit(row)">编辑</el-button>
-          <el-button size="small" type="success" @click="showInbound(row)">入库</el-button>
-          <el-button size="small" type="warning" @click="showOutbound(row)">出库</el-button>
+          <el-button-group>
+            <el-button size="small" type="success" plain @click="showDialog('inbound', row)">入库</el-button>
+            <el-button size="small" type="warning" plain @click="showDialog('outbound', row)">出库</el-button>
+            <el-button size="small" type="primary" plain @click="showDialog('transfer', row)">调拨</el-button>
+          </el-button-group>
+          <el-button-group style="margin-left: 4px">
+            <el-button size="small" @click="showDialog('edit', row)">编辑</el-button>
+            <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
+          </el-button-group>
         </template>
       </el-table-column>
     </el-table>
     <el-pagination style="margin-top: 16px; justify-content: flex-end" v-model:current-page="page" :total="total" :page-size="20" layout="total, prev, pager, next" @current-change="loadData" />
 
-    <!-- Create/Edit Dialog -->
-    <el-dialog v-model="dialogVisible" :title="editing ? '编辑物料' : '新建物料'" width="500px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="编码"><el-input v-model="form.code" :disabled="!!editing" /></el-form-item>
+    <!-- 统一对话框 -->
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" :width="dialogType === 'transfer' ? 500 : 450">
+      <!-- 新建/编辑 -->
+      <el-form v-if="dialogType === 'create' || dialogType === 'edit'" :model="form" label-width="80px">
+        <el-form-item label="编码"><el-input v-model="form.code" :disabled="dialogType === 'edit'" /></el-form-item>
         <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="分类">
-          <el-select v-model="form.category" allow-create filterable placeholder="选择或输入分类" style="width:100%">
+          <el-select v-model="form.category" allow-create filterable placeholder="选择或输入" style="width:100%">
             <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
           </el-select>
         </el-form-item>
@@ -55,49 +73,51 @@
         <el-form-item label="单价"><el-input-number v-model="form.price" :min="0" :precision="2" /></el-form-item>
         <el-form-item label="位置"><el-input v-model="form.location" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleSave">保存</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- Inbound Dialog -->
-    <el-dialog v-model="inboundVisible" title="入库" width="400px">
-      <el-form :model="inboundForm" label-width="80px">
-        <el-form-item label="物料"><el-text>{{ inboundForm.name }}</el-text></el-form-item>
-        <el-form-item label="数量"><el-input-number v-model="inboundForm.quantity" :min="1" /></el-form-item>
-        <el-form-item label="备注"><el-input v-model="inboundForm.remark" /></el-form-item>
+      <!-- 入库 -->
+      <el-form v-if="dialogType === 'inbound'" :model="inboundForm" label-width="80px">
+        <el-form-item label="物料"><el-text>{{ currentRow?.name }} ({{ currentRow?.code }})</el-text></el-form-item>
+        <el-form-item label="数量"><el-input-number v-model="inboundForm.quantity" :min="1" style="width:100%" /></el-form-item>
+        <el-form-item label="备注"><el-input v-model="inboundForm.remark" placeholder="如：采购入库/退货入库" /></el-form-item>
       </el-form>
-      <template #footer>
-        <el-button @click="inboundVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleInbound">确认入库</el-button>
-      </template>
-    </el-dialog>
-
-    <!-- Outbound Dialog -->
-    <el-dialog v-model="outboundVisible" title="出库领用" width="400px">
-      <el-form :model="outboundForm" label-width="80px">
-        <el-form-item label="物料"><el-text>{{ outboundForm.name }}</el-text></el-form-item>
-        <el-form-item label="数量"><el-input-number v-model="outboundForm.quantity" :min="1" :max="outboundForm.maxQty" /></el-form-item>
+      <!-- 出库 -->
+      <el-form v-if="dialogType === 'outbound'" :model="outboundForm" label-width="80px">
+        <el-form-item label="物料"><el-text>{{ currentRow?.name }} (库存: {{ currentRow?.stockQty }})</el-text></el-form-item>
+        <el-form-item label="数量"><el-input-number v-model="outboundForm.quantity" :min="1" :max="currentRow?.stockQty" style="width:100%" /></el-form-item>
         <el-form-item label="领用人">
           <el-select v-model="outboundForm.technicianId" filterable placeholder="选择领用人" style="width:100%">
             <el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="备注"><el-input v-model="outboundForm.remark" /></el-form-item>
+        <el-form-item label="关联工单">
+          <el-input v-model="outboundForm.ticketId" placeholder="工单ID（可选）" />
+        </el-form-item>
+        <el-form-item label="备注"><el-input v-model="outboundForm.remark" placeholder="如：维修领用" /></el-form-item>
+      </el-form>
+      <!-- 调拨 -->
+      <el-form v-if="dialogType === 'transfer'" :model="transferForm" label-width="80px">
+        <el-form-item label="物料"><el-text>{{ currentRow?.name }} (库存: {{ currentRow?.stockQty }})</el-text></el-form-item>
+        <el-form-item label="数量"><el-input-number v-model="transferForm.quantity" :min="1" :max="currentRow?.stockQty" style="width:100%" /></el-form-item>
+        <el-form-item label="调出位置"><el-input v-model="transferForm.fromLocation" :placeholder="currentRow?.location || '从哪个仓库'" /></el-form-item>
+        <el-form-item label="调入位置"><el-input v-model="transferForm.toLocation" placeholder="调往哪个仓库/区域" /></el-form-item>
+        <el-form-item label="接收人">
+          <el-select v-model="transferForm.toUserId" filterable clearable placeholder="选择接收人（可选）" style="width:100%">
+            <el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="原因"><el-input v-model="transferForm.reason" type="textarea" :rows="2" placeholder="调拨原因" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="outboundVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleOutbound">确认出库</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleDialogSubmit">确认</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { inventoryApi, userApi } from '@/api';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
 const loading = ref(false);
 const list = ref<any[]>([]);
@@ -105,15 +125,20 @@ const total = ref(0);
 const page = ref(1);
 const keyword = ref('');
 const category = ref('');
+const lowStockOnly = ref(false);
 const categories = ref<string[]>([]);
 const technicians = ref<any[]>([]);
+const stats = ref({ totalItems: 0, totalStock: 0, lowStock: 0, pendingTransfers: 0 });
+
 const dialogVisible = ref(false);
-const editing = ref<any>(null);
+const dialogType = ref('create');
+const currentRow = ref<any>(null);
 const form = reactive({ code: '', name: '', category: '', specification: '', unit: '个', minQty: 5, price: null as number|null, location: '' });
-const inboundVisible = ref(false);
-const inboundForm = reactive({ id: '', name: '', quantity: 1, remark: '' });
-const outboundVisible = ref(false);
-const outboundForm = reactive({ id: '', name: '', quantity: 1, maxQty: 999, technicianId: '', remark: '' });
+const inboundForm = reactive({ quantity: 1, remark: '' });
+const outboundForm = reactive({ quantity: 1, technicianId: '', ticketId: '', remark: '' });
+const transferForm = reactive({ quantity: 1, fromLocation: '', toLocation: '', toUserId: '', reason: '' });
+
+const dialogTitle = computed(() => ({ create: '新建物料', edit: '编辑物料', inbound: '入库', outbound: '出库领用', transfer: '调拨申请' }[dialogType.value] || ''));
 
 const loadData = async () => {
   loading.value = true;
@@ -121,71 +146,58 @@ const loadData = async () => {
     const params: any = { page: page.value, pageSize: 20 };
     if (keyword.value) params.keyword = keyword.value;
     if (category.value) params.category = category.value;
+    if (lowStockOnly.value) params.lowStock = '1';
     const res = await inventoryApi.items(params);
     list.value = res.data.list;
     total.value = res.data.total;
   } finally { loading.value = false; }
 };
 
-const loadCategories = async () => {
-  const res = await inventoryApi.categories();
-  categories.value = res.data;
+const loadStats = async () => {
+  const res = await inventoryApi.stats();
+  stats.value = res.data;
 };
 
-const showCreate = () => {
-  editing.value = null;
-  Object.assign(form, { code: '', name: '', category: '', specification: '', unit: '个', minQty: 5, price: null, location: '' });
+const showDialog = (type: string, row?: any) => {
+  dialogType.value = type;
+  currentRow.value = row || null;
+  if (type === 'create') Object.assign(form, { code: '', name: '', category: '', specification: '', unit: '个', minQty: 5, price: null, location: '' });
+  if (type === 'edit' && row) Object.assign(form, { code: row.code, name: row.name, category: row.category, specification: row.specification, unit: row.unit, minQty: row.minQty, price: row.price, location: row.location });
+  if (type === 'inbound') Object.assign(inboundForm, { quantity: 1, remark: '' });
+  if (type === 'outbound') Object.assign(outboundForm, { quantity: 1, technicianId: '', ticketId: '', remark: '' });
+  if (type === 'transfer') Object.assign(transferForm, { quantity: 1, fromLocation: row?.location || '', toLocation: '', toUserId: '', reason: '' });
   dialogVisible.value = true;
 };
 
-const showEdit = (row: any) => {
-  editing.value = row;
-  Object.assign(form, { code: row.code, name: row.name, category: row.category || '', specification: row.specification || '', unit: row.unit, minQty: row.minQty, price: row.price, location: row.location || '' });
-  dialogVisible.value = true;
-};
-
-const handleSave = async () => {
+const handleDialogSubmit = async () => {
   try {
-    if (editing.value) {
-      await inventoryApi.updateItem(editing.value.id, form);
-    } else {
-      await inventoryApi.createItem(form);
+    switch (dialogType.value) {
+      case 'create': await inventoryApi.createItem(form); break;
+      case 'edit': await inventoryApi.updateItem(currentRow.value.id, form); break;
+      case 'inbound': await inventoryApi.inbound({ itemId: currentRow.value.id, ...inboundForm }); break;
+      case 'outbound': await inventoryApi.outbound({ itemId: currentRow.value.id, ...outboundForm }); break;
+      case 'transfer': await inventoryApi.createTransfer({ itemId: currentRow.value.id, ...transferForm }); break;
     }
-    ElMessage.success('保存成功');
+    ElMessage.success('操作成功');
     dialogVisible.value = false;
     loadData();
-    loadCategories();
+    loadStats();
   } catch(e) {}
 };
 
-const showInbound = (row: any) => {
-  Object.assign(inboundForm, { id: row.id, name: row.name, quantity: 1, remark: '' });
-  inboundVisible.value = true;
-};
-
-const handleInbound = async () => {
-  await inventoryApi.inbound({ itemId: inboundForm.id, quantity: inboundForm.quantity, remark: inboundForm.remark });
-  ElMessage.success('入库成功');
-  inboundVisible.value = false;
-  loadData();
-};
-
-const showOutbound = (row: any) => {
-  Object.assign(outboundForm, { id: row.id, name: row.name, quantity: 1, maxQty: row.stockQty, technicianId: '', remark: '' });
-  outboundVisible.value = true;
-};
-
-const handleOutbound = async () => {
-  await inventoryApi.outbound({ itemId: outboundForm.id, quantity: outboundForm.quantity, technicianId: outboundForm.technicianId, remark: outboundForm.remark });
-  ElMessage.success('出库成功');
-  outboundVisible.value = false;
-  loadData();
+const handleDelete = (row: any) => {
+  ElMessageBox.confirm(`确认删除 ${row.name}？`, '提示', { type: 'warning' }).then(async () => {
+    await inventoryApi.deleteItem(row.id);
+    ElMessage.success('已删除');
+    loadData();
+  });
 };
 
 onMounted(async () => {
   loadData();
-  loadCategories();
-  const res = await userApi.technicians();
-  technicians.value = res.data;
+  loadStats();
+  const [catRes, userRes] = await Promise.all([inventoryApi.categories(), userApi.technicians()]);
+  categories.value = catRes.data;
+  technicians.value = userRes.data;
 });
 </script>

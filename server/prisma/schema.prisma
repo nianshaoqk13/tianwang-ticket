@@ -36,6 +36,9 @@ model User {
   operationLogs   OperationLog[]
   techTransactions InventoryTransaction[] @relation("TechTransactions")
   inventoryOperations InventoryTransaction[] @relation("InventoryOperator")
+  transferRequests InventoryTransfer[] @relation("TransferRequester")
+  transferApprovals InventoryTransfer[] @relation("TransferApprover")
+  transferReceives InventoryTransfer[] @relation("TransferReceiver")
 
   @@map("users")
 }
@@ -279,6 +282,7 @@ model InventoryItem {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   transactions  InventoryTransaction[]
+  transfers     InventoryTransfer[]
 
   @@map("inventory_items")
 }
@@ -289,6 +293,8 @@ enum TransactionType {
   RETURN      // 退还入库
   USE         // 确认使用（消耗）
   ADJUST      // 盘点调整
+  TRANSFER_OUT  // 调出
+  TRANSFER_IN   // 调入
 }
 
 model InventoryTransaction {
@@ -320,3 +326,40 @@ model InventoryTransaction {
 
 // 给 User 加技术员关联
 // 注意：User model 需要手动添加 techTransactions 字段
+
+enum TransferStatus {
+  PENDING       // 待审核
+  APPROVED      // 已批准（待接收）
+  COMPLETED     // 已完成
+  REJECTED      // 已拒绝
+  CANCELLED     // 已取消
+}
+
+model InventoryTransfer {
+  id            String         @id @default(uuid())
+  itemId        String         @map("item_id")
+  item          InventoryItem  @relation(fields: [itemId], references: [id])
+  quantity      Int                                    // 调拨数量
+  fromLocation  String?        @map("from_location")    // 调出位置
+  toLocation    String?        @map("to_location")      // 调入位置
+  toUserId      String?        @map("to_user_id")       // 接收人（技术员）
+  toUser        User?          @relation("TransferReceiver", fields: [toUserId], references: [id])
+  status        TransferStatus @default(PENDING)
+  reason        String?                                 // 调拨原因
+
+  requesterId   String         @map("requester_id")     // 申请人
+  requester     User           @relation("TransferRequester", fields: [requesterId], references: [id])
+  approverId    String?        @map("approver_id")      // 审核人
+  approver      User?          @relation("TransferApprover", fields: [approverId], references: [id])
+  approvedAt    DateTime?      @map("approved_at")
+  completedAt   DateTime?      @map("completed_at")
+
+  remark        String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([requesterId])
+  @@index([createdAt])
+  @@map("inventory_transfers")
+}

@@ -31,6 +31,7 @@ const routes = [
         path: 'inventory', name: 'Inventory', redirect: '/inventory/items', meta: { title: '库存管理', icon: 'Box', roles: ['ADMIN', 'MANAGER'] },
         children: [
           { path: 'items', name: 'InventoryItems', component: () => import('@/views/inventory/Items.vue'), meta: { title: '物料管理', roles: ['ADMIN', 'MANAGER'] } },
+          { path: 'transfers', name: 'InventoryTransfers', component: () => import('@/views/inventory/Transfers.vue'), meta: { title: '调拨管理', roles: ['ADMIN', 'MANAGER'] } },
           { path: 'transactions', name: 'InventoryTx', component: () => import('@/views/inventory/Transactions.vue'), meta: { title: '出入库记录' } },
         ],
       },

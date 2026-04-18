@@ -99,6 +99,7 @@ const allMenuItems = [
     path: '/inventory', title: '库存管理', icon: 'Box', roles: ['ADMIN', 'MANAGER'],
     children: [
       { path: '/inventory/items', title: '物料管理' },
+      { path: '/inventory/transfers', title: '调拨管理' },
       { path: '/inventory/transactions', title: '出入库记录' },
     ],
   },
