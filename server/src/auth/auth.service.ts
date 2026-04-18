@@ -59,8 +59,12 @@ export class AuthService {
     let user = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid } });
     if (!user) {
       // New WeChat user - needs to bind to system account
-      return { needsBinding: true, code: code };
+      return { needsBinding: true };
     }
+
+    // Check if this is a pure wx account (auto-created, username starts with wx_)
+    // If so, allow re-binding to a real system account
+    const isWxAccount = user.username.startsWith('wx_');
 
     return {
       token: this.generateToken(user.id, user.role),
@@ -68,6 +72,7 @@ export class AuthService {
         id: user.id, username: user.username, realName: user.realName,
         role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
       },
+      isWxAccount,
     };
   }
 

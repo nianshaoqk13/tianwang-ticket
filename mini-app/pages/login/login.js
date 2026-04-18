@@ -71,7 +71,24 @@ Page({
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
-      wx.switchTab({ url: '/pages/index/index' });
+
+      if (res.data.isWxAccount) {
+        // wx_ 自动创建的账号，提示绑定
+        wx.showModal({
+          title: '绑定系统账号',
+          content: '当前使用微信临时账号，是否绑定到正式系统账号？',
+          confirmText: '去绑定',
+          success: (r) => {
+            if (r.confirm) {
+              this.setData({ showBindModal: true, wxCode: loginRes.code });
+            } else {
+              wx.switchTab({ url: '/pages/index/index' });
+            }
+          },
+        });
+      } else {
+        wx.switchTab({ url: '/pages/index/index' });
+      }
     } catch (err) {
       // error handled by request
     } finally { this.setData({ loading: false }); }

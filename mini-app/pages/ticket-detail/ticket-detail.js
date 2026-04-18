@@ -113,25 +113,51 @@ Page({
   previewCompletePhoto(e) {
     wx.previewImage({ urls: this.data.completePhotos, current: e.currentTarget.dataset.src });
   },
-  async uploadPhotos(filePaths) {
-    const urls = [];
-    for (const fp of filePaths) {
-      const result = await new Promise((resolve, reject) => {
+  // 上传照片到服务器
+  uploadPhotos(filePaths) {
+    return new Promise((resolve, reject) => {
+      if (!filePaths || filePaths.length === 0) { resolve([]); return; }
+      const urls = [];
+      let done = 0;
+      const total = filePaths.length;
+      
+      filePaths.forEach((fp, idx) => {
         wx.uploadFile({
           url: app.globalData.API_BASE + '/upload',
           filePath: fp,
           name: 'files',
           header: { Authorization: 'Bearer ' + app.globalData.token },
           success: (res) => {
-            try { const d = JSON.parse(res.data); if (d.code === 0) resolve(d.data); else reject(new Error(d.message)); }
-            catch(e) { reject(e); }
+            console.log('upload response[' + idx + ']:', res.statusCode, res.data);
+            if (res.statusCode !== 201 && res.statusCode !== 200) {
+              console.error('upload HTTP error:', res.statusCode, res.data);
+              done++;
+              if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('上传失败: HTTP ' + res.statusCode)); }
+              return;
+            }
+            try {
+              const d = JSON.parse(res.data);
+              if (d.data && Array.isArray(d.data)) {
+                urls.push(...d.data);
+              } else if (d.code === 0 && d.data) {
+                urls.push(...d.data);
+              } else {
+                console.error('upload unexpected format:', d);
+              }
+            } catch(e) {
+              console.error('upload JSON parse error:', e, res.data);
+            }
+            done++;
+            if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
           },
-          fail: (err) => reject(err),
+          fail: (err) => {
+            console.error('upload fail[' + idx + ']:', JSON.stringify(err));
+            done++;
+            if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('网络错误，照片上传失败')); }
+          },
         });
       });
-      urls.push(...result);
-    }
-    return urls;
+    });
   },
 
   async handleComplete() {
@@ -167,7 +193,7 @@ Page({
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
       });
-    } catch(e) { wx.showToast({ title: e.message || '上传失败', icon: 'none' }); }
+    } catch(e) { console.error('handleComplete error:', e); wx.showToast({ title: e.message || '操作失败', icon: 'none' }); }
     finally { this.setData({ completing: false }); }
   },
 
