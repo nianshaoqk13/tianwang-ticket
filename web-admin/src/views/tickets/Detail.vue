@@ -34,6 +34,70 @@
       <el-divider />
       <h4>问题描述</h4>
       <p style="white-space: pre-wrap; color: #606266">{{ ticket.description }}</p>
+
+      <!-- 附件/照片 -->
+      <template v-if="ticket.attachments?.length">
+        <el-divider />
+        <h4>附件/照片</h4>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+          <el-image
+            v-for="a in ticket.attachments"
+            :key="a.id"
+            :src="a.filePath"
+            :preview-src-list="ticket.attachments.map((x: any) => x.filePath)"
+            style="width: 120px; height: 120px"
+            fit="cover"
+          />
+        </div>
+      </template>
+
+      <!-- 建设工单步骤进度 -->
+      <template v-if="ticket.type === 'NEW_BUILD'">
+        <el-divider />
+        <h4>建设进度</h4>
+        <el-steps :active="ticket.currentStep || 0" finish-status="success" align-center style="margin: 20px 0">
+          <el-step title="基础" :description="ticket.step1At ? dayjs(ticket.step1At).format('MM-DD HH:mm') : (ticket.step1Status === 'pending' ? '待处理' : '')" />
+          <el-step title="放线" :description="ticket.step2At ? dayjs(ticket.step2At).format('MM-DD HH:mm') : (ticket.step2Status === 'pending' ? '待处理' : '')" />
+          <el-step title="立杆" :description="ticket.step3At ? dayjs(ticket.step3At).format('MM-DD HH:mm') : (ticket.step3Status === 'pending' ? '待处理' : '')" />
+          <el-step title="安装调试" :description="ticket.step4At ? dayjs(ticket.step4At).format('MM-DD HH:mm') : (ticket.step4Status === 'pending' ? '待处理' : '')" />
+        </el-steps>
+
+        <!-- 步骤详情 -->
+        <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
+          <el-col :span="6" v-if="ticket.step2CableMeters"><el-statistic title="放线(米)" :value="ticket.step2CableMeters" /></el-col>
+          <el-col :span="6" v-if="ticket.step2PowerType">
+            <div style="text-align: center; padding: 10px 0"><div style="color: #909399; font-size: 12px">搭电方式</div><div style="font-size: 20px; margin-top: 4px">{{ ticket.step2PowerType === 'open_meter' ? '开表' : ticket.step2PowerType === 'negotiate' ? '协商用电' : '其他' }}</div></div>
+          </el-col>
+          <el-col :span="6" v-if="ticket.step2MeterNo"><el-statistic title="表号" :value="ticket.step2MeterNo" /></el-col>
+          <el-col :span="6" v-if="ticket.step4IpAddress"><el-statistic title="IP地址" :value="ticket.step4IpAddress" /></el-col>
+        </el-row>
+
+        <!-- 各步骤照片 -->
+        <template v-if="parsedPhotos(ticket.step1Photos)?.length">
+          <h5 style="margin: 16px 0 8px; color: #606266">步骤1 - 基础照片</h5>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-image v-for="(p, i) in parsedPhotos(ticket.step1Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step1Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          </div>
+        </template>
+        <template v-if="parsedPhotos(ticket.step2Photos)?.length">
+          <h5 style="margin: 16px 0 8px; color: #606266">步骤2 - 放线照片</h5>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-image v-for="(p, i) in parsedPhotos(ticket.step2Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step2Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          </div>
+        </template>
+        <template v-if="parsedPhotos(ticket.step3Photos)?.length">
+          <h5 style="margin: 16px 0 8px; color: #606266">步骤3 - 立杆照片</h5>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-image v-for="(p, i) in parsedPhotos(ticket.step3Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step3Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          </div>
+        </template>
+        <template v-if="parsedPhotos(ticket.step4Photos)?.length">
+          <h5 style="margin: 16px 0 8px; color: #606266">步骤4 - 安装调试照片</h5>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-image v-for="(p, i) in parsedPhotos(ticket.step4Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step4Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          </div>
+        </template>
+      </template>
     </el-card>
 
     <el-card class="card-container" style="margin-top: 16px">
@@ -89,13 +153,21 @@ const solution = ref('');
 
 const statusMap: Record<string, any> = { PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' }, IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' }, COMPLETED: { text: '已完成', type: 'info' }, CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' } };
 const priorityMap: Record<string, any> = { LOW: { text: '低', type: 'info' }, NORMAL: { text: '普通', type: '' }, HIGH: { text: '高', type: 'warning' }, URGENT: { text: '紧急', type: 'danger' } };
-const typeMap: Record<string, string> = { FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修', INSPECTION: '巡检', UPGRADE: '升级改造', OTHER: '其他' };
+const typeMap: Record<string, string> = { FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修', INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他' };
 
 const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
 const priorityText = (p: string) => priorityMap[p]?.text || p;
 const priorityType = (p: string) => priorityMap[p]?.type || '';
 const typeText = (t: string) => typeMap[t] || t;
+
+function parsedPhotos(raw: any): string[] {
+  if (!raw) return [];
+  let arr: string[] = [];
+  if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch { return []; } }
+  else if (Array.isArray(raw)) arr = raw;
+  return arr.map(u => u.startsWith('http') ? u : u.startsWith('/') ? u : '/' + u);
+}
 
 async function loadDetail() {
   loading.value = true;
@@ -120,3 +192,5 @@ function handleClose() { ElMessageBox.confirm('确认关闭？', '提示', { typ
 
 onMounted(loadDetail);
 </script>
+
+

@@ -21,8 +21,8 @@ export class DashboardService {
       this.prisma.device.groupBy({ by: ['status'], _count: true }),
     ]);
 
-    const devices = { total: 0, online: 0, offline: 0, fault: 0 };
-    deviceStats.forEach(d => { devices.total += d._count; if (d.status === 'ONLINE') devices.online = d._count; if (d.status === 'OFFLINE') devices.offline = d._count; if (d.status === 'FAULT') devices.fault = d._count; });
+    const devices = { total: 0, online: 0, offline: 0, fault: 0, maintenance: 0 };
+    deviceStats.forEach(d => { devices.total += d._count; if (d.status === 'ONLINE') devices.online = d._count; if (d.status === 'OFFLINE') devices.offline = d._count; if (d.status === 'FAULT') devices.fault = d._count; if (d.status === 'MAINTENANCE') devices.maintenance = d._count; });
 
     return { tickets: { total: totalTickets, pending: pendingTickets, inProgress: inProgressTickets, completed: completedTickets, today: todayTickets, month: monthTickets, urgent: urgentTickets }, devices };
   }

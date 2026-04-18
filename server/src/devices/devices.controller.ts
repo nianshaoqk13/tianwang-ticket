@@ -62,9 +62,13 @@ export class DevicesController {
   async importCsv(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     if (!file) throw new HttpException('请选择 CSV 文件', HttpStatus.BAD_REQUEST);
-    const csvContent = file.buffer.toString('utf-8');
-    const data = await this.devicesService.importCsv(csvContent);
-    return { code: 0, data, message: `导入完成: 成功${data.success}条, 失败${data.failed}条` };
+    try {
+      const csvContent = file.buffer.toString('utf-8');
+      const data = await this.devicesService.importCsv(csvContent);
+      return { code: 0, data, message: `导入完成: 成功${data.success}条, 失败${data.failed}条` };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
   }
 
   @Put(':id')
@@ -79,7 +83,11 @@ export class DevicesController {
   @ApiOperation({ summary: '删除设备' })
   async delete(@Param('id') id: string, @Request() req: any) {
     if (req.user.role !== 'ADMIN') throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
-    await this.devicesService.delete(id);
-    return { code: 0, message: '删除成功' };
+    try {
+      await this.devicesService.delete(id);
+      return { code: 0, message: '删除成功' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
   }
 }

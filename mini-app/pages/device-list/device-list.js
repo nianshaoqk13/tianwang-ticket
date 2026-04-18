@@ -1,0 +1,50 @@
+const app = getApp();
+Page({
+  data: {
+    devices: [], loading: false, categories: [],
+    filters: { keyword: '', status: '', categoryId: '' },
+    page: 1, pageSize: 20, total: 0, hasMore: true,
+    statusOptions: [
+      { value: '', label: '全部' },
+      { value: 'ONLINE', label: '在线' },
+      { value: 'OFFLINE', label: '离线' },
+      { value: 'FAULT', label: '故障' },
+      { value: 'MAINTENANCE', label: '维护中' },
+    ],
+  },
+  onShow() { this.loadCategories(); this.loadData(true); },
+  async loadCategories() {
+    try { const res = await app.request({ url: '/device-categories/regions' }); this.setData({ categories: res.data || [] }); } catch(e) {}
+  },
+  async loadData(refresh = false) {
+    if (this.data.loading) return;
+    const page = refresh ? 1 : this.data.page;
+    this.setData({ loading: true });
+    try {
+      const reqData = { page, pageSize: this.data.pageSize };
+      if (this.data.filters.keyword) reqData.keyword = this.data.filters.keyword;
+      if (this.data.filters.status) reqData.status = this.data.filters.status;
+      if (this.data.filters.categoryId) reqData.categoryId = this.data.filters.categoryId;
+      const res = await app.request({ url: '/devices', data: reqData });
+      const devices = res.data.list.map(d => ({
+        ...d,
+        statusText: { ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[d.status] || d.status,
+      }));
+      this.setData({
+        devices: refresh ? devices : [...this.data.devices, ...devices],
+        page: page + 1, total: res.data.total,
+        hasMore: page * this.data.pageSize < res.data.total,
+      });
+    } catch(err) {} finally { this.setData({ loading: false }); }
+  },
+  onSearch(e) { this.setData({ 'filters.keyword': e.detail.value }); this.loadData(true); },
+  onStatusFilter(e) {
+    const status = e.currentTarget.dataset.status;
+    this.setData({ 'filters.status': this.data.filters.status === status ? '' : status });
+    this.loadData(true);
+  },
+  goDetail(e) { wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + e.currentTarget.dataset.id }); },
+  goCreate() { wx.navigateTo({ url: '/pages/device-create/device-create' }); },
+  onReachBottom() { if (this.data.hasMore && !this.data.loading) this.loadData(); },
+  onPullDownRefresh() { this.loadData(true).then(() => wx.stopPullDownRefresh()); },
+});

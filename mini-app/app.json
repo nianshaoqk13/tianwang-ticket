@@ -7,7 +7,10 @@
     "pages/ticket-detail/ticket-detail",
     "pages/ticket-create/ticket-create",
     "pages/map/map",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/device-list/device-list",
+    "pages/device-detail/device-detail",
+    "pages/device-create/device-create"
   ],
   "window": {
     "backgroundTextStyle": "dark",
@@ -38,6 +41,12 @@
         "text": "地图",
         "iconPath": "static/map.png",
         "selectedIconPath": "static/map-active.png"
+      },
+      {
+        "pagePath": "pages/device-list/device-list",
+        "text": "设备",
+        "iconPath": "static/device.png",
+        "selectedIconPath": "static/device-active.png"
       },
       {
         "pagePath": "pages/profile/profile",

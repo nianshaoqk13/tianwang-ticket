@@ -12,6 +12,9 @@ import { UploadModule } from './upload.module';
 import { DeviceCategoriesModule } from './device-categories/device-categories.module';
 import { ReportsModule } from './reports/reports.module';
 import { EventsGateway } from './common/events.gateway';
+import { TilesController } from './tiles.controller';
+import { HealthController } from './health.controller';
+import { LogsController } from './logs.controller';
 
 @Module({
   imports: [
@@ -30,6 +33,7 @@ import { EventsGateway } from './common/events.gateway';
     UploadModule,
     ReportsModule,
   ],
+  controllers: [TilesController, HealthController, LogsController],
   providers: [PrismaService, EventsGateway],
   exports: [PrismaService, EventsGateway],
 })

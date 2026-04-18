@@ -54,7 +54,7 @@ export class TicketsController {
       const data = await this.ticketsService.start(id, req.user.userId);
       return { code: 0, data, message: '已开始处理' };
     } catch (e) {
-      throw new HttpException(e.message, HttpStatus.FORBIDDEN);
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
     }
   }
 
@@ -65,7 +65,7 @@ export class TicketsController {
       const data = await this.ticketsService.complete(id, body, req.user.userId);
       return { code: 0, data, message: '已提交' };
     } catch (e) {
-      throw new HttpException(e.message, HttpStatus.FORBIDDEN);
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
     }
   }
 
@@ -100,6 +100,17 @@ export class TicketsController {
   }
 
   // ========== 建设工单步骤 ==========
+
+  @Post(':id/claim')
+  @ApiOperation({ summary: '自主接单' })
+  async claim(@Param('id') id: string, @Request() req: any) {
+    try {
+      const data = await this.ticketsService.claim(id, req.user.userId);
+      return { code: 0, data, message: '已接单' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
 
   @Post(':id/step/:step')
   @ApiOperation({ summary: '完成建设工单步骤' })

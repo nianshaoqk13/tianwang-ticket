@@ -8,7 +8,7 @@
             <el-option label="故障" value="FAULT" /><el-option label="维护中" value="MAINTENANCE" />
           </el-select>
         </el-form-item>
-        <el-form-item label="分类">
+        <el-form-item label="区域">
           <el-select v-model="filters.categoryId" clearable placeholder="全部" style="width: 150px">
             <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
@@ -54,9 +54,16 @@
         <el-form-item label="设备名称"><el-input v-model="form.name" /></el-form-item>
         <el-row :gutter="16">
           <el-col :span="12">
-            <el-form-item label="设备分类">
-              <el-select v-model="form.categoryId" clearable placeholder="选择分类" style="width: 100%">
+            <el-form-item label="区域分类">
+              <el-select v-model="selectedRegion" clearable placeholder="选择区域" style="width: 100%" @change="onRegionChange">
                 <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="设备分类">
+              <el-select v-model="form.categoryId" clearable placeholder="选择设备类型" style="width: 100%" @change="onChildCategoryChange">
+                <el-option v-for="c in childCategories" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -71,18 +78,34 @@
           <el-col :span="12"><el-form-item label="品牌"><el-input v-model="form.manufacturer" /></el-form-item></el-col>
           <el-col :span="12"><el-form-item label="型号"><el-input v-model="form.model" /></el-form-item></el-col>
         </el-row>
-        <!-- 建设工单同步字段（只读展示） -->
-        <template v-if="isEdit && (form.cableMeters || form.powerType)">
+        <!-- 建设工单信息 -->
+        <template v-if="isEdit">
           <el-divider content-position="left">建设工单信息</el-divider>
           <el-row :gutter="16">
-            <el-col :span="8"><el-form-item label="放线(米)">{{ form.cableMeters || '-' }}</el-form-item></el-col>
-            <el-col :span="8"><el-form-item label="搭电方式">{{ form.powerType || '-' }}</el-form-item></el-col>
-            <el-col :span="8"><el-form-item label="表号">{{ form.meterNo || '-' }}</el-form-item></el-col>
+            <el-col :span="8"><el-form-item label="放线(米)"><el-input-number v-model="form.cableMeters" :precision="1" :min="0" style="width: 100%" /></el-form-item></el-col>
+            <el-col :span="8">
+              <el-form-item label="搭电方式">
+                <el-select v-model="form.powerType" clearable placeholder="请选择" style="width: 100%">
+                  <el-option label="开表" value="open_meter" />
+                  <el-option label="协商用电" value="negotiate" />
+                  <el-option label="其他" value="other" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item label="是否立杆">
+                <el-switch v-model="form.poleInstalled" active-text="已立杆" inactive-text="未立杆" />
+              </el-form-item>
+            </el-col>
           </el-row>
-          <el-row :gutter="16">
-            <el-col :span="8"><el-form-item label="联系人">{{ form.contactName || '-' }}</el-form-item></el-col>
-            <el-col :span="8"><el-form-item label="联系方式">{{ form.contactPhone || '-' }}</el-form-item></el-col>
-            <el-col :span="8"><el-form-item label="立杆">{{ form.poleInstalled ? '已立杆' : '未立杆' }}</el-form-item></el-col>
+          <!-- 开表：显示表号 -->
+          <el-row :gutter="16" v-if="form.powerType === 'open_meter'">
+            <el-col :span="8"><el-form-item label="表号"><el-input v-model="form.meterNo" /></el-form-item></el-col>
+          </el-row>
+          <!-- 协商用电：显示联系人和联系方式 -->
+          <el-row :gutter="16" v-if="form.powerType === 'negotiate'">
+            <el-col :span="8"><el-form-item label="联系人"><el-input v-model="form.contactName" /></el-form-item></el-col>
+            <el-col :span="8"><el-form-item label="联系方式"><el-input v-model="form.contactPhone" /></el-form-item></el-col>
           </el-row>
         </template>
         <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" :rows="2" /></el-form-item>
@@ -129,6 +152,8 @@ const saving = ref(false);
 const importing = ref(false);
 const devices = ref<any[]>([]);
 const categories = ref<any[]>([]);
+const childCategories = ref<any[]>([]);
+const selectedRegion = ref('');
 const modalVisible = ref(false);
 const importVisible = ref(false);
 const isEdit = ref(false);
@@ -139,7 +164,7 @@ let importFile: File | null = null;
 const filters = reactive({ status: '', keyword: '', categoryId: '' });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const form = reactive<any>({
-  code: '', name: '', categoryId: '', location: '',
+  code: '', name: '', type: '', categoryId: '', location: '',
   longitude: undefined, latitude: undefined, ipAddress: '',
   manufacturer: '', model: '', remark: '',
   cableMeters: null, powerType: '', meterNo: '', contactName: '', contactPhone: '', poleInstalled: false,
@@ -151,6 +176,8 @@ const statusMap: Record<string, any> = {
 };
 const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
+const powerTypeMap: Record<string, string> = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
+const powerTypeText = (s: string) => powerTypeMap[s] || s || '-';
 
 async function loadData() {
   loading.value = true;
@@ -162,21 +189,48 @@ async function loadData() {
 }
 
 async function loadCategories() {
-  const res = await categoryApi.list();
+  const res = await categoryApi.regions();
   categories.value = res.data;
+}
+
+async function onRegionChange(regionId: string) {
+  selectedRegion.value = regionId;
+  form.categoryId = '';
+  form.type = '';
+  childCategories.value = [];
+  if (regionId) {
+    const res = await categoryApi.projects(regionId);
+    childCategories.value = res.data;
+  }
+}
+
+function onChildCategoryChange(childId: string) {
+  form.categoryId = childId;
+  const child = childCategories.value.find((c: any) => c.id === childId);
+  form.type = child ? child.name : '';
 }
 
 function showCreate() {
   isEdit.value = false;
   editId = '';
-  Object.assign(form, { code: '', name: '', categoryId: '', location: '', longitude: undefined, latitude: undefined, ipAddress: '', manufacturer: '', model: '', remark: '', cableMeters: null, powerType: '', meterNo: '', contactName: '', contactPhone: '', poleInstalled: false });
+  Object.assign(form, { code: '', name: '', type: '', categoryId: '', location: '', longitude: undefined, latitude: undefined, ipAddress: '', manufacturer: '', model: '', remark: '', cableMeters: null, powerType: '', meterNo: '', contactName: '', contactPhone: '', poleInstalled: false });
+  selectedRegion.value = '';
+  childCategories.value = [];
   modalVisible.value = true;
 }
 
-function showEdit(row: any) {
+async function showEdit(row: any) {
   isEdit.value = true;
   editId = row.id;
-  Object.assign(form, { code: row.code, name: row.name, categoryId: row.categoryId || '', location: row.location || '', longitude: row.longitude, latitude: row.latitude, ipAddress: row.ipAddress || '', manufacturer: row.manufacturer || '', model: row.model || '', remark: row.remark || '', cableMeters: row.cableMeters, powerType: row.powerType, meterNo: row.meterNo, contactName: row.contactName, contactPhone: row.contactPhone, poleInstalled: row.poleInstalled });
+  const cat = row.category || {};
+  selectedRegion.value = cat.parentId || '';
+  if (cat.parentId) {
+    const res = await categoryApi.projects(cat.parentId);
+    childCategories.value = res.data;
+  } else {
+    childCategories.value = [];
+  }
+  Object.assign(form, { code: row.code, name: row.name, type: row.type || '', categoryId: row.categoryId || '', location: row.location || '', longitude: row.longitude, latitude: row.latitude, ipAddress: row.ipAddress || '', manufacturer: row.manufacturer || '', model: row.model || '', remark: row.remark || '', cableMeters: row.cableMeters, powerType: row.powerType, meterNo: row.meterNo, contactName: row.contactName, contactPhone: row.contactPhone, poleInstalled: row.poleInstalled });
   modalVisible.value = true;
 }
 

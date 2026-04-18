@@ -61,3 +61,7 @@ export const reportApi = {
   tickets: (params?: any) => apiGet('/reports/tickets', params),
   employees: (params?: any) => apiGet('/reports/employees', params),
 };
+
+export const logApi = {
+  list: (params?: any) => apiGet('/logs', params),
+};

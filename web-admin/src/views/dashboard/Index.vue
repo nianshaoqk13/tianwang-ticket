@@ -14,7 +14,7 @@
             <el-col :span="12"><el-statistic title="在线" :value="deviceStats.online" /></el-col>
             <el-col :span="12"><el-statistic title="离线" :value="deviceStats.offline" /></el-col>
             <el-col :span="12" style="margin-top: 16px"><el-statistic title="故障" :value="deviceStats.fault" /></el-col>
-            <el-col :span="12" style="margin-top: 16px"><el-statistic title="总计" :value="deviceStats.total" /></el-col>
+            <el-col :span="12" style="margin-top: 16px"><el-statistic title="维护中" :value="deviceStats.maintenance" /></el-col>
           </el-row>
         </el-card>
       </el-col>
@@ -48,7 +48,7 @@ import dayjs from 'dayjs';
 
 const loading = ref(false);
 const stats = ref({ pending: 0, inProgress: 0, today: 0, urgent: 0 });
-const deviceStats = ref({ total: 0, online: 0, offline: 0, fault: 0 });
+const deviceStats = ref({ total: 0, online: 0, offline: 0, fault: 0, maintenance: 0 });
 const recentTickets = ref<any[]>([]);
 
 const statusMap: Record<string, any> = { PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' }, IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' }, COMPLETED: { text: '已完成', type: 'info' }, CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' } };

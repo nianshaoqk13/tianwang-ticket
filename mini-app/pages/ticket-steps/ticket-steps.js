@@ -235,6 +235,32 @@ Page({
   },
 
   // ========== 提交各步骤 ==========
+  // upload photos to server
+  async uploadPhotos(filePaths) {
+    const app = getApp();
+    const urls = [];
+    for (const fp of filePaths) {
+      const result = await new Promise((resolve, reject) => {
+        wx.uploadFile({
+          url: app.globalData.API_BASE + '/upload',
+          filePath: fp,
+          name: 'files',
+          header: { Authorization: 'Bearer ' + app.globalData.token },
+          success: (res) => {
+            try {
+              const data = JSON.parse(res.data);
+              if (data.code === 0) { resolve(data.data); }
+              else { reject(new Error(data.message || 'upload failed')); }
+            } catch(e) { reject(e); }
+          },
+          fail: (err) => reject(err),
+        });
+      });
+      urls.push(...result);
+    }
+    return urls;
+  },
+
   async submitStep(e) {
     const step = e.currentTarget.dataset.step;
     let data = {};
@@ -245,10 +271,11 @@ Page({
         if (this.data.step1Photos.length === 0) {
           wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
         }
+        const u1 = await this.uploadPhotos(this.data.step1Photos);
         data = {
           status: this.data.step1Status,
           remark: this.data.step1Remark,
-          photos: this.data.step1Photos,
+          photos: u1,
         };
         break;
 
@@ -268,6 +295,7 @@ Page({
         if (this.data.step2Photos.length === 0) {
           wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
         }
+        const u2 = await this.uploadPhotos(this.data.step2Photos);
         data = {
           cableMeters: this.data.step2CableMeters,
           powerType: this.data.step2PowerType,
@@ -275,7 +303,7 @@ Page({
           contactName: this.data.step2ContactName,
           contactPhone: this.data.step2ContactPhone,
           remark: this.data.step2Remark,
-          photos: this.data.step2Photos,
+          photos: u2,
         };
         break;
 
@@ -283,9 +311,10 @@ Page({
         if (this.data.step3Photos.length === 0) {
           wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
         }
+        const u3 = await this.uploadPhotos(this.data.step3Photos);
         data = {
           status: this.data.step3Status,
-          photos: this.data.step3Photos,
+          photos: u3,
         };
         break;
 
@@ -296,9 +325,10 @@ Page({
         if (this.data.step4Photos.length === 0) {
           wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
         }
+        const u4 = await this.uploadPhotos(this.data.step4Photos);
         data = {
           ipAddress: this.data.step4IpAddress,
-          photos: this.data.step4Photos,
+          photos: u4,
         };
         break;
     }

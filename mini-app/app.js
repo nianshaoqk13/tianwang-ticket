@@ -1,4 +1,4 @@
-const API_BASE = 'https://119.91.254.218/api';
+const API_BASE = 'https://yxtx.setbug.cn/api';
 
 App({
   globalData: {
@@ -45,6 +45,7 @@ App({
           resolve(data);
         },
         fail: (err) => {
+          console.error('REQUEST_FAIL:', options.url, JSON.stringify(err));
           wx.showToast({ title: '网络错误', icon: 'none' });
           reject(err);
         },

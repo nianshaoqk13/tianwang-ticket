@@ -24,7 +24,7 @@ export class DevicesService {
       this.prisma.device.findMany({
         where, skip, take: Number(pageSize), orderBy: { createdAt: 'desc' },
         include: {
-          category: { select: { id: true, name: true } },
+          category: { select: { id: true, name: true, parentId: true } },
           _count: { select: { tickets: true } },
         },
       }),
@@ -37,7 +37,7 @@ export class DevicesService {
     return this.prisma.device.findUnique({
       where: { id },
       include: {
-        category: { select: { id: true, name: true } },
+        category: { select: { id: true, name: true, parentId: true } },
         tickets: { take: 20, orderBy: { createdAt: 'desc' }, select: { id: true, ticketNo: true, title: true, status: true, priority: true, type: true, createdAt: true, assignee: { select: { realName: true } } } },
         _count: { select: { tickets: true } },
       },
@@ -67,6 +67,16 @@ export class DevicesService {
   }
 
   async delete(id: string) {
+    // Check for active tickets before deleting
+    const activeTickets = await this.prisma.ticket.count({
+      where: {
+        deviceId: id,
+        status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_REVIEW', 'REOPENED'] },
+      },
+    });
+    if (activeTickets > 0) {
+      throw new Error(`该设备有 ${activeTickets} 个未完成工单，无法删除`);
+    }
     return this.prisma.device.delete({ where: { id } });
   }
 

@@ -69,12 +69,7 @@
       bindtap="handleStart"
     >开始处理</button>
 
-    <!-- 处理中 → 提交完成（被指派人） -->
-    <button
-      wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}"
-      class="btn-primary"
-      bindtap="showCompleteForm"
-    >提交完成</button>
+
   </view>
 
   <!-- 评论输入 -->
@@ -83,23 +78,32 @@
     <button class="comment-send" size="mini" type="primary" bindtap="submitComment" disabled="{{!commentText}}">发送</button>
   </view>
 
-  <!-- 完成弹窗 -->
-  <view class="modal-mask" wx:if="{{showCompleteModal}}" bindtap="hideCompleteForm">
-    <view class="modal-content" catchtap="">
-      <text class="modal-title">提交完成</text>
-      <textarea
-        class="input-field"
-        placeholder="请描述处理方案和结果"
-        value="{{solutionText}}"
-        bindinput="onSolutionInput"
-        style="height: 200rpx; width: 100%;"
-      />
-      <view class="modal-actions">
-        <button class="btn-cancel" bindtap="hideCompleteForm">取消</button>
-        <button class="btn-primary" style="flex: 1;" bindtap="handleComplete">提交</button>
+  <!-- 提交完成区域（处理中状态显示） -->
+  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-top: 20rpx;">
+    <text class="card-title">提交完成</text>
+    <textarea
+      class="input-field"
+      placeholder="请描述处理方案和结果 *"
+      value="{{solutionText}}"
+      bindinput="onSolutionInput"
+      style="height: 200rpx; width: 100%; margin-top: 12rpx;"
+    />
+    <view class="form-item" style="margin-top: 16rpx;">
+      <text class="form-label">现场照片（必拍）</text>
+      <view class="photo-list">
+        <view wx:for="{{completePhotos}}" wx:key="*this" class="photo-item">
+          <image src="{{item}}" mode="aspectFill" bindtap="previewCompletePhoto" data-src="{{item}}" />
+          <text class="photo-del" data-idx="{{index}}" bindtap="removeCompletePhoto">✕</text>
+        </view>
+        <view wx:if="{{completePhotos.length < 9}}" class="photo-btn" bindtap="takeCompletePhoto">
+          <text class="photo-btn-icon">📷</text>
+          <text class="photo-btn-text">拍照</text>
+        </view>
       </view>
     </view>
-  
+    <button class="btn-primary" style="margin-top: 20rpx;" loading="{{completing}}" bindtap="handleComplete">提交完成</button>
+  </view>
+
     <!-- 建设工单步骤进度 -->
     <view wx:if="{{ticket.type == 'NEW_BUILD'}}" class="section">
       <view class="section-title">建设进度</view>
@@ -129,8 +133,9 @@
       <button wx:if="{{ticket.currentStep > 0 && ticket.assigneeId == userInfo.id}}" class="btn-step" bindtap="goToSteps">继续处理步骤 →</button>
     </view>
 </view>
-</view>
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
   <text class="text-muted">加载中...</text>
+  <canvas canvas-id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 </view>
+

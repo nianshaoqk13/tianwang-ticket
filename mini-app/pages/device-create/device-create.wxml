@@ -1,0 +1,27 @@
+<view class="container">
+  <view class="card">
+    <view class="form-item"><text class="form-label">设备编号 *</text><input class="input-field" placeholder="请输入" value="{{form.code}}" bindinput="onInput" data-field="code" /></view>
+    <view class="form-item"><text class="form-label">设备名称 *</text><input class="input-field" placeholder="请输入" value="{{form.name}}" bindinput="onInput" data-field="name" /></view>
+    <view class="form-item"><text class="form-label">区域分类</text>
+      <picker mode="selector" range="{{regionNames}}" bindchange="onRegionChange">
+        <view class="picker-field">{{regionNames[selectedRegionIdx] || '请选择区域'}}<text class="picker-arrow">▼</text></view>
+      </picker>
+    </view>
+    <view class="form-item" wx:if="{{childNames.length > 0}}"><text class="form-label">设备分类</text>
+      <picker mode="selector" range="{{childNames}}" bindchange="onChildChange">
+        <view class="picker-field">{{childNames[selectedChildIdx] || '请选择设备类型'}}<text class="picker-arrow">▼</text></view>
+      </picker>
+    </view>
+    <view class="form-item"><text class="form-label">安装位置</text><input class="input-field" placeholder="可留空" value="{{form.location}}" bindinput="onInput" data-field="location" /></view>
+    <view class="form-item" style="display: flex; gap: 16rpx;">
+      <view style="flex: 1;"><text class="form-label">经度</text><input class="input-field" type="digit" placeholder="可选" value="{{form.longitude}}" bindinput="onInput" data-field="longitude" /></view>
+      <view style="flex: 1;"><text class="form-label">纬度</text><input class="input-field" type="digit" placeholder="可选" value="{{form.latitude}}" bindinput="onInput" data-field="latitude" /></view>
+    </view>
+
+    <view class="form-item"><text class="form-label">IP地址</text><input class="input-field" placeholder="可留空" value="{{form.ipAddress}}" bindinput="onInput" data-field="ipAddress" /></view>
+    <view class="form-item"><text class="form-label">品牌</text><input class="input-field" placeholder="可留空" value="{{form.manufacturer}}" bindinput="onInput" data-field="manufacturer" /></view>
+    <view class="form-item"><text class="form-label">型号</text><input class="input-field" placeholder="可留空" value="{{form.model}}" bindinput="onInput" data-field="model" /></view>
+    <view class="form-item"><text class="form-label">备注</text><textarea class="input-field" placeholder="可留空" value="{{form.remark}}" bindinput="onInput" data-field="remark" /></view>
+  </view>
+  <button class="btn-primary" loading="{{submitting}}" bindtap="handleSubmit">创建设备</button>
+</view>

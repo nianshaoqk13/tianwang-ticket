@@ -67,12 +67,7 @@
           <view class="photo-btn" data-field="step1Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
-          </view>
-          <view class="photo-btn photo-btn-album" data-field="step1Photos" bindtap="choosePhoto">
-            <text class="photo-btn-icon">🖼</text>
-            <text class="photo-btn-text">相册</text>
-          </view>
-        </view>
+          </view>        </view>
       </view>
 
       <button class="btn-primary" loading="{{submitting}}" data-step="1" bindtap="submitStep">完成第1步，进入下一步</button>
@@ -131,12 +126,7 @@
           <view class="photo-btn" data-field="step2Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
-          </view>
-          <view class="photo-btn photo-btn-album" data-field="step2Photos" bindtap="choosePhoto">
-            <text class="photo-btn-icon">🖼</text>
-            <text class="photo-btn-text">相册</text>
-          </view>
-        </view>
+          </view>        </view>
       </view>
 
       <button class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
@@ -166,12 +156,7 @@
           <view class="photo-btn" data-field="step3Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
-          </view>
-          <view class="photo-btn photo-btn-album" data-field="step3Photos" bindtap="choosePhoto">
-            <text class="photo-btn-icon">🖼</text>
-            <text class="photo-btn-text">相册</text>
-          </view>
-        </view>
+          </view>        </view>
       </view>
 
       <button class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
@@ -196,12 +181,7 @@
           <view class="photo-btn" data-field="step4Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
-          </view>
-          <view class="photo-btn photo-btn-album" data-field="step4Photos" bindtap="choosePhoto">
-            <text class="photo-btn-icon">🖼</text>
-            <text class="photo-btn-text">相册</text>
-          </view>
-        </view>
+          </view>        </view>
       </view>
 
       <button class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
@@ -211,3 +191,4 @@
   <!-- 隐藏的Canvas用于水印 -->
   <canvas canvas-id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 </view>
+

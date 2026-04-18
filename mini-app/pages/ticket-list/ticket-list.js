@@ -6,6 +6,11 @@ const statusMap = {
   PENDING_REVIEW: '待审核', COMPLETED: '已完成', CLOSED: '已关闭', REOPENED: '已重开',
 };
 
+const typeMap = {
+  FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
+  INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他',
+};
+
 Page({
   data: {
     tickets: [],
@@ -17,6 +22,8 @@ Page({
     hasMore: true,
     statusOptions: [
       { value: '', label: '全部' },
+      { value: 'MINE', label: '我的' },
+      { value: 'CLAIMABLE', label: '可接单' },
       { value: 'PENDING', label: '待处理' },
       { value: 'ASSIGNED', label: '已指派' },
       { value: 'IN_PROGRESS', label: '处理中' },
@@ -41,19 +48,26 @@ Page({
     this.setData({ loading: true });
 
     try {
+      const reqData = { page, pageSize: this.data.pageSize };
+      if (this.data.filters.status === 'CLAIMABLE') {
+        reqData.status = 'PENDING';
+        reqData.claimable = '1';
+      } else if (this.data.filters.status === 'MINE') {
+        // 不传status，让后端返回技术员自己的工单
+      } else if (this.data.filters.status) {
+        reqData.status = this.data.filters.status;
+      }
+      if (this.data.filters.keyword) reqData.keyword = this.data.filters.keyword;
+
       const res = await app.request({
         url: '/tickets',
-        data: {
-          page,
-          pageSize: this.data.pageSize,
-          status: this.data.filters.status || undefined,
-          keyword: this.data.filters.keyword || undefined,
-        },
+        data: reqData,
       });
 
       const tickets = res.data.list.map(t => ({
         ...t,
         statusText: statusMap[t.status] || t.status,
+        typeText: typeMap[t.type] || t.type,
       }));
 
       this.setData({

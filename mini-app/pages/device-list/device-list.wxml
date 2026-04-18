@@ -1,0 +1,26 @@
+<view class="container">
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索设备编号/名称" confirm-type="search" bindconfirm="onSearch" />
+    <view class="add-btn" bindtap="goCreate">+ 新增</view>
+  </view>
+  <scroll-view scroll-x class="filter-scroll">
+    <view class="filter-list">
+      <view class="filter-item {{filters.status === item.value ? 'active' : ''}}" wx:for="{{statusOptions}}" wx:key="value" bindtap="onStatusFilter" data-status="{{item.value}}">{{item.label}}</view>
+    </view>
+  </scroll-view>
+  <view wx:if="{{devices.length === 0 && !loading}}" class="empty-state"><text>暂无设备</text></view>
+  <view class="device-card" wx:for="{{devices}}" wx:key="id" bindtap="goDetail" data-id="{{item.id}}">
+    <view class="flex flex-between" style="margin-bottom: 8rpx;">
+      <text class="device-code">{{item.code}}</text>
+      <view class="status-tag status-{{item.status.toLowerCase()}}">{{item.statusText}}</view>
+    </view>
+    <text class="device-name">{{item.name}}</text>
+    <view class="device-meta">
+      <text class="text-muted">{{item.category.name || '未分类'}}</text>
+      <text class="text-muted">·</text>
+      <text class="text-muted">{{item.location || '无位置'}}</text>
+    </view>
+  </view>
+  <view wx:if="{{loading}}" class="flex-center" style="padding: 30rpx 0;"><text class="text-muted">加载中...</text></view>
+  <view wx:if="{{!hasMore && devices.length > 0}}" class="flex-center" style="padding: 30rpx 0;"><text class="text-muted">没有更多了</text></view>
+</view>

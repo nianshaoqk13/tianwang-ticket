@@ -30,4 +30,12 @@ Page({
   callPhone() {
     wx.makePhoneCall({ phoneNumber: '400-123-4567' });
   },
+
+  goMyTickets() {
+    wx.switchTab({ url: '/pages/ticket-list/ticket-list' });
+  },
+
+  goMyDevices() {
+    wx.switchTab({ url: '/pages/device-list/device-list' });
+  },
 });

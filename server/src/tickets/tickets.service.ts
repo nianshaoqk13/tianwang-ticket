@@ -13,7 +13,8 @@ export class TicketsService {
   ) {}
 
   private genTicketNo() {
-    return `TW${dayjs().format('YYYYMMDD')}${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+    const { randomBytes } = require('crypto');
+    return `TW${dayjs().format('YYYYMMDD')}${randomBytes(4).toString('hex').toUpperCase()}`;
   }
 
   // 同步设备状态
@@ -40,20 +41,38 @@ export class TicketsService {
     const where: any = {};
 
     if (userRole === 'TECHNICIAN') {
-      where.OR = [{ creatorId: userId }, { assigneeId: userId }];
+      // 技术员：看自己创建的 + 指派给自己的 + 待处理未指派的
+      const orConditions: any[] = [
+        { creatorId: userId },
+        { assigneeId: userId },
+      ];
+      // 如果有状态筛选，只加未指派条件（让筛选生效）
+      if (!status) {
+        orConditions.push({ status: 'PENDING', assigneeId: null });
+      }
+      where.OR = orConditions;
     }
 
     if (status) where.status = status;
+    if (query.claimable === '1') {
+      where.status = 'PENDING';
+      // 不限制 creatorId，让技术员看到所有可接单的工单
+    }
     if (priority) where.priority = priority;
     if (type) where.type = type;
     if (deviceId) where.deviceId = deviceId;
     if (assigneeId) where.assigneeId = assigneeId;
     if (keyword) {
-      where.OR = [
-        ...(where.OR || []),
+      const keywordOR = [
         { title: { contains: keyword, mode: 'insensitive' } },
         { ticketNo: { contains: keyword, mode: 'insensitive' } },
       ];
+      if (where.OR) {
+        where.AND = [{ OR: where.OR }, { OR: keywordOR }];
+        delete where.OR;
+      } else {
+        where.OR = keywordOR;
+      }
     }
     if (startDate || endDate) {
       where.createdAt = {};
@@ -119,6 +138,15 @@ export class TicketsService {
 
     this.events.emitToAll('ticket:created', { ticketNo: ticket.ticketNo, title: ticket.title });
 
+    // 保存照片附件
+    if (data.photos && Array.isArray(data.photos) && data.photos.length > 0) {
+      for (const url of data.photos) {
+        await this.prisma.ticketAttachment.create({
+          data: { ticketId: ticket.id, fileName: url.split('/').pop(), filePath: url, fileSize: 0, fileType: 'image', uploadedBy: userId },
+        });
+      }
+    }
+
     // 设备状态联动
     if (data.deviceId) await this.syncDeviceStatus(data.deviceId);
 
@@ -168,10 +196,17 @@ export class TicketsService {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能开始处理');
 
+    // 建设工单：开始处理后进入步骤流程，但不改变状态（保持ASSIGNED）
+    // 普通工单：进入IN_PROGRESS
+    const updateData: any = { startedAt: new Date() };
+    if (ticket.type !== 'NEW_BUILD') {
+      updateData.status = 'IN_PROGRESS';
+    }
+
     const updated = await this.prisma.ticket.update({
-      where: { id }, data: { status: 'IN_PROGRESS', startedAt: new Date() },
+      where: { id }, data: updateData,
     });
-    await this.prisma.operationLog.create({ data: { ticketId: id, userId, action: 'start', oldValue: 'ASSIGNED', newValue: 'IN_PROGRESS' } });
+    await this.prisma.operationLog.create({ data: { ticketId: id, userId, action: 'start', oldValue: 'ASSIGNED', newValue: updateData.status || 'ASSIGNED' } });
 
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
     return updated;
@@ -179,7 +214,10 @@ export class TicketsService {
 
   async complete(id: string, data: any, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    if (!ticket) throw new Error('工单不存在');
     if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能提交完成');
+    if (ticket.type === 'NEW_BUILD') throw new Error('建设工单请通过步骤流程完成');
+    if (!['IN_PROGRESS', 'ASSIGNED'].includes(ticket.status)) throw new Error('工单状态不允许提交完成');
 
     const updated = await this.prisma.ticket.update({
       where: { id },
@@ -188,6 +226,15 @@ export class TicketsService {
         workLongitude: data.longitude, workLatitude: data.latitude, completedAt: new Date(),
       },
     });
+
+    // 保存照片附件
+    if (data.photos && Array.isArray(data.photos) && data.photos.length > 0) {
+      for (const url of data.photos) {
+        await this.prisma.ticketAttachment.create({
+          data: { ticketId: id, fileName: url.split('/').pop(), filePath: url, fileSize: 0, fileType: 'image', uploadedBy: userId },
+        });
+      }
+    }
 
     await this.prisma.operationLog.create({
       data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: 'PENDING_REVIEW', remark: data.solution },
@@ -235,6 +282,28 @@ export class TicketsService {
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { realName: true } } },
     });
+  }
+
+  // ========== 自主接单 ==========
+  async claim(id: string, userId: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    if (!ticket) throw new Error('工单不存在');
+    if (ticket.status !== 'PENDING') throw new Error('该工单已被接单或不可接单');
+
+    const updated = await this.prisma.ticket.update({
+      where: { id },
+      data: { assigneeId: userId, status: 'ASSIGNED' },
+      include: { assignee: { select: { id: true, realName: true, phone: true } } },
+    });
+
+    await this.prisma.operationLog.create({
+      data: { ticketId: id, userId, action: 'claim', oldValue: 'PENDING', newValue: 'ASSIGNED', remark: '自主接单' },
+    });
+
+    this.events.emitToAll('ticket:claimed', { ticketNo: updated.ticketNo, title: updated.title, assignee: updated.assignee?.realName });
+
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+    return updated;
   }
 
   // ========== 建设工单4步流程 ==========
@@ -308,6 +377,7 @@ export class TicketsService {
         updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
         updateData.step4At = now;
         updateData.currentStep = 0; // 全部完成
+        updateData.status = 'PENDING_REVIEW';
 
         // 同步IP到设备
         if (ticket.deviceId && data.ipAddress) {
@@ -334,3 +404,4 @@ export class TicketsService {
     return updated;
   }
 }
+

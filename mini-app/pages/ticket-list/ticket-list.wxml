@@ -36,7 +36,7 @@
     <text class="ticket-title">{{item.title}}</text>
 
     <view class="ticket-meta">
-      <text class="text-muted">{{item.type === 'FAULT_REPAIR' ? '故障维修' : item.type === 'EMERGENCY' ? '紧急抢修' : '维护'}}</text>
+      <text class="text-muted">{{item.typeText}}</text>
       <text class="text-muted">·</text>
       <text class="text-muted">指派: {{item.assignee.realName || '未指派'}}</text>
     </view>

@@ -123,8 +123,8 @@ onMounted(() => {
   });
 
   // 使用 OpenStreetMap（免费，无需 API key）
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
+  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', {
+    attribution: '&copy; AMap',
     maxZoom: 19,
   }).addTo(map);
 

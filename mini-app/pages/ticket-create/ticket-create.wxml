@@ -64,9 +64,24 @@
         bindinput="onDescInput"
       />
     </view>
+
+    <view class="form-item">
+      <text class="form-label">现场照片</text>
+      <view class="photo-list">
+        <view wx:for="{{photos}}" wx:key="*this" class="photo-item">
+          <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
+          <text class="photo-del" data-idx="{{index}}" bindtap="removePhoto">✕</text>
+        </view>
+        <view wx:if="{{photos.length < 9}}" class="photo-btn" bindtap="takePhoto">
+          <text class="photo-btn-icon">📷</text>
+          <text class="photo-btn-text">拍照</text>
+        </view>
+      </view>
+    </view>
   </view>
 
   <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
     提交工单
   </button>
+  <canvas canvas-id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 </view>
