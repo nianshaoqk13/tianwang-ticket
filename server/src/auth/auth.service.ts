@@ -88,7 +88,7 @@ export class AuthService {
     if (!appId || !secret) throw new Error('微信登录未配置');
 
     const res = await fetch(
-      \`https://api.weixin.qq.com/sns/jscode2session?appid=\${appId}&secret=\${secret}&js_code=\${code}&grant_type=authorization_code\`,
+      `https://api.weixin.qq.com/sns/jscode2session?appid=${appId}&secret=${secret}&js_code=${code}&grant_type=authorization_code`,
     );
     const wxData: any = await res.json();
     if (!wxData.openid) throw new Error('微信授权失败');
