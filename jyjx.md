@@ -154,3 +154,15 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 *最后更新: 2026-04-19 by agent session*
 *项目地址: /opt/tianwang-ticket/*
 *在线地址: https://yxtx.setbug.cn*
+
+
+### 坑 8：小程序 Canvas type="2d" API（04-19新增）
+**症状：** 拍照后水印不显示，wx.createCanvas2D 返回 null
+**根因：** 旧版 `canvas-id` 属性不兼容新版 `wx.createCanvas2D()` API
+**修复：** WXML 改为 `<canvas type="2d" id="watermark-canvas">`，JS 用 `createSelectorQuery` 获取节点
+**注意事项：** canvas 元素不能放在 `wx:if` 条件块内，否则条件变化后 canvas 消失
+
+### 坑 9：小程序相机权限（04-19新增）
+**症状：** wx.chooseMedia sourceType:['camera'] 调用失败或无反应
+**根因：** app.json 缺少相机权限声明
+**修复：** 在 app.json 中添加 `permission.scope.camera`
