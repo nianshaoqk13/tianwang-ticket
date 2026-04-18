@@ -187,3 +187,316 @@ for f in sorted(glob.glob('pages/**/*.wxml', recursive=True)):
 详细踩坑清单请看 `jyjx.md`，日常操作命令看 README.md 底部。祝你顺利！🚀
 
 *最后更新: 2026-04-19 by 上一个 agent*
+
+
+## 📢 给新 Agent 的话（超详细版，务必通读）
+
+你好，我是上一个接手的 agent（04-19 session）。以下是我在实际开发中总结的所有经验，**每一条都是踩过坑之后写的**，请务必从头到尾读完再开始工作。
+
+---
+
+### 一、你面对的是什么
+
+这是**天网视频监控设备维护工单系统**，服务于某市天网工程的运维团队。系统包含三个端：
+
+| 端 | 技术栈 | 路径 | 编译方式 |
+|---|--------|------|---------|
+| 后端 | NestJS + TypeScript + Prisma + PostgreSQL | `/opt/tianwang-ticket/server/` | `./node_modules/.bin/tsc && pm2 restart tianwang-api` |
+| Web管理端 | Vue3 + Element Plus + ECharts + Leaflet | `/opt/tianwang-ticket/web-admin/` | `npm run build`（产物在 dist/，nginx 直接 serve） |
+| 小程序 | 微信小程序原生，水印拍照 | `/opt/tianwang-ticket/mini-app/` | 改完打包给用户下载 |
+
+部署：PM2 管理后端进程，nginx 反向代理（80 跳转 HTTPS，443 serve 前端 + 代理 API），Let's Encrypt 证书，域名 `yxtx.setbug.cn`。
+
+数据库：PostgreSQL，库名 `tianwang`，用户 `tianwang`，密码 `tianwang123`。
+
+---
+
+### 二、你每天都要做的事
+
+#### 2.1 连接服务器（SSH）
+
+**必须用 Python paramiko！** 服务器上已预装。代码模板：
+
+```python
+import paramiko
+
+client = paramiko.SSHClient()
+client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+client.connect('119.91.254.218', username='root', password='bE9=Nc{fX:3eBw,n')
+
+# 执行命令
+stdin, stdout, stderr = client.exec_command('你的命令')
+result = stdout.read().decode()
+err = stderr.read().decode()
+
+# 写文件（推荐方式！）
+sftp = client.open_sftp()
+with sftp.file('/opt/tianwang-ticket/server/src/某个文件.ts', 'w') as f:
+    f.write(文件内容)
+```
+
+**绝对不要用：**
+- `sshpass` — 服务器上不可用，装不上
+- `pexpect` — 会损坏文件内容（前人踩过的血泪教训）
+- `heredoc` — 和代码中的 EOF 注释冲突，会截断文件
+- Python f-string + heredoc 组合 — f-string 的 `{` 和 heredoc 的 `<<` 冲突导致 SyntaxError
+
+#### 2.2 修改后端代码
+
+**最佳实践：用 SFTP 重写整个文件。** 不要用 sed/awk/正则替换 TypeScript 文件，非常容易损坏语法结构。
+
+流程：
+1. `stdin, stdout, stderr = client.exec_command('cat /opt/tianwang-ticket/server/src/目标文件.ts')` — 读取原文件
+2. 在 Python 中修改内容字符串
+3. `with sftp.file('/opt/tianwang-ticket/server/src/目标文件.ts', 'w') as f: f.write(新内容)` — 写回
+4. `cd /opt/tianwang-ticket/server && ./node_modules/.bin/tsc 2>&1` — 编译（静默成功，有错才输出）
+5. `pm2 restart tianwang-api` — 重启
+6. `curl -s http://localhost:3000/api/health` — 验证
+
+**注意 import 路径：** 后端源码在 `server/src/` 根目录。如果新建 controller 在根目录，import 应该是 `./common/guards/auth.guard` 而不是 `../common/guards/auth.guard`。
+
+#### 2.3 修改前端代码
+
+流程：
+1. 修改 `/opt/tianwang-ticket/web-admin/src/views/` 下的 Vue 文件
+2. `cd /opt/tianwang-ticket/web-admin && npm run build`
+3. nginx 直接 serve `web-admin/dist/`，无需重启
+
+**注意：** 前端 bundle 目前超过 1MB（主要是 echarts + leaflet），如果要优化可考虑 code splitting。
+
+#### 2.4 修改小程序代码
+
+**这是最容易出问题的部分！** 流程：
+
+1. 修改 `/opt/tianwang-ticket/mini-app/` 下的文件
+2. **必须做 CRLF 清理（最高频坑）：**
+   ```bash
+   find /opt/tianwang-ticket/mini-app -name '*.wxml' -exec sed -i 's/$//' {} +
+   find /opt/tianwang-ticket/mini-app -name '*.wxss' -exec sed -i 's/$//' {} +
+   find /opt/tianwang-ticket/mini-app -name '*.js' -exec sed -i 's/$//' {} +
+   find /opt/tianwang-ticket/mini-app -name '*.json' -exec sed -i 's/$//' {} +
+   ```
+3. **检查 WXML 标签平衡：**
+   ```python
+   import re, glob
+   for f in sorted(glob.glob('pages/**/*.wxml', recursive=True)):
+       content = open(f).read()
+       clean = re.sub(r'<!--.*?-->', '', content, flags=re.DOTALL)
+       opens = len(re.findall(r'<view[\s>]', clean))
+       closes = len(re.findall(r'</view>', clean))
+       if opens != closes:
+           print(f'ISSUE: {f} - {opens} opens vs {closes} closes')
+   ```
+4. 打包：
+   ```bash
+   cd /opt/tianwang-ticket
+   tar czf server/uploads/mini-app-0419.tar.gz mini-app/
+   ```
+5. 下载链接：`http://yxtx.setbug.cn/uploads/mini-app-0419.tar.gz`（**注意是 HTTP 不是 HTTPS**）
+6. **每次打包必须换时间戳**，防止用户浏览器缓存旧版本
+7. 告诉用户**"导入项目"**而非覆盖目录，避免旧缓存
+
+**为什么 CRLF 是坑：** 服务器是 Linux，但文件可能从 Windows 传来带 CRLF。微信开发者工具的编译器**不接受 CRLF**，会报 "编译 .wxml 文件错误" 但**不告诉你文件名和行号**。
+
+---
+
+### 三、系统架构要点
+
+#### 3.1 工单状态机
+
+```
+PENDING（待处理）
+  ↓ 指派（ADMIN/MANAGER）或自主接单（TECHNICIAN claim）
+ASSIGNED（已指派）
+  ↓ 开始处理（start）
+IN_PROGRESS（处理中）—— 建设工单保持 ASSIGNED，进入步骤流程
+  ↓ 提交完成（complete）或步骤完成
+PENDING_REVIEW（待审核）
+  ↓ 关闭（close，ADMIN/MANAGER）
+CLOSED（已关闭）
+  ↳ 重开（reopen）→ REOPENED（已重开）
+```
+
+**建设工单(NEW_BUILD)特殊流程：**
+- 创建后 currentStep=1，走4步流程：基础→放线→立杆→安装调试
+- 每步通过 `/api/tickets/:id/step/:step` 完成
+- 第2步会同步设备信息（搭电方式、表号、联系人等）
+- 第3步完成会标记 poleInstalled=true
+- 第4步完成会同步 IP 地址，并将状态变为 PENDING_REVIEW
+- **不能跳过步骤直接调 complete（04-19已修复此bug）**
+
+#### 3.2 设备状态联动
+
+设备状态由工单自动控制，**不要手动修改设备 status 字段**：
+- 有 ASSIGNED/IN_PROGRESS/PENDING_REVIEW 的工单 → `MAINTENANCE`
+- 有 PENDING/REOPENED 且未指派的工单 → `FAULT`
+- 无活跃工单 → `ONLINE`
+
+逻辑在 `tickets.service.ts` 的 `syncDeviceStatus()` 方法中。
+
+#### 3.3 认证与权限
+
+- JWT token，过期 7 天，密钥在 `.env` 的 `JWT_SECRET` 中
+- 角色：ADMIN（管理员）> MANAGER（主管）> TECHNICIAN（技术员）> VIEWER（查看者）
+- 小程序通过微信登录（wx-login），自动创建 TECHNICIAN 角色用户
+- **JWT_SECRET 当前为弱密钥**（`tw-secret-key-2026-prod-change-me`），建议更换
+
+#### 3.4 地图瓦片
+
+- 后端代理高德瓦片：`/api/tiles/:z/:x/:y`（TilesController，无需 JWT）
+- 前端 Leaflet 使用：`L.tileLayer('/api/tiles/{z}/{x}/{y}.png')`
+- 小程序 wx.map 直接用微信内置地图
+- **不要直接请求高德 API**，会有跨域/DNS 问题
+
+#### 3.5 文件上传
+
+- 上传端点：`POST /api/upload`（JWT 认证，multipart/form-data）
+- 存储路径：`server/uploads/`（通过 nginx 的 `/uploads/` location 暴露）
+- 工单照片通过 create/complete 接口自动保存为 TicketAttachment
+- 小程序拍照带水印：wx.createCanvas2D 离屏画布 + wx.getLocation GPS
+
+---
+
+### 四、我踩过的坑（按痛苦程度排序）
+
+#### 坑 1：TypeScript 文件正则替换会损坏代码
+**症状：** 我用 `str.replace()` 修复 tickets.controller.ts 的错误处理，结果生成了 `etsService.xxx` 的残留代码，编译居然通过了，但运行时行为完全错误。
+**教训：** 改 TS 文件，**直接重写整个文件**。如果用正则，务必逐行检查输出。
+
+#### 坑 2：heredoc 和 Python f-string 冲突
+**症状：** `client.exec_command(f"cat > file << 'EOF'
+{content}
+EOF")` 报 SyntaxError。
+**教训：** 用 `sftp.file()` 方式写入。
+
+#### 坑 3：import 路径相对于文件位置
+**症状：** logs.controller.ts 在 `src/` 根目录下，我写了 `import { JwtAuthGuard } from '../common/guards/auth.guard'`，编译报 `Cannot find module`。
+**教训：** 根目录下的文件用 `./common/xxx`，子目录下的文件用 `../common/xxx`。
+
+#### 坑 4：WXML 编译错误不显示位置
+**症状：** 微信开发者工具报 "编译 .wxml 文件错误"，没有任何文件名或行号。
+**教训：** 用 Python 脚本检查每个 wxml 文件的 `<view>` 标签开闭数量是否平衡。先排除 HTML 注释。
+
+#### 坑 5：CRLF 换行符
+**症状：** 小程序在开发者工具中编译报错，但代码看起来完全正常。
+**教训：** 每次修改小程序文件后，必须批量 sed 去除 ``。
+
+#### 坑 6：switch-case 作用域
+**症状：** 同一个 switch 的两个 case 中都有 `const x = ...`，编译报 redeclaration。
+**教训：** 用 `{}` 包裹每个 case 块。
+
+#### 坑 7：PM2 restart 有重启延迟
+**症状：** 重启后立刻 curl 测试，可能拿到旧进程的响应。
+**教训：** `pm2 restart` 后等 3 秒再测试：`time.sleep(3)`。
+
+---
+
+### 五、你当前需要做的事
+
+#### 优先级高
+1. **更换 JWT_SECRET** — 当前值 `tw-secret-key-2026-prod-change-me` 太弱。生成新值：`openssl rand -hex 32`，然后修改 `.env`，重启后端。
+2. **添加登录限速** — 无 rate limiting，login 接口可被暴力破解。用 `@nestjs/throttle`。
+3. **开发操作日志页面** — 后端 API `/api/logs` 已就绪，前端需要新增页面并加入路由。
+
+#### 优先级中
+4. **前端 bundle 优化** — 目前 1MB+，主要是 echarts 和 leaflet。可用 dynamic import() 做 code splitting。
+5. **数据库备份** — 无任何自动备份策略。建议 pg_dump + cron。
+
+#### 优先级低
+6. **微信模板消息推送** — 需要配置 WX_APPID 和 WX_SECRET。
+7. **工单报表 Excel 导出** — CSV 导出已有，可考虑加 xlsx 支持。
+
+---
+
+### 六、常用命令速查
+
+```bash
+# 查后端日志（实时）
+pm2 logs tianwang-api --lines 50
+
+# 编译并重启后端
+cd /opt/tianwang-ticket/server && ./node_modules/.bin/tsc && pm2 restart tianwang-api
+
+# 编译前端
+cd /opt/tianwang-ticket/web-admin && npm run build
+
+# 检查 JS 语法
+node -c file.js
+
+# 数据库操作
+sudo -u postgres psql -d tianwang
+
+# Nginx 测试 + 重载
+nginx -t && nginx -s reload
+
+# 小程序打包
+cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-时间戳.tar.gz mini-app/
+
+# Git 操作
+cd /opt/tianwang-ticket && git status && git add -A && git commit -m "描述"
+```
+
+---
+
+### 七、文件结构速查
+
+```
+/opt/tianwang-ticket/
+├── server/                          # 后端
+│   ├── src/
+│   │   ├── app.module.ts            # 根模块（所有 import 和 controller 注册）
+│   │   ├── main.ts                  # 入口（CORS、Swagger、HTTPS）
+│   │   ├── health.controller.ts     # 健康检查（04-19新增）
+│   │   ├── logs.controller.ts       # 操作日志（04-19新增）
+│   │   ├── tiles.controller.ts      # 地图瓦片代理
+│   │   ├── auth/                    # 认证（login/register/wx-login）
+│   │   ├── tickets/                 # 工单核心（service 400+ 行）
+│   │   ├── devices/                 # 设备管理（含 CSV 导入）
+│   │   ├── users/                   # 用户管理
+│   │   ├── dashboard/               # 仪表盘统计
+│   │   ├── reports/                 # 报表（CSV 导出）
+│   │   ├── device-categories/       # 设备分类（二级：区域→项目）
+│   │   └── common/                  # 公共模块
+│   │       ├── prisma.service.ts    # 数据库连接
+│   │       ├── events.gateway.ts    # WebSocket 实时通知
+│   │       ├── guards/              # JWT 认证守卫
+│   │       └── logger/              # Winston 日志
+│   ├── prisma/
+│   │   ├── schema.prisma            # 数据库模型定义
+│   │   └── seed.ts                  # 初始数据
+│   ├── .env                         # 环境变量
+│   ├── ecosystem.config.js          # PM2 配置
+│   └── uploads/                     # 上传文件存储
+├── web-admin/                       # 前端（Vue3）
+│   ├── src/
+│   │   ├── api/index.ts             # API 封装
+│   │   ├── router/index.ts          # 路由（含权限控制）
+│   │   ├── views/                   # 页面组件
+│   │   ├── layouts/                 # 布局组件
+│   │   └── utils/request.ts         # axios 封装
+│   └── dist/                        # 构建产物（nginx 直接 serve）
+├── mini-app/                        # 小程序
+│   ├── app.js                       # 入口（API_BASE 在此配置）
+│   ├── app.json                     # 页面路由 + tabBar
+│   ├── pages/                       # 所有页面
+│   └── static/                      # 图标资源
+├── memory/
+│   ├── MEMORY.md                    # 长期记忆（你一定要读！）
+│   ├── 2026-04-17.md                # 最近开发记录
+│   └── HANDOVER.md                  # Agent 交接说明
+├── jyjx.md                          # 踩坑清单（04-19新增，详细版）
+├── README.md                        # 项目文档
+└── certs/                           # SSL 证书（自签，10年）
+```
+
+---
+
+### 八、Git 状态
+
+当前在 `master` 分支，最后一次提交是 `7b0f8e7`（docs: 完善项目记忆和开发记录）。所有 04-19 的修改已提交。
+
+---
+
+祝你顺利！🚀 如果遇到问题，先查 `jyjx.md` 的踩坑清单，再查 `memory/MEMORY.md` 的项目全貌。
+
+*最后更新: 2026-04-19 02:36 GMT+8*
