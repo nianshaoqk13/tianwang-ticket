@@ -822,3 +822,42 @@ curl -s http://localhost:3000/api/auth/login -X POST -H 'Content-Type: applicati
 
 ---
 
+
+## 📋 04-19 第三轮功能增强 — 库存备件管理系统
+
+**Commit: 04e9718 + fix commit** — 23个文件，1021行新增
+
+### 数据库模型
+- `InventoryItem` — 物料表（编码/名称/分类/规格/单位/库存/最低库存/单价/位置）
+- `InventoryTransaction` — 操作记录表（类型: 入库/出库/退还/使用/调整，关联操作人/技术员/工单）
+
+### 后端 API（17个端点）
+- `GET /inventory/items` — 物料列表
+- `POST /inventory/items` — 创建物料
+- `PUT /inventory/items/:id` — 更新物料
+- `DELETE /inventory/items/:id` — 删除物料
+- `POST /inventory/inbound` — 入库
+- `POST /inventory/outbound` — 出库领用
+- `POST /inventory/return` — 退还入库
+- `POST /inventory/use` — 确认使用
+- `POST /inventory/technician/outbound` — 小程序技术员领用
+- `POST /inventory/technician/return` — 小程序技术员退还
+- `GET /inventory/transactions` — 操作记录查询
+- `GET /inventory/alerts` — 库存预警
+- `GET /inventory/stats` — 库存统计
+- `GET /inventory/categories` — 分类列表
+
+### 前端 Web
+- `inventory/Items.vue` — 物料管理页面（列表+搜索+创建/编辑+入库/出库对话框）
+- `inventory/Transactions.vue` — 操作记录页面（筛选+分页）
+- 路由: `/inventory/items` 和 `/inventory/transactions`（ADMIN/MANAGER）
+
+### 小程序
+- `inventory-list` — 备件领用页面（搜索物料+添加到领用单+确认领用）
+- `inventory-return` — 备件退还页面（选择物料+填写数量+确认退还）
+- 个人中心新增"备件领用"菜单入口
+
+### 小程序打包
+- `http://yxtx.setbug.cn/uploads/mini-app-041905.tar.gz`
+
+*最后更新: 2026-04-19 02:55 GMT+8*
