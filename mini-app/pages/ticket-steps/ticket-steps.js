@@ -206,29 +206,44 @@ Page({
 
   // ========== 提交各步骤 ==========
   // upload photos to server
-  async uploadPhotos(filePaths) {
-    const app = getApp();
-    const urls = [];
-    for (const fp of filePaths) {
-      const result = await new Promise((resolve, reject) => {
+  // 上传照片到服务器
+  uploadPhotos(filePaths) {
+    return new Promise((resolve, reject) => {
+      if (!filePaths || filePaths.length === 0) { resolve([]); return; }
+      const urls = [];
+      let done = 0;
+      const total = filePaths.length;
+      const app = getApp();
+
+      filePaths.forEach((fp, idx) => {
         wx.uploadFile({
           url: app.globalData.API_BASE + '/upload',
           filePath: fp,
           name: 'files',
           header: { Authorization: 'Bearer ' + app.globalData.token },
           success: (res) => {
+            console.log('upload[' + idx + ']:', res.statusCode);
+            if (res.statusCode !== 201 && res.statusCode !== 200) {
+              done++;
+              if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('上传失败')); }
+              return;
+            }
             try {
-              const data = JSON.parse(res.data);
-              if (data.code === 0) { resolve(data.data); }
-              else { reject(new Error(data.message || 'upload failed')); }
-            } catch(e) { reject(e); }
+              const d = JSON.parse(res.data);
+              if (d.data && Array.isArray(d.data)) { urls.push(...d.data); }
+              else if (d.code === 0 && d.data) { urls.push(...d.data); }
+            } catch(e) { console.error('parse error:', e); }
+            done++;
+            if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
           },
-          fail: (err) => reject(err),
+          fail: (err) => {
+            console.error('upload fail[' + idx + ']:', JSON.stringify(err));
+            done++;
+            if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('网络错误')); }
+          },
         });
       });
-      urls.push(...result);
-    }
-    return urls;
+    });
   },
 
   async submitStep(e) {
