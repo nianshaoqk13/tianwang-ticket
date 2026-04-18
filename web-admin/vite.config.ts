@@ -19,4 +19,17 @@ export default defineConfig({
       '/socket.io': { target: 'http://localhost:3000', changeOrigin: true, ws: true },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-vue': ['vue', 'vue-router', 'pinia'],
+          'vendor-element': ['element-plus', '@element-plus/icons-vue'],
+          'vendor-charts': ['echarts', 'vue-echarts'],
+          'vendor-map': ['leaflet'],
+        },
+      },
+    },
+    chunkSizeWarningLimit: 600,
+  },
 });

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -15,6 +15,8 @@ import { EventsGateway } from './common/events.gateway';
 import { TilesController } from './tiles.controller';
 import { HealthController } from './health.controller';
 import { LogsController } from './logs.controller';
+import { AuthRateLimitMiddleware } from './common/rate-limit.middleware';
+import { AuthController } from './auth/auth.controller';
 
 @Module({
   imports: [
@@ -37,4 +39,11 @@ import { LogsController } from './logs.controller';
   providers: [PrismaService, EventsGateway],
   exports: [PrismaService, EventsGateway],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Stricter rate limit on auth endpoints (10 attempts per 15 min)
+    consumer
+      .apply(AuthRateLimitMiddleware)
+      .forRoutes(AuthController);
+  }
+}
