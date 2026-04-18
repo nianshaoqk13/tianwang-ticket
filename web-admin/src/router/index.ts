@@ -34,7 +34,7 @@ const routes = [
           { path: 'transactions', name: 'InventoryTx', component: () => import('@/views/inventory/Transactions.vue'), meta: { title: '操作记录', roles: ['ADMIN', 'MANAGER'] } },
         ],
       },
-      { path: 'logs', name: 'Logs',, component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },
+      { path: 'logs', name: 'Logs', component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },
       { path: 'reports', name: 'Reports', redirect: '/reports/tickets', meta: { title: '报表中心', icon: 'TrendCharts', roles: ['ADMIN', 'MANAGER'] },
         children: [
           { path: 'tickets', name: 'ReportTickets', component: () => import('@/views/reports/Tickets.vue'), meta: { title: '工单报表', roles: ['ADMIN', 'MANAGER'] } },
