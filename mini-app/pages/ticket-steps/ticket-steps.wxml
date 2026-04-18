@@ -190,4 +190,4 @@
 
   <!-- 隐藏的Canvas用于水印 -->
 </view>
-<canvas type="2d" id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
+<canvas type="2d" id="watermark-canvas" style="position:fixed;left:-9999px;width:300px;height:300px;"></canvas>

@@ -1,22 +1,38 @@
 #!/bin/bash
 # 天网工单小程序 - 一键发布体验版
 # 用法: bash scripts/upload-miniapp.sh [版本号] [描述]
-# 示例: bash scripts/upload-miniapp.sh 1.2.1 "新增设备导入功能"
+# 不传版本号: 自动从 project.config.json 读取并在末位 +1
+# 示例: bash scripts/upload-miniapp.sh 1.3.2 "修复拍照水印"
 
 set -e
 MINI_APP="/opt/tianwang-ticket/mini-app"
-VERSION="${1:-$(date +%m%d.%H%M)}"
-DESC="${2:-自动发布体验版}"
+UPLOADS="/opt/tianwang-ticket/server/uploads"
+
+# Auto version: read from project.config.json version field + increment patch
+if [ -z "$1" ]; then
+    BASE_VER=$(grep '"version"' "$MINI_APP/project.config.json" | head -1 | sed 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/')
+    if [ -z "$BASE_VER" ]; then BASE_VER="1.0.0"; fi
+    MAJOR=$(echo "$BASE_VER" | cut -d. -f1)
+    MINOR=$(echo "$BASE_VER" | cut -d. -f2)
+    PATCH=$(echo "$BASE_VER" | cut -d. -f3)
+    PATCH=$((PATCH + 1))
+    VERSION="${MAJOR}.${MINOR}.${PATCH}"
+    # Update project.config.json
+    sed -i "s/\"version\": \"${BASE_VER}\"/\"version\": \"${VERSION}\"/" "$MINI_APP/project.config.json"
+else
+    VERSION="$1"
+fi
+
+DESC="${2:-自动发布体验版 v${VERSION}}"
 
 echo "============================================"
-echo "🚀 天网工单小程序 - 体验版发布 v${VERSION}"
+echo "🚀 天网工单小程序 - 体验版 v${VERSION}"
 echo "============================================"
 echo ""
 
 # Step 1: Clean CRLF
-echo "📝 Step 1/3: 清理 CRLF 换行符..."
+echo "📝 Step 1/3: 清理 CRLF..."
 for ext in wxml wxss js json; do
-    count=$(find "$MINI_APP" -name "*.${ext}" -exec grep -Plc '\r\n' {} + 2>/dev/null | wc -l)
     find "$MINI_APP" -name "*.${ext}" -exec sed -i 's/\r$//' {} +
 done
 echo "  ✅ CRLF 清理完成"
@@ -35,9 +51,7 @@ for f in sorted(glob.glob('${MINI_APP}/pages/**/*.wxml', recursive=True)):
         if opens != closes:
             print(f'  ❌ {f}: <{tag}> 开={opens} 闭={closes}')
             errors += 1
-if errors:
-    print(f'  ⚠️  {errors} 个标签不平衡')
-    sys.exit(1)
+if errors: sys.exit(1)
 " && echo "  ✅ WXML 标签平衡"
 
 JS_ERRORS=0
@@ -47,7 +61,7 @@ for js_file in $(find "$MINI_APP" -name "*.js" -not -path "*/node_modules/*"); d
         JS_ERRORS=$((JS_ERRORS + 1))
     fi
 done
-[ $JS_ERRORS -eq 0 ] && echo "  ✅ JS 语法正确" || { echo "  ⚠️  $JS_ERRORS 个JS语法错误"; exit 1; }
+[ $JS_ERRORS -eq 0 ] && echo "  ✅ JS 语法正确" || { echo "  ⚠️ $JS_ERRORS 个语法错误"; exit 1; }
 
 # Step 3: Upload + trial QR code
 echo "📤 Step 3/3: 上传体验版..."

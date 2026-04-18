@@ -100,6 +100,7 @@ Page({
     });
   },
 
+// 给图片加水印（Canvas 2D 版本）
   addWatermark(tempFilePath) {
     return new Promise((resolve) => {
       wx.getImageInfo({
@@ -107,35 +108,78 @@ Page({
         success: (imgInfo) => {
           const query = wx.createSelectorQuery();
           query.select('#watermark-canvas').fields({ node: true, size: true }).exec((res) => {
-            if (!res || !res[0] || !res[0].node) { resolve(tempFilePath); return; }
+            if (!res || !res[0] || !res[0].node) {
+              console.warn('Canvas not found, returning original');
+              resolve(tempFilePath);
+              return;
+            }
             const canvas = res[0].node;
             const ctx = canvas.getContext('2d');
             const w = imgInfo.width;
             const h = imgInfo.height;
             canvas.width = w;
             canvas.height = h;
+
             const img = canvas.createImage();
-            img.src = tempFilePath;
             img.onload = () => {
               ctx.drawImage(img, 0, 0, w, h);
               const now = new Date();
-              const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+              const timeStr = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0') + ' ' +
+                String(now.getHours()).padStart(2, '0') + ':' +
+                String(now.getMinutes()).padStart(2, '0') + ':' +
+                String(now.getSeconds()).padStart(2, '0');
+
               wx.getLocation({
                 type: 'gcj02',
                 success: (loc) => { this.drawWatermark(ctx, w, h, timeStr, loc.latitude, loc.longitude); },
                 fail: () => { this.drawWatermark(ctx, w, h, timeStr); },
                 complete: () => {
-                  wx.canvasToTempFilePath({ canvas: canvas, quality: 0.8, success: (r) => resolve(r.tempFilePath), fail: () => resolve(tempFilePath) });
+                  wx.canvasToTempFilePath({
+                    canvas: canvas,
+                    fileType: 'jpg',
+                    quality: 0.8,
+                    success: (r) => resolve(r.tempFilePath),
+                    fail: (e) => { console.warn('canvasToTempFilePath fail:', e); resolve(tempFilePath); },
+                  });
                 },
               });
             };
-            img.onerror = () => resolve(tempFilePath);
+            img.onerror = (e) => { console.warn('Image load error:', e); resolve(tempFilePath); };
+            img.src = tempFilePath;
           });
         },
-        fail: () => resolve(tempFilePath),
+        fail: (e) => { console.warn('getImageInfo fail:', e); resolve(tempFilePath); },
       });
     });
   },
+
+  drawWatermark(ctx, w, h, timeStr, lat, lng) {
+    const fontSize = Math.max(Math.round(w * 0.035), 24);
+    const lines = lat ? 3 : 2;
+    const barH = fontSize * lines * 1.6 + 20;
+
+    // 半透明黑色背景条
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, h - barH, w, barH);
+
+    // 白色文字
+    ctx.fillStyle = '#ffffff';
+    ctx.font = fontSize + 'px sans-serif';
+    ctx.textBaseline = 'top';
+
+    const padding = 20;
+    let y = h - barH + 15;
+    ctx.fillText('天网维护工单系统', padding, y);
+    y += fontSize * 1.5;
+    ctx.fillText(timeStr, padding, y);
+    if (lat && lng) {
+      y += fontSize * 1.5;
+      ctx.fillText('位置: ' + lat.toFixed(6) + ', ' + lng.toFixed(6), padding, y);
+    }
+  },
+
 
   drawWatermark(ctx, w, h, timeStr, lat, lng) {
     const fontSize = Math.max(w * 0.035, 24);
