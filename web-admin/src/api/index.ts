@@ -86,3 +86,10 @@ export const inventoryApi = {
   stats: () => apiGet('/inventory/stats'),
   categories: () => apiGet('/inventory/categories'),
 };
+
+export const permissionsApi = {
+  get: () => apiGet('/permissions'),
+  update: (data: any) => apiPut('/permissions', data),
+  check: () => apiGet('/permissions/check'),
+  defaults: () => apiGet('/permissions/defaults'),
+};

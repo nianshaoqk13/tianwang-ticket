@@ -12,6 +12,7 @@ import { UploadModule } from './upload.module';
 import { DeviceCategoriesModule } from './device-categories/device-categories.module';
 import { ReportsModule } from './reports/reports.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { PermissionsController } from './permissions.controller';
 import { EventsGateway } from './common/events.gateway';
 import { TilesController } from './tiles.controller';
 import { HealthController } from './health.controller';
@@ -37,7 +38,7 @@ import { AuthController } from './auth/auth.controller';
     ReportsModule,
     InventoryModule,
   ],
-  controllers: [TilesController, HealthController, LogsController],
+  controllers: [TilesController, HealthController, LogsController, PermissionsController],
   providers: [PrismaService, EventsGateway],
   exports: [PrismaService, EventsGateway],
 })

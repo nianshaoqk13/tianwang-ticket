@@ -16,6 +16,7 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = res.data.user;
     localStorage.setItem('token', res.data.token);
     localStorage.setItem('user', JSON.stringify(res.data.user));
+    await loadPermissions();
   }
 
   function logout() {
@@ -25,5 +26,21 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('user');
   }
 
-  return { token, userInfo, isLoggedIn, isAdmin, isManager, login, logout };
+  // Dynamic permissions
+  const permissions = ref<Record<string, boolean>>({});
+
+  async function loadPermissions() {
+    try {
+      const { permissionsApi } = await import('@/api');
+      const res = await permissionsApi.check();
+      permissions.value = res.data;
+    } catch(e) {}
+  }
+
+  function can(action: string): boolean {
+    if (userInfo.value?.role === 'ADMIN') return true; // Admin always has access
+    return permissions.value[action] === true;
+  }
+
+  return { token, userInfo, isLoggedIn, isAdmin, isManager, permissions, can, loadPermissions, login, logout };
 });
