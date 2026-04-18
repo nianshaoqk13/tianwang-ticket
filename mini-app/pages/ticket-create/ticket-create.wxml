@@ -83,5 +83,5 @@
   <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
     提交工单
   </button>
-  <canvas canvas-id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
+  <canvas type="2d" id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 </view>

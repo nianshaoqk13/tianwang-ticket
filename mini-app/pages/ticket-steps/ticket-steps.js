@@ -117,55 +117,36 @@ Page({
 
   // 给图片加水印
   addWatermark(tempFilePath) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       wx.getImageInfo({
         src: tempFilePath,
         success: (imgInfo) => {
-          const ctx = wx.createCanvas2D('watermark-canvas');
-          if (!ctx) { resolve(tempFilePath); return; }
-
-          const w = imgInfo.width;
-          const h = imgInfo.height;
-          ctx.width = w;
-          ctx.height = h;
-
-          // 画原图
-          const img = ctx.createImage();
-          img.src = tempFilePath;
-          img.onload = () => {
-            ctx.drawImage(img, 0, 0, w, h);
-
-            // 水印文字
-            const now = new Date();
-            const timeStr = now.getFullYear() + '-' +
-              String(now.getMonth()+1).padStart(2,'0') + '-' +
-              String(now.getDate()).padStart(2,'0') + ' ' +
-              String(now.getHours()).padStart(2,'0') + ':' +
-              String(now.getMinutes()).padStart(2,'0') + ':' +
-              String(now.getSeconds()).padStart(2,'0');
-
-            // 获取位置信息
-            wx.getLocation({
-              type: 'gcj02',
-              success: (loc) => {
-                this.drawWatermark(ctx, w, h, timeStr, loc.latitude, loc.longitude);
-              },
-              fail: () => {
-                this.drawWatermark(ctx, w, h, timeStr);
-              },
-              complete: () => {
-                ctx.draw(false, () => {
-                  wx.canvasToTempFilePath({
-                    canvasId: 'watermark-canvas',
-                    quality: 0.8,
-                    success: (res) => resolve(res.tempFilePath),
-                    fail: () => resolve(tempFilePath),
-                  }, this);
-                });
-              }
-            });
-          };
-          img.onerror = () => resolve(tempFilePath);
+          const query = wx.createSelectorQuery();
+          query.select('#watermark-canvas').fields({ node: true, size: true }).exec((res) => {
+            if (!res || !res[0] || !res[0].node) { resolve(tempFilePath); return; }
+            const canvas = res[0].node;
+            const ctx = canvas.getContext('2d');
+            const w = imgInfo.width;
+            const h = imgInfo.height;
+            canvas.width = w;
+            canvas.height = h;
+            const img = canvas.createImage();
+            img.src = tempFilePath;
+            img.onload = () => {
+              ctx.drawImage(img, 0, 0, w, h);
+              const now = new Date();
+              const timeStr = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0') + ' ' + String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') + ':' + String(now.getSeconds()).padStart(2,'0');
+              wx.getLocation({
+                type: 'gcj02',
+                success: (loc) => { this.drawWatermark(ctx, w, h, timeStr, loc.latitude, loc.longitude); },
+                fail: () => { this.drawWatermark(ctx, w, h, timeStr); },
+                complete: () => {
+                  wx.canvasToTempFilePath({ canvas: canvas, quality: 0.8, success: (r) => resolve(r.tempFilePath), fail: () => resolve(tempFilePath) });
+                },
+              });
+            };
+            img.onerror = () => resolve(tempFilePath);
+          });
         },
         fail: () => resolve(tempFilePath),
       });

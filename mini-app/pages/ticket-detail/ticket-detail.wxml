@@ -136,6 +136,6 @@
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
   <text class="text-muted">加载中...</text>
-  <canvas canvas-id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 </view>
+<canvas type="2d" id="watermark-canvas" style="position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;"></canvas>
 

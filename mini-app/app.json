@@ -59,6 +59,9 @@
   "permission": {
     "scope.userLocation": {
       "desc": "用于设备地图定位和工单位置打卡"
+    },
+    "scope.camera": {
+      "desc": "用于工单现场拍照记录"
     }
   },
   "requiredPrivateInfos": [
