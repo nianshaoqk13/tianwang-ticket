@@ -5,7 +5,7 @@ Page({
   data: {
     items: [],
     loading: false,
-    selectedItems: [],
+    selectedIds: [],
   },
 
   onShow() {
@@ -15,51 +15,57 @@ Page({
   async loadData() {
     this.setData({ loading: true });
     try {
-      // Load items with stock > 0 for return
       const res = await app.request({ url: '/inventory/items', data: { pageSize: 100 } });
-      // Only show items with stock > 0 that could have been issued
-      this.setData({ items: res.data.list.filter(i => i.stockQty > 0) });
+      const items = res.data.list.filter(i => i.stockQty > 0).map(i => ({ ...i, returnQty: 1 }));
+      this.setData({ items });
     } catch(e) {} finally { this.setData({ loading: false }); }
   },
 
   toggleSelect(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const item = this.data.items[idx];
-    const selected = [...this.data.selectedItems];
-    const existIdx = selected.findIndex(s => s.id === item.id);
-    if (existIdx >= 0) {
-      selected.splice(existIdx, 1);
+    const id = e.currentTarget.dataset.id;
+    const selectedIds = [...this.data.selectedIds];
+    const idx = selectedIds.indexOf(id);
+    if (idx >= 0) {
+      selectedIds.splice(idx, 1);
     } else {
-      selected.push({ id: item.id, code: item.code, name: item.name, unit: item.unit, quantity: 1 });
+      selectedIds.push(id);
     }
-    this.setData({ selectedItems: selected });
+    this.setData({ selectedIds });
   },
 
   onQtyChange(e) {
-    const idx = e.currentTarget.dataset.idx;
+    const id = e.currentTarget.dataset.id;
     const val = Number(e.detail.value);
-    const selected = [...this.data.selectedItems];
-    if (val <= 0) { selected.splice(idx, 1); }
-    else { selected[idx].quantity = val; }
-    this.setData({ selectedItems: selected });
+    if (val <= 0) {
+      const selectedIds = this.data.selectedIds.filter(sid => sid !== id);
+      this.setData({ selectedIds });
+    } else {
+      const items = this.data.items.map(i => i.id === id ? { ...i, returnQty: val } : i);
+      this.setData({ items });
+    }
   },
 
   isSelected(id) {
-    return this.data.selectedItems.some(s => s.id === id);
+    return this.data.selectedIds.indexOf(id) >= 0;
+  },
+
+  get selectedItems() {
+    return this.data.items.filter(i => this.data.selectedIds.indexOf(i.id) >= 0);
   },
 
   async submitReturn() {
-    if (this.data.selectedItems.length === 0) { wx.showToast({ title: '请选择退还物料', icon: 'none' }); return; }
+    const items = this.selectedItems;
+    if (items.length === 0) { wx.showToast({ title: '请选择退还物料', icon: 'none' }); return; }
     wx.showModal({
       title: '确认退还',
-      content: `确认退还 ${this.data.selectedItems.length} 种物料？`,
+      content: `确认退还 ${items.length} 种物料？`,
       success: async (res) => {
         if (!res.confirm) return;
         try {
           await app.request({
             url: '/inventory/technician/return',
             method: 'POST',
-            data: { items: this.data.selectedItems.map(s => ({ itemId: s.id, quantity: s.quantity })) },
+            data: { items: items.map(i => ({ itemId: i.id, quantity: i.returnQty })) },
           });
           wx.showToast({ title: '退还成功', icon: 'success' });
           wx.navigateBack();

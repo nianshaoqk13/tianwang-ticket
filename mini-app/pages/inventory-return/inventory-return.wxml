@@ -6,7 +6,7 @@
 
   <view wx:for="{{items}}" wx:key="id" class="item-card {{isSelected(item.id) ? 'selected' : ''}}">
     <view class="flex flex-between">
-      <view class="flex" style="align-items: center; gap: 12rpx;" bindtap="toggleSelect" data-idx="{{index}}">
+      <view class="flex" style="align-items: center; gap: 12rpx;" bindtap="toggleSelect" data-id="{{item.id}}">
         <view class="checkbox {{isSelected(item.id) ? 'checked' : ''}}">
           <text wx:if="{{isSelected(item.id)}}">✓</text>
         </view>
@@ -19,9 +19,9 @@
         wx:if="{{isSelected(item.id)}}"
         class="qty-input"
         type="number"
-        value="{{selectedItems[0].quantity}}"
-        data-idx="{{selectedItems.findIndex(s => s.id === item.id)}}"
+        value="{{item.returnQty}}"
         bindinput="onQtyChange"
+        data-id="{{item.id}}"
         placeholder="数量"
       />
     </view>
@@ -31,8 +31,8 @@
     <text>暂无可退还物料</text>
   </view>
 
-  <view wx:if="{{selectedItems.length > 0}}" class="bottom-bar">
-    <text>已选 {{selectedItems.length}} 种</text>
+  <view wx:if="{{selectedIds.length > 0}}" class="bottom-bar">
+    <text>已选 {{selectedIds.length}} 种</text>
     <button class="btn-primary" bindtap="submitReturn">确认退还</button>
   </view>
 </view>
