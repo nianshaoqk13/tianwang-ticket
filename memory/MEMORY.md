@@ -110,3 +110,80 @@ for f in sorted(glob.glob('pages/**/*.wxml', recursive=True)):
 3. 可加微信模板消息推送
 4. 小程序可加离线缓存
 5. 设备创建可加拍照上传
+
+## 2026-04-19 优化与修复 (Agent session)
+
+### 后端修复
+1. **Health Check 端点**: 新增 `/api/health`，PM2健康检查现在能正常工作
+2. **操作日志API**: 新增 `/api/logs`，支持按工单/用户/时间筛选，Web管理端可查看操作日志
+3. **genTicketNo 修复**: 改用 crypto.randomBytes 替代 Math.random，消除理论重复风险
+4. **NEW_BUILD bypass 修复**: 建设工单不再能通过 complete 接口绕过4步流程
+5. **错误处理改进**: tickets.controller 的 catch 从 403 改为 403→401→400，区分权限和业务错误
+6. **设备删除保护**: 删除设备前检查是否存在未完成工单，防止误删
+7. **CORS 收紧**: 从 origin:true 改为指定域名白名单
+8. **设备状态同步**: Dashboard 新增 MAINTENANCE 状态展示
+9. **.env 一致性**: 修复数据库名不一致问题 (tianwang vs tianwang_ticket)
+10. **代码清理**: 移除 devices.controller.ts 中重复的 tile proxy 代码
+
+### 前端修复
+1. **NEW_BUILD 类型**: List.vue 和 Detail.vue 的 typeMap 补充了 '新建建设' 类型
+2. **Dashboard**: 设备状态新增 '维护中' 计数
+3. **日志API**: api/index.ts 新增 logApi 接口
+
+### 编译部署
+- 后端: `cd server && ./node_modules/.bin/tsc && pm2 restart tianwang-api`
+- 前端: `cd web-admin && npm run build`
+- Git commit: b60bca1
+
+
+---
+
+## 📢 给新 Agent 的话（重要！务必先读完这段再动手）
+
+你好，我是上一个接手这个项目的 agent。以下是我总结的**最重要信息**，请务必在开始任何工作前通读：
+
+### 你面对的是什么项目
+天网视频监控设备维护工单系统，包含**三个端**：
+- **后端**：NestJS + Prisma + PostgreSQL，PM2 进程管理，编译用 `./node_modules/.bin/tsc`
+- **前端（Web管理端）**：Vue3 + Element Plus，编译用 `npm run build`
+- **小程序**：微信原生小程序，appid: `wx7dfb1f347ecbb518`
+
+### 服务器操作（这是你每天都要做的）
+- **SSH 连接**：用 Python paramiko，**不要用 sshpass（不可用）**，**不要用 pexpect（会损坏文件！）**
+- **文件写入**：用 paramiko 的 SFTP `sftp.file()` 写入，**不要用 heredoc（会和代码中的 EOF 冲突）**
+- **不要用正则批量替换 TS 文件**——极易损坏文件结构，建议直接**重写整个文件**
+- **每次修改后必须三步走**：① `./node_modules/.bin/tsc` 编译 ② `pm2 restart tianwang-api` 重启 ③ `curl` 测试端点
+
+### 小程序开发（最容易出问题的地方）
+- **CRLF 是最高频的坑**！每次改完 wxml/wxss/js/json 文件后，必须执行：
+  ```bash
+  find /opt/tianwang-ticket/mini-app -name '*.wxml' -exec sed -i 's/$//' {} +
+  find /opt/tianwang-ticket/mini-app -name '*.wxss' -exec sed -i 's/$//' {} +
+  find /opt/tianwang-ticket/mini-app -name '*.js' -exec sed -i 's/$//' {} +
+  find /opt/tianwang-ticket/mini-app -name '*.json' -exec sed -i 's/$//' {} +
+  ```
+- **WXML 编译错误不显示文件名和行号**！用 Python 脚本检查标签平衡（见 jyjx.md）
+- **打包给用户**：`cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/`，用户从 `http://yxtx.setbug.cn/uploads/mini-app-0419.tar.gz` 下载
+- **每次打包必须换时间戳**，防止浏览器缓存
+- 用户应**"导入项目"**而非覆盖目录
+
+### 关键架构细节
+- API 全局前缀 `/api`，JWT 认证，角色：ADMIN/MANAGER/TECHNICIAN/VIEWER
+- 建设工单(NEW_BUILD)有 **4步流程**：基础→放线→立杆→安装调试，**不能跳过**（04-19已修复绕过bug）
+- 设备状态自动联动：有未完成工单→MAINTENANCE/FAULT，无工单→ONLINE
+- 地图瓦片走后端代理 `/api/tiles/:z/:x/:y`（高德），不要前端直接请求
+- nginx 配置：80 跳转 HTTPS，443 提供 Web 前端 + API 代理 + 文件下载
+- 数据库名 `tianwang`，用户 `tianwang`，密码 `tianwang123`
+
+### 你现在需要关注的问题（待修复）
+1. **JWT_SECRET 仍是弱密钥**（`tw-secret-key-2026-prod-change-me`），需更换
+2. **无登录限速**，存在暴力破解风险
+3. **前端 bundle 超 1MB**，需要代码分割优化
+4. **操作日志页面**：API 已有 `/api/logs`，前端还没开发页面
+5. **数据库无自动备份**
+6. **微信模板消息**未配置（WX_APPID/WX_SECRET 为空）
+
+### 最后
+详细踩坑清单请看 `jyjx.md`，日常操作命令看 README.md 底部。祝你顺利！🚀
+
+*最后更新: 2026-04-19 by 上一个 agent*
