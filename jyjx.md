@@ -1,0 +1,156 @@
+# 天网工单系统 - 经验教训文档 (jyjx.md)
+
+> 写给下一个接手的 agent：这份文档记录了项目开发过程中的坑和经验，希望能帮你少走弯路。
+
+---
+
+## 🔧 服务器操作经验
+
+### SSH 连接
+- **不要用 sshpass**（服务器上不可用），**不要用 pexpect**（会损坏文件）
+- **用 Python paramiko**，服务器已预装：`python3 -c "import paramiko"` 即可
+- SFTP 写文件比 heredoc 更可靠，避免转义和 EOF 冲突
+
+### 文件修改原则
+- **直接在服务器上改**，不要来回传文件
+- **TypeScript 正则替换极易损坏文件**——建议重写整个文件而非部分替换
+- 每次修改后：`cd server && ./node_modules/.bin/tsc` 编译 → `pm2 restart tianwang-api` → 测试
+
+### 编译注意事项
+- 后端入口在 `server/src/` 根目录，import 路径是 `./common/xxx` 不是 `../common/xxx`
+- 编译成功无输出（静默），有错误才显示
+- 前端 `cd web-admin && npm run build`，产物在 `web-admin/dist/`
+
+---
+
+## 🐛 已踩过的坑（按严重程度排序）
+
+### 1. WXML 标签平衡（最高频坑）
+微信开发者工具的编译错误**不显示文件名和行号**。排查方法：
+```python
+import re, glob
+for f in sorted(glob.glob('pages/**/*.wxml', recursive=True)):
+    content = open(f).read()
+    clean = re.sub(r'<!--.*?-->', '', content, flags=re.DOTALL)
+    opens = len(re.findall(r'<view[\s>]', clean))
+    closes = len(re.findall(r'</view>', clean))
+    if opens != closes:
+        print(f'ISSUE: {f} - {opens} opens vs {closes} closes')
+```
+
+### 2. Windows 换行符 (CRLF)
+所有 `.wxml/.wxss/.js/.json` 文件必须是 LF：
+```bash
+find . -name '*.wxml' -exec sed -i 's/$//' {} +
+find . -name '*.wxss' -exec sed -i 's/$//' {} +
+find . -name '*.js' -exec sed -i 's/$//' {} +
+find . -name '*.json' -exec sed -i 's/$//' {} +
+```
+
+### 3. switch-case 作用域冲突
+同一个作用域内不能有两个 `const` 声明。用 `{}` 包裹每个 case：
+```javascript
+switch (step) {
+  case 1: {
+    const x = 1;
+    break;
+  }
+  case 2: {
+    const x = 2;  // 不加 {} 会报错
+    break;
+  }
+}
+```
+
+### 4. 小程序打包与缓存
+- 服务器目录：`/opt/tianwang-ticket/mini-app/`
+- 打包：`cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-时间戳.tar.gz mini-app/`
+- 下载链接：`http://yxtx.setbug.cn/uploads/mini-app-时间戳.tar.gz`（**HTTP不是HTTPS**）
+- 每次必须换时间戳，防止浏览器缓存！
+- 用户应"导入项目"而非覆盖目录
+
+### 5. CORS 与 WebSocket
+- 生产环境 CORS 应指定白名单，不要用 `origin: true`
+- WebSocket 需要在 nginx 配置 `Upgrade` 和 `Connection` 头
+
+### 6. Prisma 注意事项
+- schema 中非可选字段 create 时必须传值
+- `@map("column_name")` 映射数据库列名
+- 修改 schema 后：`npx prisma generate`（不需要 migrate dev 因为用了 db push）
+- `npx prisma db push` 同步 schema 到数据库
+
+### 7. 工单流程状态机
+```
+PENDING → 指派 → ASSIGNED → 开始 → IN_PROGRESS → 提交 → PENDING_REVIEW → 关闭 → CLOSED
+                                                                   ↑
+                                                          REOPENED ←┘
+```
+- **NEW_BUILD 类型**有额外4步流程：基础→放线→立杆→安装调试
+- 建设工单完成后也是 PENDING_REVIEW，不能直接通过 complete 接口跳过步骤
+- 04-19 修复：之前建设工单可以绕过步骤直接 complete，现已封堵
+
+### 8. JWT 和安全
+- JWT_SECRET 在 `.env` 中配置，当前值较弱，建议更换
+- CORS 白名单：`https://yxtx.setbug.cn`，`http://localhost:8080`，`http://localhost:5173`
+- token 过期 7 天，前端 401 自动跳登录
+
+---
+
+## 📁 关键文件路径
+
+| 文件 | 用途 |
+|------|------|
+| `server/src/app.module.ts` | 根模块，注册所有 controller 和 provider |
+| `server/src/tickets/tickets.service.ts` | 工单核心逻辑（400+行） |
+| `server/src/tickets/tickets.controller.ts` | 工单路由 |
+| `server/src/devices/devices.service.ts` | 设备逻辑（含 CSV 导入） |
+| `server/prisma/schema.prisma` | 数据库模型定义 |
+| `server/.env` | 环境变量（数据库URL、JWT密钥等） |
+| `web-admin/src/views/tickets/` | 前端工单页面 |
+| `mini-app/pages/ticket-*/` | 小程序工单页面 |
+| `mini-app/app.js` | 小程序入口，API_BASE 在此配置 |
+
+---
+
+## ⚡ 快速操作参考
+
+```bash
+# 查后端日志
+pm2 logs tianwang-api --lines 50
+
+# 编译后端
+cd server && ./node_modules/.bin/tsc && pm2 restart tianwang-api
+
+# 编译前端
+cd web-admin && npm run build
+
+# 检查 JS 语法
+node -c file.js
+
+# 数据库操作
+sudo -u postgres psql -d tianwang
+
+# Nginx 重载
+nginx -t && nginx -s reload
+
+# 小程序打包
+cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
+```
+
+---
+
+## 📋 待完善功能
+
+1. **JWT_SECRET 更换** — 当前值较弱，建议用 `openssl rand -hex 32` 生成
+2. **登录限速** — 无 rate limiting，存在暴力破解风险
+3. **数据库备份** — 无自动备份策略
+4. **微信模板消息** — WX_APPID/WX_SECRET 未配置
+5. **工单报表导出** — CSV 导出已实现，可考虑 Excel
+6. **代码分割** — 前端 bundle 较大（1MB+），可优化加载速度
+7. **操作日志页面** — API 已有，前端页面待开发
+
+---
+
+*最后更新: 2026-04-19 by agent session*
+*项目地址: /opt/tianwang-ticket/*
+*在线地址: https://yxtx.setbug.cn*
