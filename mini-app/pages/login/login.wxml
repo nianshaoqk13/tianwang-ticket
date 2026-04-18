@@ -28,4 +28,22 @@
   <view class="login-footer">
     <text>默认账号: tech01 / tech123</text>
   </view>
+
+  <!-- 微信绑定弹窗 -->
+  <view wx:if="{{showBindModal}}" class="modal-mask" bindtap="cancelBind">
+    <view class="modal-box" catchtap="">
+      <view class="modal-title">绑定系统账号</view>
+      <view class="modal-desc">首次微信登录，请输入系统账号密码进行绑定</view>
+      <view class="input-group" style="margin-top: 20rpx;">
+        <input class="input-field" placeholder="系统用户名" value="{{bindUsername}}" bindinput="onBindUsernameInput" />
+      </view>
+      <view class="input-group" style="margin-top: 16rpx;">
+        <input class="input-field" placeholder="系统密码" password="{{true}}" value="{{bindPassword}}" bindinput="onBindPasswordInput" />
+      </view>
+      <view class="modal-btns" style="margin-top: 30rpx;">
+        <button class="btn-cancel" bindtap="cancelBind">取消</button>
+        <button class="btn-primary" loading="{{loading}}" bindtap="handleBind">确认绑定</button>
+      </view>
+    </view>
+  </view>
 </view>

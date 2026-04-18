@@ -58,21 +58,16 @@ export class AuthService {
 
     let user = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid } });
     if (!user) {
-      user = await this.prisma.user.create({
-        data: {
-          username: `wx_${wxData.openid.slice(0, 8)}`,
-          password: await bcrypt.hash(wxData.openid, 10),
-          realName: realName || '微信用户',
-          phone,
-          wxOpenId: wxData.openid,
-          role: 'TECHNICIAN',
-        },
-      });
+      // New WeChat user - needs to bind to system account
+      return { needsBinding: true, code: code };
     }
 
     return {
       token: this.generateToken(user.id, user.role),
-      user: { id: user.id, realName: user.realName, role: user.role, phone: user.phone, avatar: user.avatar },
+      user: {
+        id: user.id, username: user.username, realName: user.realName,
+        role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+      },
     };
   }
 
@@ -86,4 +81,38 @@ export class AuthService {
   async updateProfile(userId: string, data: { realName?: string; phone?: string; avatar?: string }) {
     return this.prisma.user.update({ where: { id: userId }, data });
   }
+
+  async bindWxAccount(code: string, username: string, password: string) {
+    const appId = process.env.WX_APPID;
+    const secret = process.env.WX_SECRET;
+    if (!appId || !secret) throw new Error('微信登录未配置');
+
+    const res = await fetch(
+      \`https://api.weixin.qq.com/sns/jscode2session?appid=\${appId}&secret=\${secret}&js_code=\${code}&grant_type=authorization_code\`,
+    );
+    const wxData: any = await res.json();
+    if (!wxData.openid) throw new Error('微信授权失败');
+
+    // Find the system account
+    const user = await this.prisma.user.findUnique({ where: { username } });
+    if (!user || !user.isActive) throw new Error('用户名或密码错误');
+
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) throw new Error('用户名或密码错误');
+
+    // Bind: update wxOpenId
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { wxOpenId: wxData.openid },
+    });
+
+    return {
+      token: this.generateToken(user.id, user.role),
+      user: {
+        id: user.id, username: user.username, realName: user.realName,
+        role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+      },
+    };
+  }
+
 }

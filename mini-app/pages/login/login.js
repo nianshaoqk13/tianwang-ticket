@@ -6,15 +6,17 @@ Page({
     username: '',
     password: '',
     loading: false,
+    // 绑定微信
+    showBindModal: false,
+    bindUsername: '',
+    bindPassword: '',
+    wxCode: '',
   },
 
-  onUsernameInput(e) {
-    this.setData({ username: e.detail.value });
-  },
-
-  onPasswordInput(e) {
-    this.setData({ password: e.detail.value });
-  },
+  onUsernameInput(e) { this.setData({ username: e.detail.value }); },
+  onPasswordInput(e) { this.setData({ password: e.detail.value }); },
+  onBindUsernameInput(e) { this.setData({ bindUsername: e.detail.value }); },
+  onBindPasswordInput(e) { this.setData({ bindPassword: e.detail.value }); },
 
   // 账号密码登录
   async handleLogin() {
@@ -23,7 +25,6 @@ Page({
       wx.showToast({ title: '请输入用户名和密码', icon: 'none' });
       return;
     }
-
     this.setData({ loading: true });
     try {
       const res = await app.request({
@@ -31,21 +32,15 @@ Page({
         method: 'POST',
         data: { username, password },
       });
-
       app.globalData.token = res.data.token;
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
-
       wx.switchTab({ url: '/pages/index/index' });
-    } catch (err) {
-      // 错误已在 request 中处理
-    } finally {
-      this.setData({ loading: false });
-    }
+    } catch (err) {} finally { this.setData({ loading: false }); }
   },
 
-  // 微信登录
+  // 微信快捷登录
   async handleWxLogin() {
     this.setData({ loading: true });
     try {
@@ -61,16 +56,53 @@ Page({
         data: { code: loginRes.code },
       });
 
+      if (res.data.needsBinding) {
+        // 未绑定，弹出绑定对话框
+        this.setData({
+          showBindModal: true,
+          wxCode: loginRes.code,
+          loading: false,
+        });
+        return;
+      }
+
+      // 已绑定，直接登录
       app.globalData.token = res.data.token;
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
-
       wx.switchTab({ url: '/pages/index/index' });
     } catch (err) {
-      // 错误已在 request 中处理
-    } finally {
-      this.setData({ loading: false });
+      // error handled by request
+    } finally { this.setData({ loading: false }); }
+  },
+
+  // 确认绑定
+  async handleBind() {
+    const { bindUsername, bindPassword, wxCode } = this.data;
+    if (!bindUsername || !bindPassword) {
+      wx.showToast({ title: '请输入系统账号密码', icon: 'none' });
+      return;
     }
+    this.setData({ loading: true });
+    try {
+      const res = await app.request({
+        url: '/auth/bind-wx',
+        method: 'POST',
+        data: { code: wxCode, username: bindUsername, password: bindPassword },
+      });
+      app.globalData.token = res.data.token;
+      app.globalData.userInfo = res.data.user;
+      wx.setStorageSync('token', res.data.token);
+      wx.setStorageSync('userInfo', res.data.user);
+      wx.showToast({ title: '绑定成功', icon: 'success' });
+      wx.switchTab({ url: '/pages/index/index' });
+    } catch (err) {} finally {
+      this.setData({ loading: false, showBindModal: false });
+    }
+  },
+
+  cancelBind() {
+    this.setData({ showBindModal: false });
   },
 });

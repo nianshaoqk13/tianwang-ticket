@@ -58,4 +58,16 @@ export class AuthController {
     await this.authService.updateProfile(req.user.userId, body);
     return { code: 0, message: '更新成功' };
   }
+
+  @Post('bind-wx')
+  @ApiOperation({ summary: '绑定微信到系统账号' })
+  async bindWx(@Body() body: { code: string; username: string; password: string }) {
+    try {
+      const data = await this.authService.bindWxAccount(body.code, body.username, body.password);
+      return { code: 0, data };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
 }

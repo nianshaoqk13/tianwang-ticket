@@ -74,8 +74,9 @@ Page({
   },
 
   // ========== 拍照并加水印 ==========
+// 拍照上传（直接上传，无客户端水印）
   async takePhoto(e) {
-    const stepField = e.currentTarget.dataset.field; // 如 step1Photos
+    const stepField = e.currentTarget.dataset.field;
     try {
       const res = await wx.chooseMedia({
         count: 9 - this.data[stepField].length,
@@ -83,20 +84,19 @@ Page({
         sourceType: ['camera'],
         camera: 'back',
       });
-
       const newPhotos = [...this.data[stepField]];
-
-      for (const tempFile of res.tempFiles) {
-        // 加水印
-        const watermarked = await this.addWatermark(tempFile.tempFilePath);
-        newPhotos.push(watermarked);
+      for (const f of res.tempFiles) {
+        newPhotos.push(f.tempFilePath);
       }
-
+      console.log('拍照成功:', stepField, newPhotos.length);
       this.setData({ [stepField]: newPhotos });
-    } catch(e) {}
+    } catch(e) {
+      console.error('takePhoto error:', e);
+      wx.showToast({ title: '拍照失败', icon: 'none' });
+    }
   },
 
-  // 从相册选择
+  // 从相册选择（无水印）
   async choosePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
     try {
@@ -105,72 +105,17 @@ Page({
         mediaType: ['image'],
         sourceType: ['album'],
       });
-
       const newPhotos = [...this.data[stepField]];
-      for (const tempFile of res.tempFiles) {
-        const watermarked = await this.addWatermark(tempFile.tempFilePath);
-        newPhotos.push(watermarked);
+      for (const f of res.tempFiles) {
+        newPhotos.push(f.tempFilePath);
       }
       this.setData({ [stepField]: newPhotos });
-    } catch(e) {}
+    } catch(e) {
+      wx.showToast({ title: '选择失败', icon: 'none' });
+    }
   },
 
-  // 给图片加水印
-// 给图片加水印（Canvas 2D 版本）
-  addWatermark(tempFilePath) {
-    return new Promise((resolve) => {
-      wx.getImageInfo({
-        src: tempFilePath,
-        success: (imgInfo) => {
-          const query = wx.createSelectorQuery();
-          query.select('#watermark-canvas').fields({ node: true, size: true }).exec((res) => {
-            if (!res || !res[0] || !res[0].node) {
-              console.warn('Canvas not found, returning original');
-              resolve(tempFilePath);
-              return;
-            }
-            const canvas = res[0].node;
-            const ctx = canvas.getContext('2d');
-            const w = imgInfo.width;
-            const h = imgInfo.height;
-            canvas.width = w;
-            canvas.height = h;
-
-            const img = canvas.createImage();
-            img.onload = () => {
-              ctx.drawImage(img, 0, 0, w, h);
-              const now = new Date();
-              const timeStr = now.getFullYear() + '-' +
-                String(now.getMonth() + 1).padStart(2, '0') + '-' +
-                String(now.getDate()).padStart(2, '0') + ' ' +
-                String(now.getHours()).padStart(2, '0') + ':' +
-                String(now.getMinutes()).padStart(2, '0') + ':' +
-                String(now.getSeconds()).padStart(2, '0');
-
-              wx.getLocation({
-                type: 'gcj02',
-                success: (loc) => { this.drawWatermark(ctx, w, h, timeStr, loc.latitude, loc.longitude); },
-                fail: () => { this.drawWatermark(ctx, w, h, timeStr); },
-                complete: () => {
-                  wx.canvasToTempFilePath({
-                    canvas: canvas,
-                    fileType: 'jpg',
-                    quality: 0.8,
-                    success: (r) => resolve(r.tempFilePath),
-                    fail: (e) => { console.warn('canvasToTempFilePath fail:', e); resolve(tempFilePath); },
-                  });
-                },
-              });
-            };
-            img.onerror = (e) => { console.warn('Image load error:', e); resolve(tempFilePath); };
-            img.src = tempFilePath;
-          });
-        },
-        fail: (e) => { console.warn('getImageInfo fail:', e); resolve(tempFilePath); },
-      });
-    });
-  },
-
+  
   drawWatermark(ctx, w, h, timeStr, lat, lng) {
     const fontSize = Math.max(Math.round(w * 0.035), 24);
     const lines = lat ? 3 : 2;
