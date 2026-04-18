@@ -33,6 +33,11 @@
       <text class="menu-text">设备管理</text>
       <text class="menu-arrow">›</text>
     </view>
+    <view class="menu-item" bindtap="goInventory">
+      <text class="menu-icon">📦</text>
+      <text class="menu-text">备件领用</text>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="callPhone">
       <text class="menu-icon">📞</text>
       <text class="menu-text">联系客服</text>

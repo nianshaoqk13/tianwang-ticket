@@ -44,6 +44,10 @@ Page({
     wx.switchTab({ url: '/pages/ticket-list/ticket-list' });
   },
 
+  goInventory() {
+    wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
+  },
+
   goMyDevices() {
     wx.switchTab({ url: '/pages/device-list/device-list' });
   },

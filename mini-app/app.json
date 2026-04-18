@@ -9,6 +9,8 @@
     "pages/map/map",
     "pages/profile/profile",
     "pages/device-list/device-list",
+    "pages/inventory-list/inventory-list",
+    "pages/inventory-return/inventory-return",
     "pages/device-detail/device-detail",
     "pages/device-create/device-create"
   ],

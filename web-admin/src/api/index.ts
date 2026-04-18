@@ -67,3 +67,22 @@ export const reportApi = {
 export const logApi = {
   list: (params?: any) => apiGet('/logs', params),
 };
+
+export const inventoryApi = {
+  // 物料
+  items: (params?: any) => apiGet('/inventory/items', params),
+  getItem: (id: string) => apiGet(`/inventory/items/${id}`),
+  createItem: (data: any) => apiPost('/inventory/items', data),
+  updateItem: (id: string, data: any) => apiPut(`/inventory/items/${id}`, data),
+  deleteItem: (id: string) => apiDelete(`/inventory/items/${id}`),
+  // 操作
+  inbound: (data: any) => apiPost('/inventory/inbound', data),
+  outbound: (data: any) => apiPost('/inventory/outbound', data),
+  returnItem: (data: any) => apiPost('/inventory/return', data),
+  useItem: (data: any) => apiPost('/inventory/use', data),
+  // 查询
+  transactions: (params?: any) => apiGet('/inventory/transactions', params),
+  alerts: () => apiGet('/inventory/alerts'),
+  stats: () => apiGet('/inventory/stats'),
+  categories: () => apiGet('/inventory/categories'),
+};

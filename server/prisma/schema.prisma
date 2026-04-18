@@ -34,6 +34,8 @@ model User {
   assignedTickets Ticket[]       @relation("TicketAssignee")
   comments        TicketComment[]
   operationLogs   OperationLog[]
+  techTransactions InventoryTransaction[] @relation("TechTransactions")
+  inventoryOperations InventoryTransaction[] @relation("InventoryOperator")
 
   @@map("users")
 }
@@ -163,6 +165,7 @@ model Ticket {
   comments      TicketComment[]
   attachments   TicketAttachment[]
   operationLogs OperationLog[]
+  inventoryTransactions InventoryTransaction[]
 
   // ========== 建设工单4步流程 ==========
   currentStep       Int              @default(1)          // 当前步骤 1-4
@@ -256,3 +259,64 @@ model SystemConfig {
 
   @@map("system_configs")
 }
+
+// ========== 库存与备件管理 ==========
+
+model InventoryItem {
+  id            String   @id @default(uuid())
+  code          String   @unique @map("code")           // 物料编码
+  name          String                                  // 物料名称
+  category      String?                                 // 分类（摄像头/线缆/电源/支架/其他）
+  specification String?                                 // 规格型号
+  unit          String   @default("个")                  // 计量单位
+  stockQty      Int      @default(0) @map("stock_qty")   // 当前库存
+  minQty        Int      @default(5) @map("min_qty")     // 最低库存预警
+  price         Float?                                   // 单价
+  location      String?                                 // 存放位置
+  remark        String?
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  transactions  InventoryTransaction[]
+
+  @@map("inventory_items")
+}
+
+enum TransactionType {
+  INBOUND     // 入库
+  OUTBOUND    // 领用出库
+  RETURN      // 退还入库
+  USE         // 确认使用（消耗）
+  ADJUST      // 盘点调整
+}
+
+model InventoryTransaction {
+  id            String          @id @default(uuid())
+  itemId        String          @map("item_id")
+  item          InventoryItem   @relation(fields: [itemId], references: [id])
+  type          TransactionType
+  quantity      Int                                    // 数量（正数）
+  beforeQty     Int            @map("before_qty")       // 操作前库存
+  afterQty      Int            @map("after_qty")        // 操作后库存
+
+  // 关联信息
+  operatorId    String          @map("operator_id")      // 操作人
+  operator      User            @relation("InventoryOperator", fields: [operatorId], references: [id])
+  technicianId  String?         @map("technician_id")    // 关联技术员（领用/退还时）
+  technician    User?           @relation("TechTransactions", fields: [technicianId], references: [id])
+  ticketId      String?         @map("ticket_id")        // 关联工单
+  ticket        Ticket?         @relation(fields: [ticketId], references: [id])
+
+  remark        String?
+  createdAt     DateTime        @default(now()) @map("created_at")
+
+  @@index([itemId])
+  @@index([operatorId])
+  @@index([technicianId])
+  @@index([createdAt])
+  @@map("inventory_transactions")
+}
+
+// 给 User 加技术员关联
+// 注意：User model 需要手动添加 techTransactions 字段
