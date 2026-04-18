@@ -3,6 +3,8 @@ import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/exception.filter';
+import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { WinstonModule } from 'nest-winston';
 import { createWinstonLogger } from './common/logger/winston.config';
 import * as fs from 'fs';
@@ -16,6 +18,10 @@ async function bootstrap() {
     httpsOptions: httpsOptions || undefined,
     logger: WinstonModule.createLogger(logger),
   });
+
+  // 全局异常过滤器
+  app.useGlobalFilters(new AllExceptionsFilter());
+  app.useGlobalInterceptors(new TransformInterceptor());
 
   // 安全头
   app.use(helmet());
