@@ -124,7 +124,7 @@ export class InventoryService {
     }
 
     // Approved: deduct from source
-    await this.changeStock(transfer.itemId, -transfer.quantity, 'TRANSFER_OUT', approverId, { technicianId: transfer.toUserId, remark: `调出至${transfer.toLocation || '未知'}`, serialNo: data?.serialNo });
+    await this.changeStock(transfer.itemId, -transfer.quantity, 'TRANSFER_OUT', approverId, { technicianId: transfer.toUserId, remark: `调出至${transfer.toLocation || '未知'}` });
 
     return this.prisma.inventoryTransfer.update({
       where: { id },
