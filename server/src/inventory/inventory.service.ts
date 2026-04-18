@@ -107,7 +107,7 @@ export class InventoryService {
     if (!item) throw new Error('物料不存在');
     if (item.stockQty < data.quantity) throw new Error(`库存不足：当前 ${item.stockQty}`);
     return this.prisma.inventoryTransfer.create({
-      data: { itemId: data.itemId, quantity: data.quantity, fromLocation: data.fromLocation || item.location, toLocation: data.toLocation, toUserId: data.toUserId, reason: data.reason, serialNo: data.serialNo, requesterId },
+      data: { itemId: data.itemId, quantity: data.quantity, fromLocation: data.fromLocation || item.location, toLocation: data.toLocation, toUserId: data.toUserId, reason: data.reason, requesterId },
       include: { item: { select: { code: true, name: true, unit: true } }, requester: { select: { realName: true } } },
     });
   }
@@ -124,7 +124,7 @@ export class InventoryService {
     }
 
     // Approved: deduct from source
-    await this.changeStock(transfer.itemId, -transfer.quantity, 'TRANSFER_OUT', approverId, { technicianId: transfer.toUserId, remark: `调出至${transfer.toLocation || '未知'}` });
+    await this.changeStock(transfer.itemId, -transfer.quantity, 'TRANSFER_OUT', approverId, { technicianId: transfer.toUserId, remark: `调出至${transfer.toLocation || '未知'}`, serialNo: data?.serialNo });
 
     return this.prisma.inventoryTransfer.update({
       where: { id },
