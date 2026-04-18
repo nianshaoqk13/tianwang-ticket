@@ -15,7 +15,6 @@ Page({
   async loadMyStats() {
     try {
       const res = await app.request({ url: '/tickets', data: { pageSize: 1 } });
-      // Just show total from the ticket list response
       const total = res.data.total || 0;
       this.setData({ 'myStats.assigned': total });
     } catch(e) {}
@@ -50,7 +49,7 @@ Page({
 
   goMyDevices() {
     wx.switchTab({ url: '/pages/device-list/device-list' });
-  }
+  },
 
   bindWxAccount() {
     wx.showModal({
@@ -83,5 +82,5 @@ Page({
         });
       },
     });
-  },,
+  },
 });
