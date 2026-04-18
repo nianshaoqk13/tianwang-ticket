@@ -253,10 +253,13 @@ Page({
 
     switch(step) {
       case 1:
-        if (this.data.step1Photos.length === 0) {
-          wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+        let u1 = [];
+        if (this.data.step1Status !== 'skipped') {
+          if (this.data.step1Photos.length === 0) {
+            wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+          }
+          u1 = await this.uploadPhotos(this.data.step1Photos);
         }
-        const u1 = await this.uploadPhotos(this.data.step1Photos);
         data = {
           status: this.data.step1Status,
           remark: this.data.step1Remark,
@@ -293,10 +296,13 @@ Page({
         break;
 
       case 3:
-        if (this.data.step3Photos.length === 0) {
-          wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+        let u3 = [];
+        if (this.data.step3Status !== 'skipped') {
+          if (this.data.step3Photos.length === 0) {
+            wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+          }
+          u3 = await this.uploadPhotos(this.data.step3Photos);
         }
-        const u3 = await this.uploadPhotos(this.data.step3Photos);
         data = {
           status: this.data.step3Status,
           photos: u3,

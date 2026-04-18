@@ -29,44 +29,40 @@ export class UploadController {
     for (const file of (files || [])) {
       const filePath = path.join(__dirname, '..', 'uploads', file.filename);
       try {
-        // Add watermark
         const now = new Date();
         const timeStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-        
+
         const image = sharp(filePath);
         const metadata = await image.metadata();
         const w = metadata.width || 1080;
-        const fontSize = Math.max(Math.round(w * 0.035), 24);
-        
-        // Create watermark SVG overlay
-        const lines = ['天网维护工单系统', timeStr];
-        const barHeight = fontSize * lines.length * 1.8 + 20;
-        const svgLines = lines.map((line, i) => 
-          `<text x="20" y="${fontSize + 15 + i * fontSize * 1.6}" fill="white" font-size="${fontSize}" font-family="sans-serif">${line}</text>`
+        const fontSize = Math.round(Math.max(w * 0.035, 20));
+
+        const lines = ['\u5929\u7f51\u7ef4\u62a4\u5de5\u5355\u7cfb\u7edf', timeStr];
+        const barHeight = Math.round(fontSize * lines.length * 1.8 + 20);
+
+        const svgLines = lines.map((line, i) =>
+          `<text x="20" y="${Math.round(fontSize + 15 + i * fontSize * 1.6)}" fill="white" font-size="${fontSize}" font-family="sans-serif">${line}</text>`
         ).join('');
-        
+
         const svgWatermark = Buffer.from(
-          `<svg width="${w}" height="${barHeight}">
-            <rect width="100%" height="100%" fill="rgba(0,0,0,0.45)"/>
-            ${svgLines}
-          </svg>`
+          `<svg width="${w}" height="${barHeight}">` +
+          `<rect width="100%" height="100%" fill="rgba(0,0,0,0.5)"/>` +
+          `${svgLines}</svg>`
         );
-        
-        const finalHeight = (metadata.height || 1440);
-        await image
-          .composite([{
-            input: svgWatermark,
-            top: finalHeight - barHeight,
-            left: 0,
-          }])
-          .jpeg({ quality: 85 })
-          .toFile(filePath.replace(/\.[^.]+$/, '_wm.jpg'));
-        
-        // Use watermarked file
+
+        const finalHeight = metadata.height || 1440;
+        const topPos = Math.round(finalHeight - barHeight);
+
         const wmFilename = file.filename.replace(/\.[^.]+$/, '_wm.jpg');
+        const wmPath = path.join(__dirname, '..', 'uploads', wmFilename);
+
+        await image
+          .composite([{ input: svgWatermark, top: Math.max(topPos, 0), left: 0 }])
+          .jpeg({ quality: 85 })
+          .toFile(wmPath);
+
         urls.push(`/uploads/${wmFilename}`);
       } catch (e) {
-        // If watermark fails, use original
         console.error('Watermark error:', e.message);
         urls.push(`/uploads/${file.filename}`);
       }
