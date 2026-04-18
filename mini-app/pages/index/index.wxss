@@ -85,3 +85,19 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.device-stats-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 10rpx 0;
+}
+.device-stat {
+  text-align: center;
+}
+.device-stat-num {
+  font-size: 40rpx;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 4rpx;
+}

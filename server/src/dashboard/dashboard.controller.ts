@@ -17,6 +17,20 @@ export class DashboardController {
     return { code: 0, data };
   }
 
+  @Get('trend')
+  @ApiOperation({ summary: '工单趋势' })
+  async trend(@Query('days') days?: string) {
+    const data = await this.dashboardService.trend(Number(days) || 7);
+    return { code: 0, data };
+  }
+
+  @Get('types')
+  @ApiOperation({ summary: '工单类型分布' })
+  async typeDistribution() {
+    const data = await this.dashboardService.typeDistribution();
+    return { code: 0, data };
+  }
+
   @Get('recent')
   @ApiOperation({ summary: '最近工单' })
   async recent(@Query('limit') limit?: string) {

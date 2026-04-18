@@ -34,6 +34,29 @@
     </view>
   </view>
 
+
+  <!-- 设备状态 -->
+  <view class="card">
+    <view class="flex flex-between" style="margin-bottom: 20rpx;">
+      <text class="card-title">设备概览</text>
+      <text class="text-primary" bindtap="goToDeviceList">管理</text>
+    </view>
+    <view class="device-stats-row">
+      <view class="device-stat">
+        <text class="device-stat-num">{{deviceStats.total}}</text>
+        <text class="text-muted">总数</text>
+      </view>
+      <view class="device-stat">
+        <text class="device-stat-num" style="color: #52c41a;">{{deviceStats.online}}</text>
+        <text class="text-muted">在线</text>
+      </view>
+      <view class="device-stat">
+        <text class="device-stat-num" style="color: #f5222d;">{{deviceStats.fault}}</text>
+        <text class="text-muted">故障</text>
+      </view>
+    </view>
+  </view>
+
   <!-- 最近工单 -->
   <view class="card">
     <view class="flex flex-between" style="margin-bottom: 20rpx;">

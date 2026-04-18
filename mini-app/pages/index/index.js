@@ -5,6 +5,7 @@ Page({
   data: {
     userInfo: null,
     stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0 },
+    deviceStats: { total: 0, online: 0, fault: 0 },
     recentTickets: [],
     loading: false,
   },
@@ -34,6 +35,11 @@ Page({
           myTickets: recentRes.data.total,
         },
         recentTickets: recentRes.data.list,
+        deviceStats: {
+          total: statsRes.data.devices.total,
+          online: statsRes.data.devices.online,
+          fault: statsRes.data.devices.fault,
+        },
       });
     } catch (err) {
       // handled
@@ -52,6 +58,11 @@ Page({
   goToDetail(e) {
     const id = e.currentTarget.dataset.id;
     wx.navigateTo({ url: `/pages/ticket-detail/ticket-detail?id=${id}` });
+  },
+
+  // 跳转设备列表
+  goToDeviceList() {
+    wx.switchTab({ url: '/pages/device-list/device-list' });
   },
 
   // 创建工单

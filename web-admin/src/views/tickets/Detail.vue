@@ -130,6 +130,24 @@
       <template #footer><el-button @click="completeVisible = false">取消</el-button><el-button type="primary" @click="confirmComplete">提交</el-button></template>
     </el-dialog>
   </div>
+
+  <!-- 操作日志 -->
+  <el-card style="margin-top: 16px" header="操作日志">
+    <el-timeline v-if="logs.length > 0">
+      <el-timeline-item
+        v-for="log in logs"
+        :key="log.id"
+        :timestamp="dayjs(log.createdAt).format('YYYY-MM-DD HH:mm:ss')"
+        placement="top"
+      >
+        <el-text>{{ log.user?.realName }}</el-text>
+        <el-tag size="small" style="margin: 0 8px" effect="plain">{{ actionText(log.action) }}</el-tag>
+        <el-text type="info" v-if="log.remark">{{ log.remark }}</el-text>
+      </el-timeline-item>
+    </el-timeline>
+    <el-empty v-else description="暂无操作记录" :image-size="60" />
+  </el-card>
+
 </template>
 
 <script setup lang="ts">
@@ -143,6 +161,7 @@ import dayjs from 'dayjs';
 const route = useRoute();
 const userStore = useUserStore();
 const ticket = ref<any>(null);
+const logs = ref<any[]>([]);
 const loading = ref(false);
 const commentText = ref('');
 const assignVisible = ref(false);
@@ -172,7 +191,8 @@ function parsedPhotos(raw: any): string[] {
 async function loadDetail() {
   loading.value = true;
   try { ticket.value = (await ticketApi.detail(route.params.id as string)).data; }
-  finally { loading.value = false; }
+  finally { loading.value = false;
+    loadLogs(); }
 }
 
 async function submitComment() {

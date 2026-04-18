@@ -69,3 +69,19 @@
 }
 
 .btn-logout::after { border: none; }
+
+.my-stats-row {
+  display: flex;
+  justify-content: space-around;
+  padding: 10rpx 0;
+}
+.my-stat {
+  text-align: center;
+}
+.my-stat-num {
+  font-size: 40rpx;
+  font-weight: bold;
+  display: block;
+  margin-bottom: 4rpx;
+  color: #1890ff;
+}

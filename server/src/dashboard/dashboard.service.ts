@@ -38,4 +38,43 @@ export class DashboardService {
       },
     });
   }
+
+  // 最近N天的工单趋势
+  async trend(days: number = 7) {
+    const now = dayjs();
+    const start = now.subtract(days - 1, 'day').startOf('day').toDate();
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { createdAt: { gte: start } },
+      select: { createdAt: true, status: true, type: true },
+    });
+
+    const trendMap: Record<string, { date: string; total: number; completed: number; created: number }> = {};
+    for (let i = 0; i < days; i++) {
+      const d = now.subtract(days - 1 - i, 'day');
+      const key = d.format('YYYY-MM-DD');
+      trendMap[key] = { date: key, total: 0, completed: 0, created: 0 };
+    }
+
+    tickets.forEach(t => {
+      const key = dayjs(t.createdAt).format('YYYY-MM-DD');
+      if (trendMap[key]) {
+        trendMap[key].total++;
+        if (['COMPLETED', 'CLOSED'].includes(t.status)) trendMap[key].completed++;
+      }
+    });
+
+    return Object.values(trendMap);
+  }
+
+  // 工单类型分布
+  async typeDistribution() {
+    const result = await this.prisma.ticket.groupBy({ by: ['type'], _count: true });
+    const typeMap: Record<string, string> = {
+      FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
+      INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他',
+    };
+    return result.map(r => ({ name: typeMap[r.type] || r.type, value: r._count }));
+  }
+
 }

@@ -1,6 +1,5 @@
 <!--pages/profile/profile.wxml-->
 <view class="container">
-  <!-- 用户卡片 -->
   <view class="card user-card">
     <view class="flex" style="align-items: center; gap: 24rpx;">
       <view class="avatar-large">{{userInfo.realName[0]}}</view>
@@ -12,7 +11,17 @@
     </view>
   </view>
 
-    <!-- 菜单列表 -->
+  <!-- 我的统计 -->
+  <view class="card">
+    <text class="card-title">我的统计</text>
+    <view class="my-stats-row">
+      <view class="my-stat">
+        <text class="my-stat-num">{{myStats.assigned}}</text>
+        <text class="text-muted">关联工单</text>
+      </view>
+    </view>
+  </view>
+
   <view class="menu-card card">
     <view class="menu-item" bindtap="goMyTickets">
       <text class="menu-icon">📋</text>
@@ -38,9 +47,9 @@
       <switch checked="{{true}}" color="#1890ff" />
     </view>
     <view class="menu-item">
-      <text class="menu-icon">📋</text>
+      <text class="menu-icon">ℹ️</text>
       <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.0.0</text>
+      <text class="text-muted">v1.1.0</text>
     </view>
   </view>
 

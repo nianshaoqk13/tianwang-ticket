@@ -1,4 +1,5 @@
 {
   "navigationBarTitleText": "工单列表",
-  "enablePullDownRefresh": true
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

@@ -55,6 +55,8 @@ export const userApi = {
 export const dashboardApi = {
   stats: () => apiGet('/dashboard/stats'),
   recentTickets: (limit?: number) => apiGet('/dashboard/recent', { limit }),
+  trend: (days?: number) => apiGet('/dashboard/trend', { days }),
+  types: () => apiGet('/dashboard/types'),
 };
 
 export const reportApi = {
