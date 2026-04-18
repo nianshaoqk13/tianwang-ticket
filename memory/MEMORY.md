@@ -793,60 +793,32 @@ curl -s http://localhost:3000/api/auth/login -X POST -H 'Content-Type: applicati
 
 ---
 
-## 📋 04-19 Session 最终工作汇总
 
-### 本次完成的所有工作（6个 commit）
 
-**Commit 1: b60bca1** — 全面优化与 bug 修复（11项）
-- `/api/health` 健康检查端点（PM2之前永远检测失败）
-- `genTicketNo()` 改用 `crypto.randomBytes`（消除重复风险）
-- 建设工单不能跳过步骤直接 complete（封堵绕过漏洞）
-- 错误处理从全返回403改为区分400/401
-- 删除设备前检查未完成工单
-- 移除 devices.controller 重复的 tile proxy
-- CORS 收紧为域名白名单
-- .env 和 .env.example 数据库名统一
-- 前端 typeMap 补充 NEW_BUILD 类型
-- Dashboard 新增 MAINTENANCE 设备状态
-- 新增 `/api/logs` 操作日志 API
+## 📋 04-19 第二轮功能增强
 
-**Commit 2: 813c899** — 添加经验教训文档 jyjx.md
+**Commit: 2e5b1cb** — 全面功能增强（17个文件，251行新增）
 
-**Commit 3: 07995f3** — MEMORY.md 补充超详细 agent 指引（9个章节）
+### 后端
+- `dashboard/trend` 接口：返回最近N天的工单创建/完成趋势数据
+- `dashboard/types` 接口：返回工单类型分布数据
 
-**Commit 4: 9290939** — JWT强密钥+登录限速+前端代码分割+操作日志页面
-- JWT_SECRET 换成 64 位随机 hex
-- AuthRateLimitMiddleware（10次/15分钟，超限返回 429）
-- vite.config.ts echarts/leaflet/element-plus/vue 分 chunk
-- 操作日志前端页面 `/logs` 路由（ADMIN/MANAGER 可见）
+### 前端 Web 管理端
+- **Dashboard 页面完全重写**：
+  - 工单趋势折线图（最近7天，新建+完成双线，echarts）
+  - 工单类型分布饼图（环形图）
+  - 设备状态环形图（在线/离线/故障/维护中）
+  - 保留原有统计卡片和最近工单表格
+- **工单详情页**：新增操作日志时间线（el-timeline），展示该工单的所有操作记录
 
-**Commit 5: 0e107dd** — MEMORY.md 最终版给下一个 agent 的完整指引（9个章节）
+### 小程序
+- **首页**：新增设备状态概览卡片（总数/在线/故障）
+- **个人中心**：新增关联工单统计
+- **下拉刷新**：首页和工单列表支持下拉刷新
+- **版本号**：更新为 v1.1.0
 
-**Commit 6: 7d9d3af** — 小程序拍照上传和水印功能修复
-- canvas 从 `canvas-id` 改为 `type="2d" id`（兼容新基础库）
-- ticket-detail.wxml canvas 从 wx:if loading 块内移到外面
-- addWatermark 用 `createSelectorQuery` 获取 canvas 节点
-- app.json 新增 `scope.camera` 相机权限声明
-- libVersion 从 3.3.4 升级到 3.4.10
+### 小程序打包
+- `http://yxtx.setbug.cn/uploads/mini-app-041904.tar.gz`
 
-### 给下一个 agent 的工作规范
-1. 所有修改直接在服务器上完成，用 paramiko + SFTP 写文件
-2. 后端改完必须 tsc 编译 + pm2 restart + curl 测试
-3. 前端改完必须 npm run build
-4. 小程序改完必须 sed 清 CRLF + node -c 检查 JS 语法 + 检查 WXML 标签平衡
-5. 每次有意义的改动都 git commit，commit message 用中文描述
-6. 更新 memory/MEMORY.md 和 memory/YYYY-MM-DD.md
-7. 更新 jyjx.md 踩坑清单
-8. 写总结给下一个 agent — 写在 MEMORY.md 对应日期章节下
+---
 
-### 小程序拍照+水印的技术要点（踩坑记录）
-- `wx.createCanvas2D` 在 `type="2d"` canvas 下需要用 `wx.createSelectorQuery().select('#id').fields({node:true})` 获取节点
-- 旧的 `canvas-id` 属性不兼容 `wx.createCanvas2D`，必须改 `type="2d" id="xxx"`
-- canvas 元素不能放在 `wx:if` 条件块内，否则条件变化时 canvas 消失
-- 相机权限需要在 `app.json` 的 `permission.scope.camera` 中声明
-- `wx.chooseMedia` 需要 `sourceType: ['camera']` 才能调用相机
-- `wx.canvasToTempFilePath` 在新版 API 下应该传 `canvas` 节点对象而非 `canvasId` 字符串
-
-*最后更新: 2026-04-19 02:50 GMT+8*
-*Git HEAD: 7d9d3af*
-*系统状态: 后端在线，前端已编译，小程序已打包可下载*
