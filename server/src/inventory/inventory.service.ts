@@ -57,7 +57,7 @@ export class InventoryService {
   }
 
   // ========== 库存操作核心 ==========
-  private async changeStock(itemId: string, delta: number, type: any, operatorId: string, opts: { technicianId?: string; ticketId?: string; remark?: string } = {}) {
+  private async changeStock(itemId: string, delta: number, type: any, operatorId: string, opts: { technicianId?: string; ticketId?: string; remark?: string; serialNo?: string } = {}) {
     const item = await this.prisma.inventoryItem.findUnique({ where: { id: itemId } });
     if (!item) throw new Error('物料不存在');
     const afterQty = item.stockQty + delta;
@@ -69,18 +69,18 @@ export class InventoryService {
   }
 
   // 入库
-  async inbound(itemId: string, quantity: number, operatorId: string, remark?: string) {
-    return this.changeStock(itemId, quantity, 'INBOUND', operatorId, { remark: remark || '入库' });
+  async inbound(itemId: string, quantity: number, operatorId: string, remark?: string, serialNo?: string) {
+    return this.changeStock(itemId, quantity, 'INBOUND', operatorId, { remark: remark || '入库', serialNo });
   }
 
   // 出库领用
-  async outbound(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string) {
-    return this.changeStock(itemId, -quantity, 'OUTBOUND', operatorId, { technicianId, ticketId, remark: remark || '领用出库' });
+  async outbound(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string, serialNo?: string) {
+    return this.changeStock(itemId, -quantity, 'OUTBOUND', operatorId, { technicianId, ticketId, remark: remark || '领用出库', serialNo });
   }
 
   // 退还入库
-  async returnItem(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string) {
-    return this.changeStock(itemId, quantity, 'RETURN', operatorId, { technicianId, ticketId, remark: remark || '退还入库' });
+  async returnItem(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string, serialNo?: string) {
+    return this.changeStock(itemId, quantity, 'RETURN', operatorId, { technicianId, ticketId, remark: remark || '退还入库', serialNo });
   }
 
   // 确认使用（记录消耗，不改库存）
@@ -107,7 +107,7 @@ export class InventoryService {
     if (!item) throw new Error('物料不存在');
     if (item.stockQty < data.quantity) throw new Error(`库存不足：当前 ${item.stockQty}`);
     return this.prisma.inventoryTransfer.create({
-      data: { itemId: data.itemId, quantity: data.quantity, fromLocation: data.fromLocation || item.location, toLocation: data.toLocation, toUserId: data.toUserId, reason: data.reason, requesterId },
+      data: { itemId: data.itemId, quantity: data.quantity, fromLocation: data.fromLocation || item.location, toLocation: data.toLocation, toUserId: data.toUserId, reason: data.reason, serialNo: data.serialNo, requesterId },
       include: { item: { select: { code: true, name: true, unit: true } }, requester: { select: { realName: true } } },
     });
   }

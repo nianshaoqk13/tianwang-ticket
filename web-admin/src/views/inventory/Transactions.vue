@@ -35,6 +35,7 @@
           <el-link v-if="row.ticket" type="primary" @click="$router.push('/tickets/' + row.ticket.id)">{{ row.ticket.ticketNo }}</el-link>
         </template>
       </el-table-column>
+      <el-table-column label="序列号" prop="serialNo" width="120" />
       <el-table-column label="备注" prop="remark" show-overflow-tooltip />
     </el-table>
     <el-pagination style="margin-top: 16px; justify-content: flex-end" v-model:current-page="page" :total="total" :page-size="20" layout="total, prev, pager, next" @current-change="loadData" />

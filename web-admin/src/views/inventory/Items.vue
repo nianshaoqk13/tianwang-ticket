@@ -19,7 +19,8 @@
         <el-button type="primary" style="margin-left: 8px" @click="loadData">查询</el-button>
       </el-col>
       <el-col :span="6" style="text-align: right">
-        <el-button type="primary" @click="showDialog('create')"><el-icon><Plus /></el-icon> 新建物料</el-button>
+        <el-button type="success" @click="quickInbound = true"><el-icon><Plus /></el-icon> 快速入库</el-button>
+          <el-button type="primary" @click="showDialog('create')"><el-icon><Plus /></el-icon> 新建物料</el-button>
       </el-col>
     </el-row>
 
@@ -77,7 +78,8 @@
       <el-form v-if="dialogType === 'inbound'" :model="inboundForm" label-width="80px">
         <el-form-item label="物料"><el-text>{{ currentRow?.name }} ({{ currentRow?.code }})</el-text></el-form-item>
         <el-form-item label="数量"><el-input-number v-model="inboundForm.quantity" :min="1" style="width:100%" /></el-form-item>
-        <el-form-item label="备注"><el-input v-model="inboundForm.remark" placeholder="如：采购入库/退货入库" /></el-form-item>
+        <el-form-item label="序列号"><el-input v-model="inboundForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
+      <el-form-item label="备注"><el-input v-model="inboundForm.remark" placeholder="如：采购入库/退货入库" /></el-form-item>
       </el-form>
       <!-- 出库 -->
       <el-form v-if="dialogType === 'outbound'" :model="outboundForm" label-width="80px">
@@ -91,7 +93,8 @@
         <el-form-item label="关联工单">
           <el-input v-model="outboundForm.ticketId" placeholder="工单ID（可选）" />
         </el-form-item>
-        <el-form-item label="备注"><el-input v-model="outboundForm.remark" placeholder="如：维修领用" /></el-form-item>
+        <el-form-item label="序列号"><el-input v-model="outboundForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
+      <el-form-item label="备注"><el-input v-model="outboundForm.remark" placeholder="如：维修领用" /></el-form-item>
       </el-form>
       <!-- 调拨 -->
       <el-form v-if="dialogType === 'transfer'" :model="transferForm" label-width="80px">
@@ -104,11 +107,42 @@
             <el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="原因"><el-input v-model="transferForm.reason" type="textarea" :rows="2" placeholder="调拨原因" /></el-form-item>
+        <el-form-item label="序列号"><el-input v-model="transferForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
+      <el-form-item label="原因"><el-input v-model="transferForm.reason" type="textarea" :rows="2" placeholder="调拨原因" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleDialogSubmit">确认</el-button>
+      </template>
+    </el-dialog>
+  <!-- 快速入库对话框 -->
+    <el-dialog v-model="quickInbound" title="快速入库" width="550px">
+      <el-alert title="选择已有物料入库，或直接新建物料并入库" type="info" :closable="false" style="margin-bottom: 16px" />
+      <el-form :model="quickForm" label-width="80px">
+        <el-form-item label="物料">
+          <el-select v-model="quickForm.itemId" filterable remote reserve-keyword :remote-method="searchItems" placeholder="搜索已有物料" style="width:100%" @change="onQuickItemSelect">
+            <el-option v-for="it in quickSearchResults" :key="it.id" :label="it.code + ' ' + it.name + ' (库存:' + it.stockQty + ')'" :value="it.id" />
+          </el-select>
+        </el-form-item>
+        <el-divider v-if="!quickForm.itemId" content-position="center">或新建物料</el-divider>
+        <template v-if="!quickForm.itemId">
+          <el-form-item label="编码"><el-input v-model="quickForm.code" /></el-form-item>
+          <el-form-item label="名称"><el-input v-model="quickForm.name" /></el-form-item>
+          <el-form-item label="分类">
+            <el-select v-model="quickForm.category" allow-create filterable placeholder="选择或输入" style="width:100%">
+              <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="规格"><el-input v-model="quickForm.specification" /></el-form-item>
+          <el-form-item label="单位"><el-input v-model="quickForm.unit" /></el-form-item>
+        </template>
+        <el-form-item label="入库数量"><el-input-number v-model="quickForm.quantity" :min="1" style="width:100%" /></el-form-item>
+        <el-form-item label="序列号"><el-input v-model="quickForm.serialNo" placeholder="可选" /></el-form-item>
+        <el-form-item label="备注"><el-input v-model="quickForm.remark" placeholder="如：新采购入库" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="quickInbound = false">取消</el-button>
+        <el-button type="primary" @click="handleQuickInbound">确认入库</el-button>
       </template>
     </el-dialog>
   </div>
@@ -126,6 +160,7 @@ const page = ref(1);
 const keyword = ref('');
 const category = ref('');
 const lowStockOnly = ref(false);
+const quickInbound = ref(false);
 const categories = ref<string[]>([]);
 const technicians = ref<any[]>([]);
 const stats = ref({ totalItems: 0, totalStock: 0, lowStock: 0, pendingTransfers: 0 });
@@ -134,9 +169,42 @@ const dialogVisible = ref(false);
 const dialogType = ref('create');
 const currentRow = ref<any>(null);
 const form = reactive({ code: '', name: '', category: '', specification: '', unit: '个', minQty: 5, price: null as number|null, location: '' });
-const inboundForm = reactive({ quantity: 1, remark: '' });
-const outboundForm = reactive({ quantity: 1, technicianId: '', ticketId: '', remark: '' });
-const transferForm = reactive({ quantity: 1, fromLocation: '', toLocation: '', toUserId: '', reason: '' });
+const inboundForm = reactive({ quantity: 1, remark: '', serialNo: '' });
+const outboundForm = reactive({ quantity: 1, technicianId: '', ticketId: '', remark: '', serialNo: '' });
+const quickForm = reactive({ itemId: '', code: '', name: '', category: '', specification: '', unit: '个', quantity: 1, serialNo: '', remark: '' });
+const quickSearchResults = ref<any[]>([]);
+
+async function searchItems(query: string) {
+  if (!query) { quickSearchResults.value = []; return; }
+  const res = await inventoryApi.items({ keyword: query, pageSize: 20 });
+  quickSearchResults.value = res.data.list;
+}
+
+function onQuickItemSelect(id: string) {
+  const item = quickSearchResults.value.find(i => i.id === id);
+  if (item) { quickForm.name = item.name; quickForm.code = item.code; }
+}
+
+async function handleQuickInbound() {
+  try {
+    if (quickForm.itemId) {
+      // Existing item
+      await inventoryApi.inbound({ itemId: quickForm.itemId, quantity: quickForm.quantity, serialNo: quickForm.serialNo, remark: quickForm.remark });
+    } else {
+      // Create new item then inbound
+      if (!quickForm.code || !quickForm.name) return ElMessage.warning('请填写编码和名称');
+      const res = await inventoryApi.createItem(quickForm);
+      await inventoryApi.inbound({ itemId: res.data.id, quantity: quickForm.quantity, serialNo: quickForm.serialNo, remark: quickForm.remark });
+    }
+    ElMessage.success('入库成功');
+    quickInbound.value = false;
+    Object.assign(quickForm, { itemId: '', code: '', name: '', category: '', specification: '', unit: '个', quantity: 1, serialNo: '', remark: '' });
+    loadData();
+    loadStats();
+  } catch(e) {}
+}
+
+const transferForm = reactive({ quantity: 1, fromLocation: '', toLocation: '', toUserId: '', reason: '', serialNo: '' });
 
 const dialogTitle = computed(() => ({ create: '新建物料', edit: '编辑物料', inbound: '入库', outbound: '出库领用', transfer: '调拨申请' }[dialogType.value] || ''));
 
@@ -163,9 +231,9 @@ const showDialog = (type: string, row?: any) => {
   currentRow.value = row || null;
   if (type === 'create') Object.assign(form, { code: '', name: '', category: '', specification: '', unit: '个', minQty: 5, price: null, location: '' });
   if (type === 'edit' && row) Object.assign(form, { code: row.code, name: row.name, category: row.category, specification: row.specification, unit: row.unit, minQty: row.minQty, price: row.price, location: row.location });
-  if (type === 'inbound') Object.assign(inboundForm, { quantity: 1, remark: '' });
-  if (type === 'outbound') Object.assign(outboundForm, { quantity: 1, technicianId: '', ticketId: '', remark: '' });
-  if (type === 'transfer') Object.assign(transferForm, { quantity: 1, fromLocation: row?.location || '', toLocation: '', toUserId: '', reason: '' });
+  if (type === 'inbound') Object.assign(inboundForm, { quantity: 1, remark: '', serialNo: '' });
+  if (type === 'outbound') Object.assign(outboundForm, { quantity: 1, technicianId: '', ticketId: '', remark: '', serialNo: '' });
+  if (type === 'transfer') Object.assign(transferForm, { quantity: 1, fromLocation: row?.location || '', toLocation: '', toUserId: '', reason: '', serialNo: '' });
   dialogVisible.value = true;
 };
 

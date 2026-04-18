@@ -315,6 +315,7 @@ model InventoryTransaction {
   ticket        Ticket?         @relation(fields: [ticketId], references: [id])
 
   remark        String?
+  serialNo      String?         @map("serial_no")    // 序列号（可选登记）
   createdAt     DateTime        @default(now()) @map("created_at")
 
   @@index([itemId])

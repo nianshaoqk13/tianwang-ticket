@@ -29,19 +29,19 @@ export class InventoryController {
   // ========== 入库 ==========
   @Post('inbound') async inbound(@Body() b: any, @Request() req: any) {
     if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
-    try { return { code: 0, data: await this.svc.inbound(b.itemId, b.quantity, req.user.userId, b.remark), message: '入库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
+    try { return { code: 0, data: await this.svc.inbound(b.itemId, b.quantity, req.user.userId, b.remark, b.serialNo), message: '入库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 出库 ==========
   @Post('outbound') async outbound(@Body() b: any, @Request() req: any) {
     if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
-    try { return { code: 0, data: await this.svc.outbound(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark), message: '出库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
+    try { return { code: 0, data: await this.svc.outbound(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '出库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 退还 ==========
   @Post('return') async returnItem(@Body() b: any, @Request() req: any) {
     if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
-    try { return { code: 0, data: await this.svc.returnItem(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark), message: '退还成功' }; } catch(e) { throw new HttpException(e.message, 400); }
+    try { return { code: 0, data: await this.svc.returnItem(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '退还成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 确认使用 ==========
