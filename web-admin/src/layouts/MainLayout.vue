@@ -118,7 +118,6 @@ const allMenuItems = [
     ],
   },
   { path: '/logs', title: '操作日志', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] },
-  { path: '/settings', title: '权限设置', icon: 'Setting', roles: ['ADMIN'] },
 ];
 
 const iconMap: Record<string, any> = {
