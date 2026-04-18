@@ -527,13 +527,61 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 ---
 
-*最后更新: 2026-04-19 03:30 GMT+8*
+*最后更新: 2026-04-19 04:30 GMT+8*
+*Git HEAD: 0440c55*
+*系统状态: 后端在线，前端已编译，水印功能已修复并生效，设备资料关联已实现*
 *Git HEAD: 6579593*
 *系统状态: 后端在线，前端已编译，数据库每日自动备份，Nginx HSTS+gzip 启用，小程序体验版一键发布可用*
 
 
 
 ---
+
+
+
+---
+
+## 📋 2026-04-19 Session 工作汇总（04:17 GMT+8）
+
+**Commit: 0440c55** — fix: 绑定按钮布局+设备资料关联+水印功能+评论bug修复+服务端水印整数修复（12 files, +406 -255）
+
+### 做了什么
+
+#### 🔧 三个核心问题修复
+1. **个人中心「绑定系统账号」按钮** — 将按钮从 container 外移入 menu card 内，修复布局
+2. **新建工单设备资料关联** — 选中设备后异步获取完整设备信息（型号/位置/IP），自动填充到工单描述
+3. **拍照水印功能** — 完全重写水印实现：
+   - ticket-steps.wxml 添加 type="2d" canvas 元素
+   - ticket-steps.js 实现  方法：Canvas 2D API 绘制水印条（系统名+时间戳）
+   - ticket-detail.js 同样添加水印功能（完成工单拍照也有水印）
+   - 删除两处重复的无用  方法
+
+#### 🐛 额外发现并修复的 bug
+4. **ticket-detail submitComment bug** — 代码把整个  对象当 data 发送，应只发 
+5. **ticket-detail WXML** — 步骤按钮引用  改为 （之前步骤入口永远不显示）
+6. **ticket-create 类型/优先级选择器显示错误** — 添加  状态，修复 picker 显示始终为第一项的 bug
+7. **服务端水印浮点数错误** — upload.controller.ts 中  composite 的 top 参数接受浮点数导致崩溃，改用  强制整数
+
+#### 🧹 全面代码审查
+- ✅ 所有 JS 文件语法检查通过
+- ✅ 所有 WXML 标签平衡检查通过
+- ✅ 前端 web-admin 编译通过
+- ✅ 后端 tsc 编译无错误
+- ✅ 小程序 CRLF 换行符清理
+- ✅ API 健康检查正常，登录接口正常
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| mini-app/pages/profile/profile.wxml | 绑定按钮移入菜单卡片 |
+| mini-app/pages/ticket-create/ticket-create.wxml | 设备信息卡片 UI |
+| mini-app/pages/ticket-create/ticket-create.js | 设备详情获取+picker index修复 |
+| mini-app/pages/ticket-create/ticket-create.wxss | 设备信息卡片样式 |
+| mini-app/pages/ticket-detail/ticket-detail.wxml | canvas添加+myId修复 |
+| mini-app/pages/ticket-detail/ticket-detail.js | 水印+submitComment bug修复 |
+| mini-app/pages/ticket-steps/ticket-steps.wxml | canvas元素添加 |
+| mini-app/pages/ticket-steps/ticket-steps.js | 水印功能完整实现 |
+| server/src/upload.controller.ts | 水印整数修复 |
 
 ## 📋 2026-04-19 Session 工作汇总（04:09 GMT+8）
 

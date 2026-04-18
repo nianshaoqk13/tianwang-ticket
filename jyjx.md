@@ -166,3 +166,33 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **症状：** wx.chooseMedia sourceType:['camera'] 调用失败或无反应
 **根因：** app.json 缺少相机权限声明
 **修复：** 在 app.json 中添加 `permission.scope.camera`
+
+
+### 坑 10：小程序 Canvas type="2d" 水印渲染（04-19新增）
+**症状：** drawWatermark() 写了两遍但从未被调用，拍照后无水印
+**根因：** takePhoto() 直接上传原图，未经过水印处理；WXML 中 canvas 元素不存在
+**修复：**
+1. WXML 添加 `<canvas type="2d" id="wm-canvas" style="position:fixed;left:-9999px">`
+2. addWatermark() 方法：createSelectorQuery 获取 canvas node → createImage 加载原图 → 绘制水印条 → canvasToTempFilePath 导出
+3. takePhoto() 拍照后逐张调用 addWatermark()，再用替换后的临时文件上传
+**注意：** Canvas 2D API 需要 type="2d"，不能用旧的 canvas-id
+
+### 坑 11：ticket-detail submitComment 数据格式错误（04-19新增）
+**症状：** 评论提交后后端报错或创建异常数据
+**根因：** submitComment 的 data 对象错误地包含了 `userInfo: getApp().globalData.userInfo` 整个用户对象
+**修复：** data 改为只发 `{ content: this.data.commentText }`
+
+### 坑 12：ticket-detail 建设步骤按钮不显示（04-19新增）
+**症状：** 建设工单详情页看不到「继续处理步骤」按钮
+**根因：** WXML 中用 `ticket.assigneeId == userInfo.id` 判断，但 data 中变量名是 `myId` 不是 `userInfo.id`
+**修复：** 改为 `ticket.assigneeId == myId`
+
+### 坑 13：Sharp composite 传入浮点数崩溃（04-19新增）
+**症状：** 服务端上传时 watermark 报错 "Expected integer for top but received xxx.x of type number"
+**根因：** sharp 的 composite.top 要求整数，但 Math.round 在某些边界情况下仍可能产生浮点中间值
+**修复：** 确保 w/h/fontSize/barHeight/topPos 全部 Math.round，topPos 额外 Math.max(0, ...) 保护
+
+### 坑 14：ticket-create picker 显示始终为第一项（04-19新增）
+**症状：** 工单类型和优先级选择器选了非第一项后，显示文字仍为默认值
+**根因：** WXML 显示 text 写死用 `typeOptions[0].label` 而非动态索引
+**修复：** 添加 typeIndex/priorityIndex 状态，WXML 改为 `typeOptions[typeIndex].label`
