@@ -22,9 +22,63 @@
 
 ---
 
-## 🔌 连接服务器
+## 🔌 服务器连接信息（完整，无需再问用户）
 
-**唯一方式：Python paramiko。** 不要用 sshpass（不可用）、pexpect（损坏文件）、heredoc（截断代码）。
+```
+服务器 IP：119.91.254.218（腾讯云）
+操作系统：TencentOS 4.4 (Linux 6.8.0-100-generic x64)
+SSH 用户：root
+SSH 密码：bE9=Nc{fX:3eBw,n
+项目路径：/opt/tianwang-ticket/
+```
+
+### 数据库
+
+```
+类型：PostgreSQL
+库名：tianwang
+用户：tianwang
+密码：tianwang123
+连接串：postgresql://tianwang:tianwang123@localhost:5432/tianwang?schema=public
+```
+
+### 域名与部署
+
+```
+域名：yxtx.setbug.cn（已解析，Let's Encrypt SSL 证书，自动续期）
+HTTPS：https://yxtx.setbug.cn（Web 管理端 + API）
+HTTP：http://yxtx.setbug.cn（80 端口自动跳转 HTTPS）
+文件下载：http://yxtx.setbug.cn/uploads/（HTTP，非 HTTPS）
+Nginx 配置：/etc/nginx/conf.d/tianwang.conf
+```
+
+### 小程序
+
+```
+AppID：wx7dfb1f347ecbb518
+API 地址：https://yxtx.setbug.cn/api（已配在 app.js 的 API_BASE）
+微信后台：request 和 uploadFile 域名已配 https://yxtx.setbug.cn
+```
+
+### 默认账号
+
+```
+管理员：admin / admin123
+主管：manager / manager123
+技术员：tech01 / tech123
+```
+
+### PM2
+
+```
+进程名：tianwang-api
+启动文件：server/dist/main.js
+PM2 配置：server/ecosystem.config.js
+```
+
+### 连接方式（唯一正确方式：Python paramiko）
+
+**不要用 sshpass（不可用）、pexpect（损坏文件）、heredoc（截断代码）。**
 
 ```python
 import paramiko
