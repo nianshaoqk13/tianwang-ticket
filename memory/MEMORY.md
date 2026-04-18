@@ -1002,3 +1002,26 @@ curl -s http://localhost:3000/api/auth/login -X POST -H 'Content-Type: applicati
 - `http://yxtx.setbug.cn/uploads/mini-app-041905.tar.gz`
 
 *最后更新: 2026-04-19 02:55 GMT+8*
+
+
+## 📋 04-19 第四轮 — 系统优化与加固
+
+**Commit: a6803b6** — 全局异常过滤器+响应拦截器+数据库自动备份+Nginx安全加固（6个文件，116行新增）
+
+### 诊断
+- 75 次重启原因：permissions.controller.ts 历史 import 路径错误（已修复）
+- 发现无数据库备份策略、Nginx 安全配置不足
+
+### 做了什么
+- **数据库自动备份**：`scripts/backup-db.sh` + crontab 每日 3:00 执行，保留 30 天
+- **Nginx 安全加固**：HSTS、安全响应头、gzip 压缩、HTTP/2、静态资源缓存、隐藏文件保护
+- **全局异常过滤器**：统一错误响应格式 `{code, message, timestamp, path}`，5xx 记录 stack trace
+- **响应拦截器**：统一成功响应为 `{code: 0, data: ..., timestamp: ...}`
+
+### 系统状态
+- 后端：编译通过，pm2 在线，健康检查正常
+- 首次备份：`backups/tianwang_20260419_031811.sql.gz`（8.0K）
+- Nginx：HSTS + gzip + HTTP/2 全部生效
+
+*最后更新: 2026-04-19 03:20 GMT+8*
+
