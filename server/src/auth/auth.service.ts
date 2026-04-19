@@ -105,6 +105,12 @@ export class AuthService {
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) throw new Error('用户名或密码错误');
 
+    // 先清除旧记录的 wxOpenId（避免唯一约束冲突，例如之前 wx-login 自动创建的账号）
+    await this.prisma.user.updateMany({
+      where: { wxOpenId: wxData.openid },
+      data: { wxOpenId: null },
+    });
+
     // Bind: update wxOpenId
     await this.prisma.user.update({
       where: { id: user.id },

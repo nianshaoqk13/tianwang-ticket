@@ -546,6 +546,45 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 ---
 
+
+## 📋 2026-04-19 Session 工作汇总（17:23 GMT+8）
+
+**Commit: 85aa611** — feat: CSV导入支持区域和设备分类列+180台设备分类补全（3 files, +63 -12）
+
+### 做了什么
+
+#### 1. CSV 模板优化
+- 新增「区域」和「设备分类」列，示例改为真实分类名称（广安区、天网赋能项目等）
+- 添加注释说明坐标来源和分类填写规则
+
+#### 2. importCsv 区域/分类匹配
+- 预加载所有 DeviceCategory 构建 区域→项目 映射
+- CSV 中填写区域+设备分类名称，自动匹配到 categoryId
+- 只填区域时默认关联该区域下第一个项目
+- 匹配失败时输出 warning 日志
+
+#### 3. 180 台已有设备分类补全
+- 全部 180 台设备 location=广安区，type=天网赋能项目
+- 批量更新 categoryId 为天网赋能项目（bbd63f41-3d47-4f96-8e02-ffd4a628dd00）
+- 结果：181/181 台设备全部有 categoryId
+
+#### 4. 前端导入对话框更新
+- 格式说明新增区域、设备分类、坐标来源可选列
+- 提示用户使用系统中已有的分类名称
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/devices/devices.service.ts | CSV模板+importCsv区域分类匹配 |
+| web-admin/src/views/devices/List.vue | 导入对话框说明文字 |
+
+### 编译验证
+- ✅ 后端 tsc 无错误
+- ✅ PM2 restart 在线
+- ✅ 前端 npm run build 成功
+- ✅ CSV 模板 API 返回正确格式
+- ✅ 设备列表 API 全部显示分类
+
 ## 📋 2026-04-19 Session 工作汇总（04:17 GMT+8）
 
 **Commit: 0440c55** — fix: 绑定按钮布局+设备资料关联+水印功能+评论bug修复+服务端水印整数修复（12 files, +406 -255）
