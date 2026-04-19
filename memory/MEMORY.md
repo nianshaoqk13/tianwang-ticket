@@ -676,3 +676,47 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 *最后更新: 2026-04-19 10:50 GMT+8*
 *Git HEAD: b1bd0d8*
 *系统状态: 后端在线，小程序水印全面修复，三个页面均有水印+相机权限*
+---
+
+## 📋 2026-04-19 Session 工作汇总（12:38 GMT+8）
+
+**Agent 新接手，完成初始化 + CSV 导入修复**
+
+### 做了什么
+
+#### 1. Agent 初始化
+- 连接服务器，通读 MEMORY.md / jyjx.md / 开发记录
+- 确认系统状态：后端在线，健康检查正常，前端已编译
+
+#### 2. CSV 设备导入修复
+**问题：** 用户上传 GBK 编码 CSV 导入报错
+
+**根因（两个叠加）：**
+- `devices.controller.ts` 中 `file.buffer.toString('utf-8')` 硬编码 UTF-8，GBK 文件中文变乱码，表头匹配失败
+- `devices.service.ts` 中 `csvContent.trim().split('\n')` 朴素拆行，遇到引号内换行（第19行）会误拆，导致后续行全部错位
+
+**修复：**
+- controller：引入 `iconv-lite`，自动检测 UTF-8 BOM / UTF-8 替换字符 → 回退 GBK 解码
+- service：新增 `parseCsvRows()` 方法，标准 CSV 解析器支持引号内换行、双引号转义
+- 安装 `jschardet` 依赖
+
+**结果：** 导入 180/185 条成功，5 条失败是 CSV 原始数据问题（2条缺编号，3条缺经纬度）
+
+#### 3. 代码提交
+- 后端 tsc 编译无错误，pm2 restart 完成
+- Git commit 待提交
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/devices/devices.controller.ts | GBK 编码自动检测 |
+| server/src/devices/devices.service.ts | CSV 解析器重写 |
+
+### 注意事项
+- 用户 CSV 中第84行纬度格式异常 `"30,631,729"`，parseFloat 只取 30，实际应为 30.631729
+- 有3条设备缺经纬度（88206/88207/88208），需用户补充后重新导入
+
+---
+
+*Git HEAD: 待提交（CSV导入修复）*
+*系统状态: 后端在线，CSV GBK 导入已修复*

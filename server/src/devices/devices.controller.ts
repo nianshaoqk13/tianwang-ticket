@@ -3,6 +3,7 @@ import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagg
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DevicesService } from './devices.service';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
+import * as iconv from 'iconv-lite';
 
 @ApiTags('设备')
 @Controller('devices')
@@ -71,7 +72,22 @@ export class DevicesController {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     if (!file) throw new HttpException('请选择 CSV 文件', HttpStatus.BAD_REQUEST);
     try {
-      const csvContent = file.buffer.toString('utf-8');
+      // 自动检测编码：GBK/UTF-8/UTF-8 BOM
+      let csvContent: string;
+      const buf = file.buffer;
+      // 检测 UTF-8 BOM
+      if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+        csvContent = buf.toString('utf-8').slice(1); // 去掉 BOM
+      } else {
+        // 尝试 UTF-8 解码，检查是否有无效序列（U+FFFD 替换字符）
+        const utf8 = buf.toString('utf-8');
+        if (utf8.includes('\uFFFD') || /\uFFFD/.test(utf8)) {
+          // UTF-8 解码失败，尝试 GBK
+          csvContent = iconv.decode(buf, 'gbk');
+        } else {
+          csvContent = utf8;
+        }
+      }
       const data = await this.devicesService.importCsv(csvContent);
       return { code: 0, data, message: `导入完成: 成功${data.success}条, 失败${data.failed}条` };
     } catch (e) {

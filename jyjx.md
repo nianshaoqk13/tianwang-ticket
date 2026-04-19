@@ -215,3 +215,24 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **根因：** app.json 声明了 scope.camera 权限，但未在页面中调用 wx.getSetting + wx.openSetting 检测/引导授权
 **修复：** 页面 onLoad 添加 _requestCameraAuth()，检测到未授权时弹窗引导用户去设置页开启
 **教训：** app.json 的 permission 声明仅是元数据，不会自动触发授权请求。必须在使用前主动检测并引导
+
+### 坑 18：CSV 导入 GBK 编码问题（04-19新增）
+**症状：** 用户上传 CSV 导入设备报错，提示"CSV 必须包含: 设备编号/编码、设备名称、经度/longitude、纬度/latitude"
+**根因：** controller 中 `file.buffer.toString('utf-8')` 硬编码 UTF-8，Windows Excel 导出的 CSV 通常为 GBK 编码，中文乱码导致表头匹配失败
+**修复：** 引入 iconv-lite，检测 UTF-8 BOM 或 U+FFFD 替换字符后回退 GBK 解码
+**教训：** 处理中文 CSV 文件永远不能假设编码，必须自动检测
+
+### 坑 19：CSV 引号内换行符解析（04-19新增）
+**症状：** 导入部分数据后大量行错位，字段内容完全错乱
+**根因：** `csvContent.split('\n')` 朴素拆行，遇到字段内引号包裹的换行符会误拆
+**修复：** 实现标准 CSV 解析器（逐字符解析，跟踪 inQuotes 状态），支持引号内换行和 `""` 转义
+**教训：** CSV 解析绝不能用 split(',') 或 split('\n')，必须用标准解析器处理引号和转义
+
+### 坑 20：CSV 数据质量问题排查（04-19新增）
+**症状：** 导入成功 N 条但有几条失败，报"缺少编号"或"经纬度无效"
+**根因：** CSV 原始数据不完整——设备编号为空行（逗号开头）或经纬度为空（连续逗号）
+**排查方法：** 查看导入返回的 errors 数组，按行号找到原始数据检查
+**教训：** 导入前让用户检查数据完整性；后端可考虑增加更详细的错误提示
+
+
+---

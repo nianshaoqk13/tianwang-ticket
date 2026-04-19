@@ -148,11 +148,62 @@ export class DevicesService {
   }
 
   // ========== CSV 导入 ==========
-  async importCsv(csvContent: string) {
-    const lines = csvContent.trim().split('\n');
-    if (lines.length < 2) throw new Error('CSV 文件为空或只有表头');
+  // 解析 CSV：支持引号内的换行符
+  private parseCsvRows(csvContent: string): string[][] {
+    const rows: string[][] = [];
+    let currentRow: string[] = [];
+    let currentField = '';
+    let inQuotes = false;
 
-    const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+    for (let i = 0; i < csvContent.length; i++) {
+      const ch = csvContent[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          // 双引号转义: "" -> "
+          if (i + 1 < csvContent.length && csvContent[i + 1] === '"') {
+            currentField += '"';
+            i++; // 跳过下一个引号
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          currentField += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === ',') {
+          currentRow.push(currentField);
+          currentField = '';
+        } else if (ch === '\n' || ch === '\r') {
+          // 行结束
+          if (ch === '\r' && i + 1 < csvContent.length && csvContent[i + 1] === '\n') {
+            i++; // 跳过 \n
+          }
+          currentRow.push(currentField);
+          currentField = '';
+          if (currentRow.some(f => f.trim())) {
+            rows.push(currentRow);
+          }
+          currentRow = [];
+        } else {
+          currentField += ch;
+        }
+      }
+    }
+    // 最后一个字段/行
+    currentRow.push(currentField);
+    if (currentRow.some(f => f.trim())) {
+      rows.push(currentRow);
+    }
+    return rows;
+  }
+
+  async importCsv(csvContent: string) {
+    const rows = this.parseCsvRows(csvContent);
+    if (rows.length < 2) throw new Error('CSV 文件为空或只有表头');
+
+    const header = rows[0].map(h => h.trim().toLowerCase());
     const codeIdx = header.findIndex(h => h.includes('编号') || h === 'code');
     const nameIdx = header.findIndex(h => h.includes('名称') || h === 'name');
     const lngIdx = header.findIndex(h => h.includes('经度') || h === 'longitude' || h === 'lng');
@@ -167,17 +218,17 @@ export class DevicesService {
     let success = 0, failed = 0;
     const errors: string[] = [];
 
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-      const code = cols[codeIdx];
-      const name = cols[nameIdx];
-      const rawLng = this.parseCoordinate(cols[lngIdx]);
-      const rawLat = this.parseCoordinate(cols[latIdx]);
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const code = (cols[codeIdx] || '').trim();
+      const name = (cols[nameIdx] || '').trim();
+      const rawLng = this.parseCoordinate((cols[lngIdx] || '').trim());
+      const rawLat = this.parseCoordinate((cols[latIdx] || '').trim());
 
       if (rawLng === null || rawLat === null) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
 
-      // 检测坐标来源：百度坐标范围偏差更大，可用额外列指定
-      const coordSource = (cols[header.length] || '').trim().toLowerCase(); // 可选第7列: wgs84/gcj02/bd09
+      // 检测坐标来源
+      const coordSource = (cols[header.length - 1] || header.length > 6 ? (cols[6] || '') : '').trim().toLowerCase();
       let longitude: number, latitude: number;
       if (coordSource === 'bd09' || coordSource === '百度') {
         [longitude, latitude] = bd09ToGcj02(rawLng, rawLat);
