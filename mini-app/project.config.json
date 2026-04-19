@@ -39,5 +39,6 @@
   "libVersion": "3.4.10",
   "appid": "wx7dfb1f347ecbb518",
   "projectname": "tianwang-miniapp",
-  "condition": {}
+  "condition": {},
+  "version": "1.4.0"
 }

@@ -75,7 +75,7 @@
     <view class="menu-item">
       <text class="menu-icon">ℹ️</text>
       <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.3.1</text>
+      <text class="text-muted">v1.4.0</text>
     </view>
   </view>
 

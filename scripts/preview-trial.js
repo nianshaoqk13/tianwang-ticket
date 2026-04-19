@@ -32,7 +32,21 @@ async function main() {
 
     const qrcodeFile = path.join(OUTPUT_DIR, 'mini-app-trial-' + version + '.png');
 
-    console.log('📤 上传并生成体验版二维码...');
+    console.log('📤 正式上传代码版本...');
+
+    await ci.upload({
+        project,
+        version,
+        desc,
+        setting: {
+            es6: true,
+            minify: true,
+            autoPrefixWXSS: true,
+        },
+        robot: 1,
+    });
+
+    console.log('✅ 代码上传成功，正在生成体验版二维码...');
 
     await ci.preview({
         project,
