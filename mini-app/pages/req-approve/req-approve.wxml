@@ -1,0 +1,42 @@
+<!--pages/req-approve/req-approve.wxml-->
+<view class="container">
+  <!-- Tab -->
+  <view class="tabs">
+    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" bindtap="onTabChange" data-idx="0">
+      <text>待审批</text>
+    </view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" bindtap="onTabChange" data-idx="1">
+      <text>已处理</text>
+    </view>
+  </view>
+
+  <!-- 列表 -->
+  <view wx:if="{{list.length > 0}}" class="req-list">
+    <view wx:for="{{list}}" wx:key="id" class="req-card">
+      <view class="req-header">
+        <view class="req-tag {{item.type === 'REQUISITION' ? 'tag-blue' : 'tag-orange'}}">{{typeText(item.type)}}</view>
+        <text class="req-time">{{item.createdAt}}</text>
+      </view>
+      <view class="req-body">
+        <text class="req-user">申请人: {{item.requester.realName}}</text>
+        <view wx:for="{{item.items}}" wx:for-item="si" wx:key="id" class="req-item">
+          <text class="req-item-name">{{si.item.name}}</text>
+          <text class="req-item-qty">{{si.quantity}}{{si.item.unit}}</text>
+        </view>
+        <text wx:if="{{item.remark}}" class="req-remark">备注: {{item.remark}}</text>
+      </view>
+      <view wx:if="{{item.status === 'PENDING'}}" class="req-actions">
+        <button class="btn-approve" size="mini" data-id="{{item.id}}" bindtap="onApprove">✓ 批准</button>
+        <button class="btn-reject" size="mini" data-id="{{item.id}}" bindtap="onReject">✕ 拒绝</button>
+      </view>
+      <view wx:else class="req-status">
+        <text class="status-text {{item.status === 'APPROVED' ? 'status-ok' : 'status-no'}}">{{statusText(item.status)}}</text>
+        <text wx:if="{{item.approver}}" class="text-muted">审批人: {{item.approver.realName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{list.length === 0 && !loading}}" class="empty-state">
+    <text>暂无{{activeTab === 0 ? '待审批' : '已处理'}}申请</text>
+  </view>
+</view>

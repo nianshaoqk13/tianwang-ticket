@@ -1,0 +1,50 @@
+<!--pages/inv-ops/inv-ops.wxml-->
+<view class="container">
+  <!-- 模式切换 -->
+  <view class="mode-tabs">
+    <view class="mode-tab {{mode === 'inbound' ? 'active-in' : ''}}" bindtap="onModeChange" data-mode="inbound">
+      <text>📥 入库</text>
+    </view>
+    <view class="mode-tab {{mode === 'outbound' ? 'active-out' : ''}}" bindtap="onModeChange" data-mode="outbound">
+      <text>📤 出库</text>
+    </view>
+  </view>
+
+  <!-- 搜索 -->
+  <view class="search-bar">
+    <input class="search-input" placeholder="搜索物料" confirm-type="search" bindconfirm="onSearch" />
+  </view>
+
+  <!-- 操作表单 -->
+  <view wx:if="{{showForm && selectedItem}}" class="ops-form">
+    <view class="form-header">
+      <text class="form-title">{{mode === 'inbound' ? '入库' : '出库'}}: {{selectedItem.name}}</text>
+      <text class="form-close" bindtap="onCancel">✕</text>
+    </view>
+    <text class="text-muted">当前库存: {{selectedItem.stockQty}}{{selectedItem.unit}}</text>
+    <view class="form-row">
+      <text class="form-label">数量</text>
+      <input class="form-input" type="number" value="{{quantity}}" bindinput="onQtyChange" />
+    </view>
+    <view class="form-row">
+      <text class="form-label">备注</text>
+      <input class="form-input" placeholder="可选" value="{{remark}}" bindinput="onRemarkInput" />
+    </view>
+    <button class="btn-primary" bindtap="onSubmit">确认{{mode === 'inbound' ? '入库' : '出库'}}</button>
+  </view>
+
+  <!-- 物料列表 -->
+  <view wx:if="{{!showForm}}" class="item-list">
+    <view wx:for="{{items}}" wx:key="id" class="item-card" bindtap="onSelectItem" data-idx="{{index}}">
+      <view class="flex flex-between">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-stock {{item.stockQty <= item.minQty ? 'low' : ''}}">{{item.stockQty}}{{item.unit}}</text>
+      </view>
+      <text class="text-muted">{{item.code}} · {{item.category || '未分类'}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length === 0 && !loading && !showForm}}" class="empty-state">
+    <text>暂无物料</text>
+  </view>
+</view>

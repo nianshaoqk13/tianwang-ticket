@@ -51,6 +51,18 @@ Page({
     wx.navigateTo({ url: '/pages/inventory-check/inventory-check' });
   },
 
+  goMyStock() {
+    wx.navigateTo({ url: '/pages/my-stock/my-stock' });
+  },
+
+  goApprove() {
+    wx.navigateTo({ url: '/pages/req-approve/req-approve' });
+  },
+
+  goInvOps() {
+    wx.navigateTo({ url: '/pages/inv-ops/inv-ops' });
+  },
+
   goInventory() {
     wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
   },
