@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
+import { wgs84ToGcj02, bd09ToGcj02 } from '../common/coord.util';
 
 @Injectable()
 export class DevicesService {
@@ -170,8 +171,22 @@ export class DevicesService {
       const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
       const code = cols[codeIdx];
       const name = cols[nameIdx];
-      const longitude = this.parseCoordinate(cols[lngIdx]);
-      const latitude = this.parseCoordinate(cols[latIdx]);
+      const rawLng = this.parseCoordinate(cols[lngIdx]);
+      const rawLat = this.parseCoordinate(cols[latIdx]);
+
+      if (rawLng === null || rawLat === null) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
+
+      // 检测坐标来源：百度坐标范围偏差更大，可用额外列指定
+      const coordSource = (cols[header.length] || '').trim().toLowerCase(); // 可选第7列: wgs84/gcj02/bd09
+      let longitude: number, latitude: number;
+      if (coordSource === 'bd09' || coordSource === '百度') {
+        [longitude, latitude] = bd09ToGcj02(rawLng, rawLat);
+      } else if (coordSource === 'gcj02' || coordSource === '高德' || coordSource === '腾讯') {
+        longitude = rawLng; latitude = rawLat;
+      } else {
+        // 默认当 WGS-84（GPS原始坐标）
+        [longitude, latitude] = wgs84ToGcj02(rawLng, rawLat);
+      }
 
       if (!code || !name) { failed++; errors.push(`第${i + 1}行: 缺少编号或名称`); continue; }
       if (isNaN(longitude) || isNaN(latitude)) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
@@ -204,10 +219,12 @@ export class DevicesService {
 
   // CSV import template
   generateCsvTemplate(): string {
-    const header = '设备编号,设备名称,经度,纬度,位置描述,设备类型';
-    const example1 = 'CAM-001,东门摄像头,116.397428,39.90923,东城区东华门街道,摄像头';
-    const example2 = 'CAM-002,西门摄像头,116.397500,39.909230,西城区西长安街,摄像头';
-    return [header, example1, example2].join(String.fromCharCode(10));
+    const header = '设备编号,设备名称,经度,纬度,位置描述,设备类型,坐标来源';
+    const example1 = 'CAM-001,东门摄像头,116.397428,39.90923,东城区东华门街道,摄像头,wgs84';
+    const example2 = 'CAM-002,西门摄像头,116.397500,39.909230,西城区西长安街,摄像头,gcj02';
+    const example3 = 'CAM-003,北门摄像头,116.404,39.915,东城区北池子大街,摄像头,bd09';
+    const note = '# 坐标来源: wgs84(GPS/手机), gcj02(高德/腾讯), bd09(百度), 留空默认wgs84';
+    return [header, example1, example2, example3, note].join(String.fromCharCode(10));
   }
 
   // Coordinate format conversion: DMS -> decimal
