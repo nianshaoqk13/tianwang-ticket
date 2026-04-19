@@ -547,6 +547,52 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 ---
 
 
+## 📋 2026-04-19 Session 工作汇总（18:23 GMT+8）
+
+**Commit: 6f60c7b** — feat: 新建设备导入+工单批量导入功能（5 files, +252 -3）
+
+### 做了什么
+
+#### 1. 新建设备导入功能（设备页面）
+- 新增 API: `GET /devices/csv-template-new-build` — 下载新建设备导入模板
+- 新增 API: `POST /devices/import-new-build` — 批量导入新建设备
+- 导入逻辑：
+  - 创建设备，type=新建，status=OFFLINE（待建设）
+  - 为每台设备自动创建 NEW_BUILD 建设工单（currentStep=1，4步流程）
+  - 支持指定负责人（有负责人则工单状态为 ASSIGNED，无则 PENDING）
+  - 支持区域/设备分类名称匹配
+  - 支持 wgs84/gcj02/bd09 坐标转换
+- 前端：设备列表页新增橙色「新建设备导入」按钮 + 导入对话框（含模板下载）
+
+#### 2. 工单批量导入功能（工单页面）
+- 前一 agent 实现，本次验证通过
+- API: `GET /tickets/csv-template` — 工单导入模板
+- API: `POST /tickets/import` — 批量导入工单
+- 前端：工单列表页新增「模板」和「导入」按钮
+
+#### 3. API 方法
+- `deviceApi.getCsvTemplateNewBuild()` — 下载新建设备模板
+- `deviceApi.importNewBuild(formData)` — 导入新建设备
+- `ticketApi.csvTemplate()` — 下载工单模板
+- `ticketApi.importCsv(formData)` — 导入工单
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/devices/devices.service.ts | 新增 generateNewBuildCsvTemplate + importNewBuildDevices |
+| server/src/devices/devices.controller.ts | 新增 csv-template-new-build + import-new-build 端点 |
+| web-admin/src/api/index.ts | 新增 getCsvTemplateNewBuild + importNewBuild |
+| web-admin/src/views/devices/List.vue | 新增新建设备导入按钮+对话框+函数 |
+
+### 编译验证
+- ✅ 后端 tsc 无错误
+- ✅ PM2 restart 在线
+- ✅ 前端 npm run build 成功
+- ✅ 新建设备模板 API 测试通过
+- ✅ 新建设备导入测试通过（2台设备+2个建设工单）
+- ✅ 工单导入测试通过
+- ✅ 测试数据已清理
+
 ## 📋 2026-04-19 Session 工作汇总（17:23 GMT+8）
 
 **Commit: 85aa611** — feat: CSV导入支持区域和设备分类列+180台设备分类补全（3 files, +63 -12）

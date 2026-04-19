@@ -1,32 +1,40 @@
 <template>
-  <div>
-    <el-card class="card-container" style="margin-bottom: 16px">
-      <div style="display: flex; gap: 16px; align-items: center">
-        <el-input v-model="searchKeyword" placeholder="搜索设备名称、编号、位置..." clearable style="width: 400px" @input="onSearch">
+  <div class="map-page">
+    <!-- 顶部浮动工具栏 -->
+    <div class="map-toolbar">
+      <div class="toolbar-left">
+        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 260px" @input="onSearch" @clear="searchResults = []">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-select v-model="filterStatus" clearable placeholder="设备状态" style="width: 130px" @change="loadMapData">
-          <el-option label="在线" value="ONLINE" /><el-option label="离线" value="OFFLINE" /><el-option label="故障" value="FAULT" /><el-option label="维护中" value="MAINTENANCE" />
-        </el-select>
-        <el-button type="primary" @click="loadMapData">刷新</el-button>
-        <el-tag type="success">在线 {{ onlineCount }}</el-tag>
-        <el-tag type="danger">故障 {{ faultCount }}</el-tag>
-        <el-tag type="info">离线 {{ offlineCount }}</el-tag>
       </div>
-
-      <!-- 联想搜索结果 -->
-      <div v-if="searchResults.length > 0 && searchKeyword" class="search-dropdown">
-        <div class="search-item" v-for="item in searchResults" :key="item.id" @click="locateDevice(item)">
-          <el-tag :type="statusType(item.status)" size="small" style="margin-right: 8px">{{ statusText(item.status) }}</el-tag>
-          <b>{{ item.code }}</b> {{ item.name }}
-          <span class="search-location">{{ item.location }}</span>
-        </div>
+      <div class="toolbar-center">
+        <el-radio-group v-model="filterStatus" size="small" @change="loadMapData">
+          <el-radio-button value="">全部</el-radio-button>
+          <el-radio-button value="ONLINE">在线</el-radio-button>
+          <el-radio-button value="OFFLINE">离线</el-radio-button>
+          <el-radio-button value="FAULT">故障</el-radio-button>
+          <el-radio-button value="MAINTENANCE">维护中</el-radio-button>
+        </el-radio-group>
       </div>
-    </el-card>
+      <div class="toolbar-right">
+        <span class="stat-dot online"></span>{{ onlineCount }}
+        <span class="stat-dot fault"></span>{{ faultCount }}
+        <span class="stat-dot offline"></span>{{ offlineCount }}
+        <el-button size="small" circle @click="loadMapData"><el-icon><Refresh /></el-icon></el-button>
+      </div>
+    </div>
 
-    <el-card class="card-container" style="padding: 0">
-      <div id="map-container" style="height: calc(100vh - 260px); border-radius: 8px"></div>
-    </el-card>
+    <!-- 搜索下拉 -->
+    <div v-if="searchResults.length > 0 && searchKeyword" class="search-dropdown">
+      <div class="search-item" v-for="item in searchResults" :key="item.id" @click="locateDevice(item)">
+        <span class="dot" :style="{ background: statusColor(item.status) }"></span>
+        <b>{{ item.code }}</b>&nbsp;{{ item.name }}
+        <span class="search-loc">{{ item.location }}</span>
+      </div>
+    </div>
+
+    <!-- 地图 -->
+    <div id="map-container"></div>
   </div>
 </template>
 
@@ -47,19 +55,16 @@ const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLIN
 const faultCount = computed(() => devices.value.filter(d => d.status === 'FAULT').length);
 const offlineCount = computed(() => devices.value.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length);
 
-const statusType = (s: string) => ({ ONLINE: 'success', OFFLINE: 'info', FAULT: 'danger', MAINTENANCE: 'warning' }[s] || '');
-const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
-
-// 状态对应颜色
 const statusColor = (s: string) => ({ ONLINE: '#67c23a', OFFLINE: '#909399', FAULT: '#f56c6c', MAINTENANCE: '#e6a23c' }[s] || '#409eff');
+const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
 
 function createMarkerIcon(status: string) {
   const color = statusColor(status);
   return L.divIcon({
     className: 'custom-marker',
-    html: `<div style="background:${color};width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 12],
+    html: `<div style="background:${color};width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
   });
 }
 
@@ -68,29 +73,24 @@ async function loadMapData() {
   let data = res.data;
   if (filterStatus.value) data = data.filter((d: any) => d.status === filterStatus.value);
   devices.value = data;
-
   if (!map || !markers) return;
   markers.clearLayers();
-
   data.forEach((device: any) => {
     if (!device.latitude || !device.longitude) return;
     const marker = L.marker([device.latitude, device.longitude], { icon: createMarkerIcon(device.status) });
     marker.bindPopup(`
-      <div style="min-width:200px">
-        <h4 style="margin:0 0 8px">${device.name}</h4>
-        <p style="margin:4px 0;color:#666"><b>编号:</b> ${device.code}</p>
-        <p style="margin:4px 0;color:#666"><b>类型:</b> ${device.type}</p>
-        <p style="margin:4px 0;color:#666"><b>位置:</b> ${device.location}</p>
-        <p style="margin:4px 0"><span style="background:${statusColor(device.status)};color:#fff;padding:2px 8px;border-radius:4px;font-size:12px">${statusText(device.status)}</span></p>
+      <div style="min-width:180px">
+        <div style="font-weight:600;margin-bottom:6px">${device.name}</div>
+        <div style="color:#888;font-size:12px;margin:3px 0">编号: ${device.code}</div>
+        <div style="color:#888;font-size:12px;margin:3px 0">位置: ${device.location || '-'}</div>
+        <div style="margin-top:6px"><span style="background:${statusColor(device.status)};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px">${statusText(device.status)}</span></div>
       </div>
     `);
     markers!.addLayer(marker);
   });
-
-  // 自动调整视野
   if (data.length > 0) {
     const bounds = L.latLngBounds(data.filter((d: any) => d.latitude && d.longitude).map((d: any) => [d.latitude, d.longitude] as [number, number]));
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [50, 50] });
+    if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
   }
 }
 
@@ -105,29 +105,17 @@ function locateDevice(device: any) {
   searchKeyword.value = '';
   if (!map || !device.latitude || !device.longitude) return;
   map.setView([device.latitude, device.longitude], 18);
-
-  // 高亮该设备
   if (!markers) return;
   markers.eachLayer((layer: any) => {
     const latlng = layer.getLatLng();
-    if (latlng.lat === device.latitude && latlng.lng === device.longitude) {
-      layer.openPopup();
-    }
+    if (latlng.lat === device.latitude && latlng.lng === device.longitude) layer.openPopup();
   });
 }
 
 onMounted(() => {
-  map = L.map('map-container', {
-    center: [39.912, 116.390],
-    zoom: 13,
-  });
-
-  // 使用 OpenStreetMap（免费，无需 API key）
-  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', {
-    attribution: '&copy; AMap',
-    maxZoom: 19,
-  }).addTo(map);
-
+  map = L.map('map-container', { center: [30.456, 106.63], zoom: 14, zoomControl: false });
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   markers = L.layerGroup().addTo(map);
   loadMapData();
 });
@@ -136,34 +124,94 @@ onUnmounted(() => { map?.remove(); map = null; });
 </script>
 
 <style scoped>
+.map-page {
+  position: relative;
+  height: calc(100vh - 60px);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#map-container {
+  width: 100%;
+  height: 100%;
+}
+
+.map-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 10px;
+  padding: 8px 16px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.toolbar-left { flex-shrink: 0; }
+.toolbar-center { flex: 1; display: flex; justify-content: center; }
+.toolbar-right {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #666;
+}
+
+.stat-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-left: 8px;
+}
+.stat-dot.online { background: #67c23a; }
+.stat-dot.fault { background: #f56c6c; }
+.stat-dot.offline { background: #909399; }
+
 .search-dropdown {
   position: absolute;
-  z-index: 1000;
+  top: 56px;
+  left: 12px;
+  z-index: 1001;
   background: #fff;
-  border: 1px solid #dcdfe6;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  max-height: 300px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  max-height: 320px;
   overflow-y: auto;
-  margin-top: 4px;
-  width: 400px;
+  width: 320px;
+  border: 1px solid #ebeef5;
 }
 
 .search-item {
-  padding: 12px 16px;
+  padding: 10px 14px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  border-bottom: 1px solid #f0f0f0;
+  gap: 6px;
+  font-size: 13px;
+  border-bottom: 1px solid #f5f5f5;
+}
+.search-item:hover { background: #f5f7fa; }
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.search-item:hover {
-  background: #f5f7fa;
-}
-
-.search-location {
+.search-loc {
   margin-left: auto;
-  color: #909399;
+  color: #bbb;
   font-size: 12px;
+  white-space: nowrap;
 }
 </style>

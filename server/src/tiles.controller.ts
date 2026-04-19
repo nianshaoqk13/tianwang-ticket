@@ -2,6 +2,7 @@ import { Controller, Get, Param, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Response } from 'express';
 import * as https from 'https';
+import * as http from 'http';
 
 @Controller('tiles')
 @ApiExcludeController()
@@ -13,26 +14,31 @@ export class TilesController {
     @Param('y') y: string,
     @Res() res: Response,
   ) {
-    const cleanY = y.replace('.png', '');
-    // 尝试多个高德瓦片服务器
-    const hosts = ['webst01', 'webst02', 'webst03', 'webst04'];
-    const host = hosts[Math.floor(Math.random() * hosts.length)];
-    const tileUrl = `https://${host}.is.autonavi.com/appmaptile?style=7&x=${x}&y=${cleanY}&z=${z}`;
+    const cleanY = y.replace('.png', '').replace('.jpg', '');
+    // 使用腾讯地图瓦片（国内可用，高德已封锁）
+    const servers = ['rt0', 'rt1', 'rt2', 'rt3'];
+    const server = servers[Math.floor(Math.random() * servers.length)];
+    const tileUrl = `https://${server}.map.gtimg.com/tile?z=${z}&x=${x}&y=${cleanY}&styleid=1&version=297`;
 
     return new Promise((resolve) => {
-      const req = https.get(tileUrl, {
+      const proto = tileUrl.startsWith('https') ? https : http;
+      const req = proto.get(tileUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'Referer': 'https://www.amap.com/',
+          'Referer': 'https://map.qq.com/',
         },
-        timeout: 5000,
+        timeout: 8000,
       }, (tileRes) => {
-        res.setHeader('Content-Type', 'image/png');
+        // 腾讯返回 JPEG，设正确的 content-type
+        const contentType = 'image/jpeg';
+        res.setHeader('Content-Type', contentType);
         res.setHeader('Cache-Control', 'public, max-age=86400');
+        res.setHeader('Access-Control-Allow-Origin', '*');
         tileRes.pipe(res);
       });
 
-      req.on('error', () => {
+      req.on('error', (e) => {
+        console.error('Tile proxy error:', e.message);
         res.status(404).send('Tile not found');
         resolve(null);
       });

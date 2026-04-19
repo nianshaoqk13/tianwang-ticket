@@ -65,7 +65,29 @@ Page({
       wx.redirectTo({ url: '/pages/login/login' });
       return;
     }
-    this.loadDevices();
+    // 不自动加载所有设备，只加载统计数据
+    this.loadStats();
+  },
+
+  // 只加载统计数据（不显示标记）
+  async loadStats() {
+    try {
+      const res = await app.request({ url: '/devices/map' });
+      const devices = res.data;
+      this.setData({
+        devices,
+        onlineCount: devices.filter(d => d.status === 'ONLINE').length,
+        faultCount: devices.filter(d => d.status === 'FAULT').length,
+        offlineCount: devices.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length,
+      });
+      // 定位到设备中心
+      const withCoord = devices.filter(d => d.latitude && d.longitude);
+      if (withCoord.length > 0) {
+        const avgLat = withCoord.reduce((s, d) => s + d.latitude, 0) / withCoord.length;
+        const avgLng = withCoord.reduce((s, d) => s + d.longitude, 0) / withCoord.length;
+        this.setData({ latitude: avgLat, longitude: avgLng, scale: 13 });
+      }
+    } catch(e) {}
   },
 
   // 根据设备详情动态生成字段列表
@@ -135,7 +157,12 @@ Page({
           },
         }));
 
-      this.setData({ markers, filteredDevices: devices });
+      // 只有筛选时才显示标记，否则清空
+      if (this.data.filterStatus) {
+        this.setData({ markers, filteredDevices: devices });
+      } else {
+        this.setData({ markers: [], filteredDevices: devices });
+      }
 
       if (this.data.filterStatus) {
         try {
@@ -196,12 +223,34 @@ Page({
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
       const deviceFields = this.buildDeviceFields(full);
+      // 只显示选中设备的标记
+      const singleMarker = {
+        id: 0,
+        deviceId: full.id,
+        latitude: device.latitude,
+        longitude: device.longitude,
+        title: full.name,
+        iconPath: '/static/marker-' + (full.status || 'ONLINE').toLowerCase() + '.png',
+        width: 24,
+        height: 32,
+        callout: {
+          content: full.name + '\n' + full.code,
+          color: '#333',
+          fontSize: 12,
+          borderRadius: 10,
+          bgColor: '#fff',
+          padding: 10,
+          display: 'ALWAYS',
+          textAlign: 'left',
+        },
+      };
       this.setData({
         selectedDevice: full,
         deviceFields,
         showDevicePanel: true,
         showSearchResult: false,
         searchKeyword: '',
+        markers: [singleMarker],
         latitude: device.latitude,
         longitude: device.longitude,
         scale: 17,
@@ -264,7 +313,13 @@ Page({
     const status = e.currentTarget.dataset.status;
     const filterStatus = this.data.filterStatus === status ? '' : status;
     this.setData({ filterStatus, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
-    this.loadDevices();
+    if (filterStatus) {
+      // 选了筛选 → 加载并显示标记
+      this.loadDevices();
+    } else {
+      // 取消筛选 → 清空标记
+      this.setData({ markers: [] });
+    }
   },
 
   // 点击 callout → 获取完整设备详情并显示面板
