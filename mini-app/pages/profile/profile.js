@@ -5,6 +5,10 @@ Page({
   data: {
     userInfo: null,
     myStats: { assigned: 0, completed: 0, pending: 0 },
+    bindUsername: '',
+    bindPassword: '',
+    showBindModal: false,
+    loading: false,
   },
 
   onShow() {
@@ -51,36 +55,46 @@ Page({
     wx.switchTab({ url: '/pages/device-list/device-list' });
   },
 
+  // 绑定系统账号 — 弹窗式，不用 wx.showModal
   bindWxAccount() {
-    wx.showModal({
-      title: '绑定系统账号',
-      editable: true,
-      placeholderText: '请输入系统用户名',
-      success: (r) => {
-        if (!r.confirm || !r.content) return;
-        const username = r.content;
-        wx.showModal({
-          title: '输入密码',
-          editable: true,
-          placeholderText: '请输入密码',
-          success: async (r2) => {
-            if (!r2.confirm) return;
-            try {
-              const loginRes = await wx.login();
-              if (!loginRes.code) { wx.showToast({ title: '微信授权失败', icon: 'none' }); return; }
-              await app.request({
-                url: '/auth/bind-wx',
-                method: 'POST',
-                data: { code: loginRes.code, username: username, password: r2.content },
-              });
-              wx.showToast({ title: '绑定成功！请重新登录', icon: 'success' });
-              wx.removeStorageSync('token');
-              wx.removeStorageSync('userInfo');
-              setTimeout(() => wx.reLaunch({ url: '/pages/login/login' }), 1500);
-            } catch(e) { wx.showToast({ title: '绑定失败', icon: 'none' }); }
-          },
-        });
-      },
-    });
+    this.setData({ showBindModal: true, bindUsername: '', bindPassword: '' });
+  },
+
+  onBindUsernameInput(e) { this.setData({ bindUsername: e.detail.value }); },
+  onBindPasswordInput(e) { this.setData({ bindPassword: e.detail.value }); },
+  cancelBind() { this.setData({ showBindModal: false }); },
+
+  // 确认绑定
+  async handleBind() {
+    const { bindUsername, bindPassword } = this.data;
+    if (!bindUsername || !bindPassword) {
+      wx.showToast({ title: '请输入账号和密码', icon: 'none' });
+      return;
+    }
+    this.setData({ loading: true });
+    try {
+      const loginRes = await wx.login();
+      if (!loginRes.code) {
+        wx.showToast({ title: '微信授权失败', icon: 'none' });
+        this.setData({ loading: false });
+        return;
+      }
+      const res = await app.request({
+        url: '/auth/bind-wx',
+        method: 'POST',
+        data: { code: loginRes.code, username: bindUsername, password: bindPassword },
+      });
+      // 绑定成功，更新 token 和用户信息
+      app.globalData.token = res.data.token;
+      app.globalData.userInfo = res.data.user;
+      wx.setStorageSync('token', res.data.token);
+      wx.setStorageSync('userInfo', res.data.user);
+      this.setData({ showBindModal: false, userInfo: res.data.user });
+      wx.showToast({ title: '绑定成功！', icon: 'success' });
+    } catch(e) {
+      wx.showToast({ title: e.message || '绑定失败', icon: 'none' });
+    } finally {
+      this.setData({ loading: false });
+    }
   },
 });

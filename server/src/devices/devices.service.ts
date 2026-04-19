@@ -92,8 +92,15 @@ export class DevicesService {
     return { total, online, offline, fault, maintenance };
   }
 
-  async mapDevices(keyword?: string) {
+  async mapDevices(keyword?: string, status?: string) {
     const where: any = { latitude: { not: null }, longitude: { not: null } };
+    if (status) {
+      if (status === 'OFFLINE') {
+        where.status = { in: ['OFFLINE', 'MAINTENANCE'] };
+      } else {
+        where.status = status;
+      }
+    }
     if (keyword) {
       where.OR = [
         { name: { contains: keyword, mode: 'insensitive' } },
@@ -103,7 +110,14 @@ export class DevicesService {
     }
     return this.prisma.device.findMany({
       where,
-      select: { id: true, code: true, name: true, type: true, location: true, status: true, longitude: true, latitude: true },
+      select: {
+        id: true, code: true, name: true, type: true, location: true, status: true,
+        longitude: true, latitude: true, ipAddress: true,
+        manufacturer: true, model: true, remark: true,
+        cableMeters: true, powerType: true, meterNo: true,
+        contactName: true, contactPhone: true, poleInstalled: true,
+        installDate: true, createdAt: true,
+      },
     });
   }
 

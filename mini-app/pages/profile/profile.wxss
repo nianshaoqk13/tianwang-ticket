@@ -85,3 +85,68 @@
   margin-bottom: 4rpx;
   color: #1890ff;
 }
+
+/* 绑定弹窗 */
+.modal-mask {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal-box {
+  width: 80%;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 40rpx 32rpx;
+}
+.modal-title {
+  font-size: 34rpx;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 12rpx;
+}
+.modal-desc {
+  font-size: 26rpx;
+  color: #999;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.bind-input-group {
+  margin-bottom: 0;
+}
+
+.bind-input {
+  background: #f5f5f5;
+  border-radius: 12rpx;
+  padding: 24rpx 28rpx;
+  font-size: 28rpx;
+  color: #333;
+}
+
+.bind-input::placeholder {
+  color: #bbb;
+}
+
+.modal-btns {
+  display: flex;
+  gap: 20rpx;
+}
+.modal-btns button {
+  flex: 1;
+  font-size: 30rpx;
+  border-radius: 12rpx;
+  border: none;
+}
+.modal-btns button::after { border: none; }
+.btn-cancel {
+  background: #f0f0f0;
+  color: #666;
+}
+.btn-bind-confirm {
+  background: #1890ff;
+  color: #fff;
+}

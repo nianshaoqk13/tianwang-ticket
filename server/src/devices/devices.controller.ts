@@ -28,8 +28,8 @@ export class DevicesController {
 
   @Get('map')
   @ApiOperation({ summary: '地图设备数据' })
-  async mapDevices(@Query('keyword') keyword?: string) {
-    const data = await this.devicesService.mapDevices(keyword);
+  async mapDevices(@Query('keyword') keyword?: string, @Query('status') status?: string) {
+    const data = await this.devicesService.mapDevices(keyword, status);
     return { code: 0, data };
   }
 
@@ -39,7 +39,6 @@ export class DevicesController {
     const data = await this.devicesService.search(keyword);
     return { code: 0, data };
   }
-
 
   @Get('csv-template')
   @ApiOperation({ summary: '下载 CSV 导入模板' })
@@ -72,17 +71,13 @@ export class DevicesController {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     if (!file) throw new HttpException('请选择 CSV 文件', HttpStatus.BAD_REQUEST);
     try {
-      // 自动检测编码：GBK/UTF-8/UTF-8 BOM
       let csvContent: string;
       const buf = file.buffer;
-      // 检测 UTF-8 BOM
       if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
-        csvContent = buf.toString('utf-8').slice(1); // 去掉 BOM
+        csvContent = buf.toString('utf-8').slice(1);
       } else {
-        // 尝试 UTF-8 解码，检查是否有无效序列（U+FFFD 替换字符）
         const utf8 = buf.toString('utf-8');
         if (utf8.includes('\uFFFD') || /\uFFFD/.test(utf8)) {
-          // UTF-8 解码失败，尝试 GBK
           csvContent = iconv.decode(buf, 'gbk');
         } else {
           csvContent = utf8;

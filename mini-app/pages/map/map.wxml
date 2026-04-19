@@ -33,6 +33,75 @@
     </view>
   </view>
 
+  <!-- 设备详情面板（搜索选中后显示） -->
+  <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
+    <view class="panel-header">
+      <view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></view>
+      <view class="panel-title-wrap">
+        <text class="panel-title">{{selectedDevice.name}}</text>
+        <text class="panel-subtitle">{{selectedDevice.code}}</text>
+      </view>
+      <view class="panel-close" bindtap="onClosePanel">✕</view>
+    </view>
+    <view class="panel-body">
+      <view class="panel-row" wx:if="{{selectedDevice.type}}">
+        <text class="panel-label">类型</text>
+        <text class="panel-value">{{selectedDevice.type}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.location}}">
+        <text class="panel-label">位置</text>
+        <text class="panel-value">{{selectedDevice.location}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.status}}">
+        <text class="panel-label">状态</text>
+        <text class="panel-value" style="color: {{selectedDevice.statusColor}};">{{selectedDevice.statusText}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.ipAddress}}">
+        <text class="panel-label">IP</text>
+        <text class="panel-value">{{selectedDevice.ipAddress}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.manufacturer}}">
+        <text class="panel-label">品牌</text>
+        <text class="panel-value">{{selectedDevice.manufacturer}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.model}}">
+        <text class="panel-label">型号</text>
+        <text class="panel-value">{{selectedDevice.model}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.powerType}}">
+        <text class="panel-label">搭电</text>
+        <text class="panel-value">{{selectedDevice.powerType}}</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.cableMeters}}">
+        <text class="panel-label">放线</text>
+        <text class="panel-value">{{selectedDevice.cableMeters}}m</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.poleInstalled}}">
+        <text class="panel-label">立杆</text>
+        <text class="panel-value">已立杆</text>
+      </view>
+      <view class="panel-row" wx:if="{{selectedDevice.remark}}">
+        <text class="panel-label">备注</text>
+        <text class="panel-value">{{selectedDevice.remark}}</text>
+      </view>
+    </view>
+    <view class="panel-actions">
+      <view class="panel-btn panel-btn-nav" bindtap="onNavigate"
+        data-lat="{{selectedDevice.latitude}}" data-lng="{{selectedDevice.longitude}}" data-name="{{selectedDevice.name}}">
+        <text>🧭</text>
+        <text>导航</text>
+      </view>
+      <view class="panel-btn panel-btn-detail" bindtap="onPanelDetail">
+        <text>📋</text>
+        <text>详情</text>
+      </view>
+      <view class="panel-btn panel-btn-ticket" bindtap="onPanelTicket">
+        <text>📝</text>
+        <text>工单</text>
+      </view>
+    </view>
+  </view>
+
   <!-- 地图 -->
   <map
     id="deviceMap"

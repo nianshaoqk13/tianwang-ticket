@@ -59,9 +59,27 @@
     <view class="menu-item">
       <text class="menu-icon">ℹ️</text>
       <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.1.1</text>
+      <text class="text-muted">v1.2.0</text>
     </view>
   </view>
 
   <button class="btn-logout" bindtap="handleLogout">退出登录</button>
+
+  <!-- 绑定弹窗 -->
+  <view wx:if="{{showBindModal}}" class="modal-mask" bindtap="cancelBind">
+    <view class="modal-box" catchtap="">
+      <view class="modal-title">绑定系统账号</view>
+      <view class="modal-desc">输入系统用户名和密码，绑定后可用微信直接登录</view>
+      <view class="bind-input-group" style="margin-top: 30rpx;">
+        <input class="bind-input" placeholder="系统用户名" value="{{bindUsername}}" bindinput="onBindUsernameInput" />
+      </view>
+      <view class="bind-input-group" style="margin-top: 20rpx;">
+        <input class="bind-input" placeholder="系统密码" password="{{true}}" value="{{bindPassword}}" bindinput="onBindPasswordInput" />
+      </view>
+      <view class="modal-btns" style="margin-top: 36rpx;">
+        <button class="btn-cancel" bindtap="cancelBind">取消</button>
+        <button class="btn-bind-confirm" loading="{{loading}}" bindtap="handleBind">确认绑定</button>
+      </view>
+    </view>
+  </view>
 </view>

@@ -93,13 +93,137 @@
   margin-top: 4rpx;
 }
 
+/* ========== 设备详情面板 ========== */
+.device-panel {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: #fff;
+  border-radius: 24rpx 24rpx 0 0;
+  box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.12);
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 28rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.panel-status-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.panel-title-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.panel-subtitle {
+  font-size: 24rpx;
+  color: #909399;
+  margin-top: 4rpx;
+}
+
+.panel-close {
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.panel-body {
+  padding: 16rpx 28rpx;
+  max-height: 400rpx;
+  overflow-y: auto;
+}
+
+.panel-row {
+  display: flex;
+  padding: 10rpx 0;
+}
+
+.panel-label {
+  width: 120rpx;
+  font-size: 26rpx;
+  color: #909399;
+  flex-shrink: 0;
+}
+
+.panel-value {
+  flex: 1;
+  font-size: 26rpx;
+  color: #1a1a1a;
+  word-break: break-all;
+}
+
+.panel-actions {
+  display: flex;
+  gap: 16rpx;
+  padding: 16rpx 28rpx 0;
+}
+
+.panel-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6rpx;
+  padding: 16rpx 0;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+}
+
+.panel-btn text:first-child {
+  font-size: 36rpx;
+}
+
+.panel-btn-nav {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.panel-btn-detail {
+  background: #f0f5ff;
+  color: #597ef7;
+}
+
+.panel-btn-ticket {
+  background: #fff7e6;
+  color: #fa8c16;
+}
+
 /* 状态筛选栏 */
 .filter-bar {
   position: absolute;
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 999;
+  z-index: 99;
   display: flex;
   justify-content: center;
   gap: 20rpx;
