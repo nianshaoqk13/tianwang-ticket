@@ -37,6 +37,7 @@ Page({
 
   onLoad() {
     this._requestCameraAuth();
+    this._loadLocationInfo();
   },
 
   _requestCameraAuth() {
@@ -50,6 +51,48 @@ Page({
             success: (r) => { if (r.confirm) wx.openSetting(); },
           });
         }
+      },
+    });
+  },
+
+  // 预加载位置信息
+  _cachedWmInfo: null,
+  _loadingLocation: false,
+
+  _loadLocationInfo() {
+    if (this._loadingLocation) return;
+    this._loadingLocation = true;
+
+    const userInfo = app.globalData.userInfo || {};
+    const baseInfo = {
+      deviceName: '',
+      userName: userInfo.realName || '',
+    };
+
+    wx.getLocation({
+      type: 'gcj02',
+      success: (loc) => {
+        baseInfo.latitude = loc.latitude;
+        baseInfo.longitude = loc.longitude;
+        wx.request({
+          url: app.globalData.API_BASE + '/location/reverse-geocode',
+          data: { longitude: loc.longitude, latitude: loc.latitude },
+          success: (res) => {
+            if (res.data && res.data.code === 0 && res.data.data) {
+              baseInfo.locationName = res.data.data.address || '';
+            }
+            this._cachedWmInfo = baseInfo;
+            this._loadingLocation = false;
+          },
+          fail: () => {
+            this._cachedWmInfo = baseInfo;
+            this._loadingLocation = false;
+          },
+        });
+      },
+      fail: () => {
+        this._cachedWmInfo = baseInfo;
+        this._loadingLocation = false;
       },
     });
   },
@@ -90,6 +133,10 @@ Page({
       showSearchPanel: false,
       searchKeyword: device.name,
     });
+    // 更新水印设备名
+    if (this._cachedWmInfo) {
+      this._cachedWmInfo.deviceName = device.name || '';
+    }
   },
 
   clearDevice() {
@@ -99,6 +146,9 @@ Page({
       searchKeyword: '',
       searchResults: [],
     });
+    if (this._cachedWmInfo) {
+      this._cachedWmInfo.deviceName = '';
+    }
   },
 
   onTitleInput(e) {
@@ -128,7 +178,7 @@ Page({
     setTimeout(() => this.setData({ showSearchPanel: false }), 200);
   },
 
-  // ========== 水印绘制（新增） ==========
+  // ========== 水印绘制（详细信息版） ==========
   addWatermark(filePath) {
     return new Promise((resolve) => {
       const query = wx.createSelectorQuery();
@@ -154,24 +204,39 @@ Page({
             canvas.width = w;
             canvas.height = h;
             ctx.drawImage(img, 0, 0, w, h);
+
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-            const fontSize = Math.max(Math.round(w * 0.035), 18);
-            const barH = Math.round(fontSize * 3.2 + 20);
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+
+            const info = this._cachedWmInfo || {};
+            const lines = [
+              '维护内容: ' + (info.deviceName || this.data.form.title || '—'),
+              '时间: ' + timeStr,
+              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
+              '地点: ' + (info.locationName || '—'),
+              '维护人: ' + (info.userName || '—'),
+            ];
+
+            const fontSize = Math.max(Math.round(w * 0.028), 14);
+            const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
             ctx.fillRect(0, h - barH, w, barH);
             ctx.fillStyle = '#ffffff';
             ctx.font = fontSize + 'px sans-serif';
             ctx.textBaseline = 'top';
+
             const padding = Math.round(fontSize * 0.8);
-            let y = h - barH + Math.round(fontSize * 0.5);
-            ctx.fillText('天网维护工单系统', padding, y);
-            y += Math.round(fontSize * 1.5);
-            ctx.fillText(timeStr, padding, y);
+            let y = h - barH + Math.round(fontSize * 0.6);
+            for (const line of lines) {
+              ctx.fillText(line, padding, y);
+              y += Math.round(fontSize * 1.4);
+            }
+
             wx.canvasToTempFilePath({
               canvas: canvas, fileType: 'jpg', quality: 0.85,
-              success: (r) => resolve(r.tempFilePath),
+              success: (r) => { console.log('[WM] 水印成功:', w + 'x' + h, lines); resolve(r.tempFilePath); },
               fail: () => resolve(filePath),
             }, this);
           } catch (e) { resolve(filePath); }

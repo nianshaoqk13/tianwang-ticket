@@ -526,8 +526,6 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 **你做完的事情，只有写下来，下一个 agent 才能知道。文档就是你的传承。**
 
 ---
-
-*最后更新: 2026-04-19 04:30 GMT+8*
 *Git HEAD: 0440c55*
 *系统状态: 后端在线，前端已编译，水印功能已修复并生效，设备资料关联已实现*
 *Git HEAD: 6579593*
@@ -610,3 +608,64 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 2. **工单关联设备资料**（前后端联调）
 3. **水印功能**（需要调试 Canvas 渲染，可能涉及坑8）
 
+
+
+---
+
+## 📋 2026-04-19 Session 工作汇总（第五轮 — 水印修复）
+
+**Commit: b1bd0d8** — fix: 小程序水印全面重写+相机权限预请求+ticket-create添加水印（4 files, +330 -156）
+
+### 问题分析
+
+用户反馈小程序拍照「还是没水印」。虽然之前多次修复声称已生效，但水印功能一直未真正工作。
+
+**根因（多因素叠加）：**
+1. **Canvas 2D 静默失败** — `canvas.createImage()` 在部分设备/WeChat版本上可能返回 null，但原代码无错误日志，失败时直接 resolve 原图（用户看不到任何错误）
+2. **大图 OOM** — 手机照片 4032x3024 等超大尺寸直接设置 canvas.width/height，Canvas 缓冲区内存超限导致静默失败
+3. **ticket-create 无水印** — 新建工单拍照完全没有水印功能
+4. **无相机权限预请求** — 首次使用相机时 chooseMedia 可能静默失败
+
+### 修复内容
+
+#### 1. addWatermark() 完全重写
+- 添加 `MAX_SIZE = 1280` 限制，大图自动等比缩放
+- 添加 `console.log`/`console.warn`/`console.error` 日志（开发者工具可查看）
+- 使用 `img.naturalWidth/naturalHeight` 获取真实尺寸
+- 改进水印样式：`rgba(0,0,0,0.5)` 更深色背景，`fontSize * 3.2` 更高水印条
+- 所有失败路径都有日志输出，不再静默失败
+
+#### 2. takePhoto() 重写
+- 记录 `baseIdx`（新照片起始索引），避免对旧照片重复处理
+- 取消用户操作（cancel）不再显示「拍照失败」
+- `wx:if` 防御：检查 remaining 数量
+
+#### 3. ticket-create 添加水印
+- WXML 添加 `<canvas type="2d" id="wm-canvas">`
+- JS 添加完整的 `addWatermark()` 和更新的 `takePhoto()`
+
+#### 4. 相机权限预请求
+- 三个页面 onLoad 中添加 `_requestCameraAuth()`
+- 检测 `authSetting.scope.camera === false` 时弹窗引导去设置
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| mini-app/pages/ticket-steps/ticket-steps.js | 水印重写+权限+takePhoto重写 |
+| mini-app/pages/ticket-detail/ticket-detail.js | 水印重写+权限+takeCompletePhoto重写 |
+| mini-app/pages/ticket-create/ticket-create.js | 新增水印功能+权限 |
+| mini-app/pages/ticket-create/ticket-create.wxml | 新增隐藏Canvas |
+
+### 小程序打包
+- http://yxtx.setbug.cn/uploads/mini-app-0419-1050.tar.gz
+
+### 验证结果
+- ✅ JS 语法检查全部通过
+- ✅ WXML 标签平衡检查通过
+- ✅ CRLF 换行符已清理
+- ✅ 三个页面均有 wm-canvas + addWatermark + _requestCameraAuth
+
+
+*最后更新: 2026-04-19 10:50 GMT+8*
+*Git HEAD: b1bd0d8*
+*系统状态: 后端在线，小程序水印全面修复，三个页面均有水印+相机权限*

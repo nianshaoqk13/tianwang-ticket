@@ -17,6 +17,7 @@ import { EventsGateway } from './common/events.gateway';
 import { TilesController } from './tiles.controller';
 import { HealthController } from './health.controller';
 import { LogsController } from './logs.controller';
+import { LocationController } from './location.controller';
 import { AuthRateLimitMiddleware } from './common/rate-limit.middleware';
 import { AuthController } from './auth/auth.controller';
 
@@ -38,13 +39,12 @@ import { AuthController } from './auth/auth.controller';
     ReportsModule,
     InventoryModule,
   ],
-  controllers: [TilesController, HealthController, LogsController, PermissionsController],
+  controllers: [TilesController, HealthController, LogsController, PermissionsController, LocationController],
   providers: [PrismaService, EventsGateway],
   exports: [PrismaService, EventsGateway],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // Stricter rate limit on auth endpoints (10 attempts per 15 min)
     consumer
       .apply(AuthRateLimitMiddleware)
       .forRoutes(AuthController);

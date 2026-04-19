@@ -196,3 +196,22 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **症状：** 工单类型和优先级选择器选了非第一项后，显示文字仍为默认值
 **根因：** WXML 显示 text 写死用 `typeOptions[0].label` 而非动态索引
 **修复：** 添加 typeIndex/priorityIndex 状态，WXML 改为 `typeOptions[typeIndex].label`
+
+
+### 坑 15：Canvas 2D 大图 OOM 静默失败（04-19新增）
+**症状：** 拍照后水印不显示，无报错、无日志，仿佛什么都没发生
+**根因：** 手机照片 4032x3024 像素，直接设置 `canvas.width=4032, canvas.height=3024` 创建约 48MB Canvas 缓冲区。低端设备或 WeChat 版本不支持此尺寸，`canvasToTempFilePath` 静默失败
+**修复：** 限制最大尺寸 `MAX_SIZE=1280`，大图等比缩放后再绘制水印
+**教训：** Canvas 2D 操作必须限制输入尺寸，不能直接用手机原图尺寸；所有失败路径必须加 console.log 日志
+
+### 坑 16：Canvas 2D 静默失败无日志（04-19新增）
+**症状：** 水印功能看起来写了但不生效，开发者也无法调试
+**根因：** addWatermark 函数在 canvas node 获取失败、图片加载失败、绘制异常时全部 `resolve(filePath)` 静默返回原图，无任何日志输出
+**修复：** 所有失败路径添加 console.warn/console.error，成功路径添加 console.log
+**教训：** 小程序 Canvas 2D 的 createImage()、canvasToTempFilePath 等 API 在部分设备上会静默失败，必须加日志；resolve 原图是正确的降级策略，但必须同时 log
+
+### 坑 17：小程序首次相机权限未请求（04-19新增）
+**症状：** 首次使用拍照功能时 chooseMedia 无反应或返回空
+**根因：** app.json 声明了 scope.camera 权限，但未在页面中调用 wx.getSetting + wx.openSetting 检测/引导授权
+**修复：** 页面 onLoad 添加 _requestCameraAuth()，检测到未授权时弹窗引导用户去设置页开启
+**教训：** app.json 的 permission 声明仅是元数据，不会自动触发授权请求。必须在使用前主动检测并引导

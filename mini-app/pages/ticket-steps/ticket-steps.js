@@ -49,11 +49,52 @@ Page({
             title: '需要相机权限',
             content: '拍照功能需要使用相机，请在设置中开启',
             confirmText: '去设置',
-            success: (r) => {
-              if (r.confirm) wx.openSetting();
-            },
+            success: (r) => { if (r.confirm) wx.openSetting(); },
           });
         }
+      },
+    });
+  },
+
+  // 预加载位置信息（页面级缓存）
+  _cachedWmInfo: null,
+  _loadingLocation: false,
+
+  _loadLocationInfo(deviceName) {
+    if (this._loadingLocation) return;
+    this._loadingLocation = true;
+
+    const userInfo = app.globalData.userInfo || {};
+    const baseInfo = {
+      deviceName: deviceName || '',
+      userName: userInfo.realName || '',
+    };
+
+    wx.getLocation({
+      type: 'gcj02',
+      success: (loc) => {
+        baseInfo.latitude = loc.latitude;
+        baseInfo.longitude = loc.longitude;
+        // 反向地理编码
+        wx.request({
+          url: app.globalData.API_BASE + '/location/reverse-geocode',
+          data: { longitude: loc.longitude, latitude: loc.latitude },
+          success: (res) => {
+            if (res.data && res.data.code === 0 && res.data.data) {
+              baseInfo.locationName = res.data.data.address || '';
+            }
+            this._cachedWmInfo = baseInfo;
+            this._loadingLocation = false;
+          },
+          fail: () => {
+            this._cachedWmInfo = baseInfo;
+            this._loadingLocation = false;
+          },
+        });
+      },
+      fail: () => {
+        this._cachedWmInfo = baseInfo;
+        this._loadingLocation = false;
       },
     });
   },
@@ -81,12 +122,15 @@ Page({
         step4IpAddress: t.step4IpAddress || '',
         step4Photos: t.step4Photos ? JSON.parse(t.step4Photos) : [],
       });
+      // 预加载位置信息
+      const devName = t.device ? (t.device.name || t.device.code || '') : '';
+      this._loadLocationInfo(devName);
     } catch(e) {} finally {
       this.setData({ loading: false });
     }
   },
 
-  // ========== 水印绘制（2026-04-19 重写） ==========
+  // ========== 水印绘制（详细信息版） ==========
   addWatermark(filePath) {
     return new Promise((resolve) => {
       const query = wx.createSelectorQuery();
@@ -103,7 +147,6 @@ Page({
 
         img.onload = () => {
           try {
-            // 限制最大尺寸，防止 OOM
             const MAX_SIZE = 1280;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
@@ -115,19 +158,27 @@ Page({
 
             canvas.width = w;
             canvas.height = h;
-
-            // 绘制原图
             ctx.drawImage(img, 0, 0, w, h);
 
-            // 水印参数
+            // 水印信息
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-            const fontSize = Math.max(Math.round(w * 0.035), 18);
-            const barH = Math.round(fontSize * 3.2 + 20);
+
+            const info = this._cachedWmInfo || {};
+            const lines = [
+              '维护内容: ' + (info.deviceName || '—'),
+              '时间: ' + timeStr,
+              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
+              '地点: ' + (info.locationName || '—'),
+              '维护人: ' + (info.userName || '—'),
+            ];
+
+            const fontSize = Math.max(Math.round(w * 0.028), 14);
+            const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
 
             // 半透明背景条
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
             ctx.fillRect(0, h - barH, w, barH);
 
             // 白色文字
@@ -136,10 +187,11 @@ Page({
             ctx.textBaseline = 'top';
 
             const padding = Math.round(fontSize * 0.8);
-            let y = h - barH + Math.round(fontSize * 0.5);
-            ctx.fillText('天网维护工单系统', padding, y);
-            y += Math.round(fontSize * 1.5);
-            ctx.fillText(timeStr, padding, y);
+            let y = h - barH + Math.round(fontSize * 0.6);
+            for (const line of lines) {
+              ctx.fillText(line, padding, y);
+              y += Math.round(fontSize * 1.4);
+            }
 
             // 导出
             wx.canvasToTempFilePath({
@@ -147,7 +199,7 @@ Page({
               fileType: 'jpg',
               quality: 0.85,
               success: (r) => {
-                console.log('[WM] 水印成功:', w + 'x' + h);
+                console.log('[WM] 水印成功:', w + 'x' + h, lines);
                 resolve(r.tempFilePath);
               },
               fail: (err) => {
@@ -161,8 +213,8 @@ Page({
           }
         };
 
-        img.onerror = (err) => {
-          console.error('[WM] 图片加载失败:', filePath, JSON.stringify(err));
+        img.onerror = () => {
+          console.error('[WM] 图片加载失败:', filePath);
           resolve(filePath);
         };
 
@@ -253,7 +305,7 @@ Page({
 
   previewImage(e) {
     const src = e.currentTarget.dataset.src;
-    wx.previewImage({ current: src, urls: this.data[e.currentTarget.dataset.list || 'step1Photos'] });
+    wx.previewImage({ current: src, urls: [src] });
   },
 
   removePhoto(e) {
