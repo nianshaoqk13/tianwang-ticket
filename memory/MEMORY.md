@@ -718,5 +718,66 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 ---
 
+## 📋 2026-04-19 Session 工作汇总（12:50 GMT+8）
+
+**Commit: 5baf08f** — feat: 小程序地图增强+绑定优化+不同状态图标（16 files, +518 -92）
+
+### 做了什么
+
+#### 1. 地图筛选逻辑修复
+- **后端**：`devices.controller.ts` map 接口新增 `status` 查询参数
+- **后端**：`devices.service.ts` mapDevices 方法支持 status 筛选，OFFLINE 筛选自动包含 MAINTENANCE
+- **前端**：筛选时请求发送 status 参数给后端，不再本地过滤，计数与实际显示一致
+
+#### 2. 地图点击 callout 展示全部设备字段
+- 后端 map 接口 select 扩展到 20 个字段（IP/品牌/型号/搭电/放线/立杆/表号/联系人等）
+- callout 内容动态构建，有值的字段才显示
+
+#### 3. 导航功能
+- callout 点击新增「导航到这里」选项，调用 `wx.openLocation`
+- 搜索选中设备面板底部有导航按钮
+- 设备面板三个操作：🧭导航 📋详情 📝工单
+
+#### 4. 搜索跳转 + 设备详情面板
+- 搜索选中设备后：地图跳转到设备位置（scale 17）+ 底部弹出设备详情面板
+- 面板显示：名称/编号/类型/位置/状态/IP/品牌/型号/搭电/放线/立杆/备注
+- 可直接从面板导航、查看设备详情、创建工单
+
+#### 5. 不同状态不同颜色标注
+- 生成 4 种颜色 pin 标注 PNG（24x36 RGBA）：
+  - `marker-online.png` 绿色 #67c23a
+  - `marker-offline.png` 灰色 #909399
+  - `marker-fault.png` 红色 #f56c6c
+  - `marker-maintenance.png` 橙色 #e6a23c
+
+#### 6. 个人中心绑定优化
+- `profile.js`：bindWxAccount 改为内嵌弹窗表单（替代 wx.showModal 的嵌套弹窗）
+- 绑定成功后直接更新 token 和用户信息，不再清 token 跳登录页
+- 添加 bindUsername/bindPassword 状态 + handleBind 方法
+- `profile.wxml`：添加绑定弹窗 UI（输入框 + 确认/取消按钮）
+- `profile.wxss`：绑定弹窗样式（白底输入框、蓝色确认按钮）
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/devices/devices.controller.ts | map 接口新增 status 参数 |
+| server/src/devices/devices.service.ts | mapDevices 支持 status 筛选 + 返回全部字段 |
+| mini-app/pages/map/map.js | 地图逻辑重写（筛选/搜索/导航/面板） |
+| mini-app/pages/map/map.wxml | 设备详情面板 UI |
+| mini-app/pages/map/map.wxss | 面板动画 + 样式 |
+| mini-app/pages/profile/profile.js | 绑定弹窗重写 |
+| mini-app/pages/profile/profile.wxml | 绑定弹窗 UI |
+| mini-app/pages/profile/profile.wxss | 绑定弹窗样式 |
+| mini-app/static/marker-*.png | 4 种状态标注图标 |
+
+### 小程序打包
+- http://yxtx.setbug.cn/uploads/mini-app-0419-1250.tar.gz
+
+---
+
+*Git HEAD: 5baf08f*
+*系统状态: 后端在线，前端已编译，地图功能增强完成*
+
+
 *Git HEAD: 待提交（CSV导入修复）*
 *系统状态: 后端在线，CSV GBK 导入已修复*
