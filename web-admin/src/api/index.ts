@@ -29,6 +29,7 @@ export const deviceApi = {
   stats: () => apiGet('/devices/stats'),
   mapDevices: (keyword?: string) => apiGet('/devices/map', { keyword }),
   search: (keyword: string) => apiGet('/devices/search', { keyword }),
+  getCsvTemplate: () => apiGet('/devices/csv-template'),
 };
 
 // ========== 设备分类 ==========
