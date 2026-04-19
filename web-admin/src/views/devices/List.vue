@@ -119,7 +119,8 @@
       <div style="margin-bottom: 16px">
         <p><b>CSV 格式要求:</b></p>
         <p>必填列: <code>设备编号</code>、<code>设备名称</code>、<code>经度</code>、<code>纬度</code></p>
-        <p>可选列: <code>位置</code>、<code>类型</code></p>
+        <p>可选列: <code>区域</code>、<code>设备分类</code>、<code>位置</code>、<code>类型</code>、<code>坐标来源</code></p>
+        <p style="color: #909399; font-size: 12px">区域和设备分类请使用系统中已有的分类名称（如：广安区、天网赋能项目）</p>
         <p style="color: #909399; font-size: 12px">编号已存在的设备会更新信息，不存在则新建</p>
       </div>
       <el-upload

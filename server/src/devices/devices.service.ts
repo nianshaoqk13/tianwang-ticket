@@ -68,7 +68,6 @@ export class DevicesService {
   }
 
   async delete(id: string) {
-    // Check for active tickets before deleting
     const activeTickets = await this.prisma.ticket.count({
       where: {
         deviceId: id,
@@ -224,10 +223,37 @@ export class DevicesService {
     const latIdx = header.findIndex(h => h.includes('纬度') || h === 'latitude' || h === 'lat');
     const locationIdx = header.findIndex(h => h.includes('位置') || h === 'location');
     const typeIdx = header.findIndex(h => h.includes('类型') || h === 'type');
+    const regionIdx = header.findIndex(h => h === '区域' || h.includes('地区') || h === 'region');
+    const categoryIdx = header.findIndex(h => h === '设备分类' || h.includes('项目') || h === 'category');
 
     if (codeIdx === -1 || nameIdx === -1 || lngIdx === -1 || latIdx === -1) {
       throw new Error('CSV 必须包含: 设备编号/编码、设备名称、经度/longitude、纬度/latitude');
     }
+
+    // 预加载所有分类用于名称匹配
+    const allCategories = await this.prisma.deviceCategory.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, parentId: true, level: true },
+    });
+
+    // 构建区域名称→{id, children: {项目名→id}} 的映射
+    const regionMap: Record<string, { id: string; children: Record<string, string> }> = {};
+    for (const cat of allCategories) {
+      if (cat.level === 1) {
+        regionMap[cat.name] = { id: cat.id, children: {} };
+      }
+    }
+    for (const cat of allCategories) {
+      if (cat.level === 2 && cat.parentId) {
+        const parentRegion = Object.keys(regionMap).find(k => regionMap[k].id === cat.parentId);
+        if (parentRegion) {
+          regionMap[parentRegion].children[cat.name] = cat.id;
+        }
+      }
+    }
+
+    this.logger.log(`CSV 导入: 解析到 ${rows.length - 1} 条数据, 区域/分类列: region=${regionIdx}, category=${categoryIdx}`);
+    this.logger.log(`可用区域: ${Object.keys(regionMap).join(', ')}`);
 
     let success = 0, failed = 0;
     const errors: string[] = [];
@@ -256,17 +282,40 @@ export class DevicesService {
       if (!code || !name) { failed++; errors.push(`第${i + 1}行: 缺少编号或名称`); continue; }
       if (isNaN(longitude) || isNaN(latitude)) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
 
+      // 匹配区域和分类
+      let categoryId: string | null = null;
+      const regionName = regionIdx >= 0 ? (cols[regionIdx] || '').trim() : '';
+      const categoryName = categoryIdx >= 0 ? (cols[categoryIdx] || '').trim() : '';
+      if (regionName && categoryName) {
+        // 区域 + 设备分类: 找到匹配的二级分类
+        const region = regionMap[regionName];
+        if (region && region.children[categoryName]) {
+          categoryId = region.children[categoryName];
+        } else if (region) {
+          this.logger.warn(`第${i + 1}行: 区域 "${regionName}" 下未找到分类 "${categoryName}"`);
+        } else {
+          this.logger.warn(`第${i + 1}行: 未找到区域 "${regionName}"`);
+        }
+      } else if (regionName) {
+        // 只填了区域: 找到该区域下的第一个项目
+        const region = regionMap[regionName];
+        if (region) {
+          const firstChild = Object.values(region.children)[0];
+          if (firstChild) categoryId = firstChild;
+        }
+      }
+
       try {
         const existing = await this.prisma.device.findUnique({ where: { code } });
         if (existing) {
           await this.prisma.device.update({
             where: { code },
-            data: { name, longitude, latitude, location: cols[locationIdx] || existing.location, type: cols[typeIdx] || existing.type },
+            data: { name, longitude, latitude, categoryId: categoryId || existing.categoryId, location: cols[locationIdx] || existing.location, type: cols[typeIdx] || existing.type },
           });
         } else {
           await this.prisma.device.create({
             data: {
-              code, name, longitude, latitude,
+              code, name, longitude, latitude, categoryId,
               location: cols[locationIdx] || '',
               type: cols[typeIdx] || '摄像头',
             },
@@ -284,12 +333,13 @@ export class DevicesService {
 
   // CSV import template
   generateCsvTemplate(): string {
-    const header = '设备编号,设备名称,经度,纬度,位置描述,设备类型,坐标来源';
-    const example1 = 'CAM-001,东门摄像头,116.397428,39.90923,东城区东华门街道,摄像头,wgs84';
-    const example2 = 'CAM-002,西门摄像头,116.397500,39.909230,西城区西长安街,摄像头,gcj02';
-    const example3 = 'CAM-003,北门摄像头,116.404,39.915,东城区北池子大街,摄像头,bd09';
-    const note = '# 坐标来源: wgs84(GPS/手机), gcj02(高德/腾讯), bd09(百度), 留空默认wgs84';
-    return [header, example1, example2, example3, note].join(String.fromCharCode(10));
+    const header = '设备编号,设备名称,区域,设备分类,经度,纬度,位置描述,设备类型,坐标来源';
+    const example1 = 'CAM-001,东门摄像头,广安区,天网赋能项目,116.397428,39.90923,东城区东华门街道,摄像头,wgs84';
+    const example2 = 'CAM-002,西门摄像头,经开区,天网维护,116.397500,39.909230,西城区西长安街,摄像头,gcj02';
+    const example3 = 'CAM-003,北门摄像头,岳池县,天网新建2026,116.404,39.915,东城区北池子大街,摄像头,bd09';
+    const note1 = '# 坐标来源: wgs84(GPS/手机), gcj02(高德/腾讯), bd09(百度), 留空默认wgs84';
+    const note2 = '# 区域和设备分类: 请使用系统中已有的分类名称，留空则不关联分类';
+    return [header, example1, example2, example3, note1, note2].join(String.fromCharCode(10));
   }
 
   // Coordinate format conversion: DMS -> decimal
