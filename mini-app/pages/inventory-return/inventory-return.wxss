@@ -1,13 +1,108 @@
 /* pages/inventory-return/inventory-return.wxss */
-.container { padding: 20rpx; background: #f5f5f5; min-height: 100vh; padding-bottom: 140rpx; }
-.tip-box { background: #f4f4f5; border-radius: 8rpx; padding: 16rpx 20rpx; margin-bottom: 16rpx; }
-.tip-box text { font-size: 24rpx; color: #909399; }
-.item-card { background: #fff; border-radius: 12rpx; padding: 24rpx; margin-bottom: 12rpx; border: 2rpx solid transparent; }
-.item-card.selected { border-color: #409eff; background: #ecf5ff; }
-.item-name { font-size: 30rpx; }
-.item-code { font-size: 24rpx; }
-.checkbox { width: 40rpx; height: 40rpx; border: 2rpx solid #dcdfe6; border-radius: 8rpx; display: flex; align-items: center; justify-content: center; }
-.checkbox.checked { background: #409eff; border-color: #409eff; color: #fff; }
-.qty-input { width: 120rpx; text-align: center; border: 1rpx solid #dcdfe6; border-radius: 6rpx; padding: 8rpx; font-size: 28rpx; }
-.bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; padding: 16rpx 24rpx; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 -2rpx 10rpx rgba(0,0,0,0.05); }
-.btn-primary { background: #409eff; color: #fff; border-radius: 8rpx; font-size: 28rpx; padding: 0 40rpx; }
+.container {
+  padding: 20rpx;
+  background: #f5f5f5;
+  min-height: 100vh;
+  padding-bottom: 160rpx;
+}
+
+.tip-box {
+  background: linear-gradient(135deg, #e6f7ff, #f0f5ff);
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.tip-box text {
+  font-size: 26rpx;
+  color: #1890ff;
+}
+
+.item-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 12rpx;
+  border: 2rpx solid transparent;
+  transition: all 0.2s;
+}
+
+.item-card.selected {
+  border-color: #1890ff;
+  background: #f0f8ff;
+  box-shadow: 0 2rpx 12rpx rgba(24, 144, 255, 0.15);
+}
+
+.item-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+.item-code {
+  font-size: 24rpx;
+}
+
+.checkbox {
+  width: 44rpx;
+  height: 44rpx;
+  border: 2rpx solid #d9d9d9;
+  border-radius: 10rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+
+.checkbox.checked {
+  background: #1890ff;
+  border-color: #1890ff;
+  color: #fff;
+}
+
+.qty-input {
+  width: 120rpx;
+  text-align: center;
+  border: 1rpx solid #1890ff;
+  border-radius: 8rpx;
+  padding: 8rpx;
+  font-size: 28rpx;
+  background: #fff;
+}
+
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 20rpx 28rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 -2rpx 16rpx rgba(0, 0, 0, 0.06);
+  z-index: 100;
+}
+
+.bottom-info {
+  font-size: 28rpx;
+  color: #333;
+  font-weight: 500;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff;
+  border-radius: 12rpx;
+  font-size: 30rpx;
+  padding: 16rpx 40rpx;
+  font-weight: 500;
+}
+
+.flex { display: flex; }
+.flex-between { justify-content: space-between; align-items: center; }
+.flex-column { flex-direction: column; }
+.text-muted { color: #999; }
+.empty-state { text-align: center; padding: 120rpx 0; color: #bfbfbf; font-size: 28rpx; }

@@ -5,7 +5,7 @@ Page({
   data: {
     items: [],
     loading: false,
-    selectedIds: [],
+    selectedMap: {},  // { id: returnQty }
   },
 
   onShow() {
@@ -15,61 +15,88 @@ Page({
   async loadData() {
     this.setData({ loading: true });
     try {
-      const res = await app.request({ url: '/inventory/items', data: { pageSize: 100 } });
-      const items = res.data.list.filter(i => i.stockQty > 0).map(i => ({ ...i, returnQty: 1 }));
+      // 获取当前用户有领用记录的物料（通过 technician/outbound 返回）
+      const res = await app.request({ url: '/inventory/items', data: { pageSize: 200 } });
+      const items = (res.data.list || []).map(i => ({
+        ...i,
+        statusText: i.stockQty <= 0 ? '库存不足' : ('库存: ' + i.stockQty + (i.unit || '个')),
+        canReturn: i.stockQty > 0,
+      }));
       this.setData({ items });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) {
+      console.error('loadData error:', e);
+    } finally {
+      this.setData({ loading: false });
+    }
   },
 
   toggleSelect(e) {
     const id = e.currentTarget.dataset.id;
-    const selectedIds = [...this.data.selectedIds];
-    const idx = selectedIds.indexOf(id);
-    if (idx >= 0) {
-      selectedIds.splice(idx, 1);
-    } else {
-      selectedIds.push(id);
+    const item = this.data.items.find(i => i.id === id);
+    if (!item || !item.canReturn) {
+      wx.showToast({ title: '库存不足', icon: 'none' });
+      return;
     }
-    this.setData({ selectedIds });
+    const selectedMap = { ...this.data.selectedMap };
+    if (selectedMap[id]) {
+      delete selectedMap[id];
+    } else {
+      selectedMap[id] = 1;
+    }
+    this.setData({ selectedMap });
   },
 
   onQtyChange(e) {
     const id = e.currentTarget.dataset.id;
-    const val = Number(e.detail.value);
+    const val = Math.max(0, Number(e.detail.value) || 0);
+    const item = this.data.items.find(i => i.id === id);
+    if (!item) return;
+    const selectedMap = { ...this.data.selectedMap };
     if (val <= 0) {
-      const selectedIds = this.data.selectedIds.filter(sid => sid !== id);
-      this.setData({ selectedIds });
+      delete selectedMap[id];
     } else {
-      const items = this.data.items.map(i => i.id === id ? { ...i, returnQty: val } : i);
-      this.setData({ items });
+      selectedMap[id] = Math.min(val, item.stockQty);
     }
+    this.setData({ selectedMap });
   },
 
   isSelected(id) {
-    return this.data.selectedIds.indexOf(id) >= 0;
+    return !!this.data.selectedMap[id];
   },
 
-  get selectedItems() {
-    return this.data.items.filter(i => this.data.selectedIds.indexOf(i.id) >= 0);
+  getSelectedCount() {
+    return Object.keys(this.data.selectedMap).length;
   },
 
   async submitReturn() {
-    const items = this.selectedItems;
-    if (items.length === 0) { wx.showToast({ title: '请选择退还物料', icon: 'none' }); return; }
+    const selectedMap = this.data.selectedMap;
+    const ids = Object.keys(selectedMap);
+    if (ids.length === 0) {
+      wx.showToast({ title: '请选择退还物料', icon: 'none' });
+      return;
+    }
+
     wx.showModal({
       title: '确认退还',
-      content: `确认退还 ${items.length} 种物料？`,
+      content: '确认退还 ' + ids.length + ' 种物料？',
       success: async (res) => {
         if (!res.confirm) return;
         try {
-          await app.request({
-            url: '/inventory/technician/return',
-            method: 'POST',
-            data: { items: items.map(i => ({ itemId: i.id, quantity: i.returnQty })) },
-          });
+          const items = ids.map(id => ({ itemId: id, quantity: selectedMap[id] }));
+          // 逐个退还
+          for (const item of items) {
+            await app.request({
+              url: '/inventory/technician/return',
+              method: 'POST',
+              data: item,
+            });
+          }
           wx.showToast({ title: '退还成功', icon: 'success' });
-          wx.navigateBack();
-        } catch(e) {}
+          this.setData({ selectedMap: {} });
+          this.loadData();
+        } catch(e) {
+          wx.showToast({ title: e.message || '退还失败', icon: 'none' });
+        }
       },
     });
   },

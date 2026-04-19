@@ -155,16 +155,16 @@ function handleLogout() {
 </script>
 
 <style scoped>
-.sidebar { background: #1d1e2c; transition: width 0.3s; overflow: hidden; }
-.logo { height: 60px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #fff; font-size: 16px; font-weight: 600; background: rgba(0,0,0,0.2); }
+.sidebar { background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1e 100%); transition: width 0.3s; overflow: hidden; border-right: 1px solid rgba(255,255,255,0.05); }
+.logo { height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06); letter-spacing: 1px; }
 .logo-text { white-space: nowrap; }
-.header { background: #fff; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 0 20px; }
+.header { background: #fff; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 8px rgba(0,0,0,0.04); padding: 0 24px; border-bottom: 1px solid #f0f0f0; }
 .collapse-btn { cursor: pointer; }
 .collapse-btn:hover { color: #409eff; }
 .breadcrumb { flex: 1; }
 .header-right { display: flex; align-items: center; gap: 16px; }
 .user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .username { font-size: 14px; }
-.main-content { padding: 16px; background: #f5f7fa; }
+.main-content { padding: 20px; background: #f5f7fa; }
 .el-menu { border-right: none; }
 </style>
