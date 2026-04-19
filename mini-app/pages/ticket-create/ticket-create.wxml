@@ -105,4 +105,7 @@
   <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
     提交工单
   </button>
+
+  <!-- 隐藏的Canvas用于水印 -->
+  <canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />
 </view>

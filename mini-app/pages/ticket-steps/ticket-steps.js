@@ -34,10 +34,28 @@ Page({
   },
 
   onLoad(options) {
+    this._requestCameraAuth();
     if (options.id) {
       this.setData({ ticketId: options.id });
       this.loadTicket();
     }
+  },
+
+  _requestCameraAuth() {
+    wx.getSetting({
+      success: (res) => {
+        if (res.authSetting['scope.camera'] === false) {
+          wx.showModal({
+            title: '需要相机权限',
+            content: '拍照功能需要使用相机，请在设置中开启',
+            confirmText: '去设置',
+            success: (r) => {
+              if (r.confirm) wx.openSetting();
+            },
+          });
+        }
+      },
+    });
   },
 
   async loadTicket() {
@@ -68,69 +86,86 @@ Page({
     }
   },
 
-  // ========== 水印绘制 ==========
+  // ========== 水印绘制（2026-04-19 重写） ==========
   addWatermark(filePath) {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       const query = wx.createSelectorQuery();
       query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
         if (!res || !res[0] || !res[0].node) {
-          console.warn('Canvas node not found, skip watermark');
+          console.warn('[WM] Canvas node not found');
           resolve(filePath);
           return;
         }
+
         const canvas = res[0].node;
         const ctx = canvas.getContext('2d');
-
         const img = canvas.createImage();
+
         img.onload = () => {
-          const w = img.width;
-          const h = img.height;
-          canvas.width = w;
-          canvas.height = h;
+          try {
+            // 限制最大尺寸，防止 OOM
+            const MAX_SIZE = 1280;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > MAX_SIZE || h > MAX_SIZE) {
+              const scale = MAX_SIZE / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
 
-          // 画原图
-          ctx.drawImage(img, 0, 0, w, h);
+            canvas.width = w;
+            canvas.height = h;
 
-          // 水印参数
-          const now = new Date();
-          const timeStr = now.getFullYear() + '-' +
-            String(now.getMonth() + 1).padStart(2, '0') + '-' +
-            String(now.getDate()).padStart(2, '0') + ' ' +
-            String(now.getHours()).padStart(2, '0') + ':' +
-            String(now.getMinutes()).padStart(2, '0') + ':' +
-            String(now.getSeconds()).padStart(2, '0');
-          const fontSize = Math.max(Math.round(w * 0.035), 20);
-          const lines = 2;
-          const barH = fontSize * lines * 1.6 + 24;
+            // 绘制原图
+            ctx.drawImage(img, 0, 0, w, h);
 
-          // 半透明背景条
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-          ctx.fillRect(0, h - barH, w, barH);
+            // 水印参数
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            const fontSize = Math.max(Math.round(w * 0.035), 18);
+            const barH = Math.round(fontSize * 3.2 + 20);
 
-          // 白色文字
-          ctx.fillStyle = '#ffffff';
-          ctx.font = fontSize + 'px sans-serif';
-          ctx.textBaseline = 'top';
+            // 半透明背景条
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(0, h - barH, w, barH);
 
-          const padding = 20;
-          let y = h - barH + 14;
-          ctx.fillText('天网维护工单系统', padding, y);
-          y += fontSize * 1.5;
-          ctx.fillText(timeStr, padding, y);
+            // 白色文字
+            ctx.fillStyle = '#ffffff';
+            ctx.font = fontSize + 'px sans-serif';
+            ctx.textBaseline = 'top';
 
-          // 导出
-          wx.canvasToTempFilePath({
-            canvas: canvas,
-            fileType: 'jpg',
-            quality: 0.85,
-            success: (r) => resolve(r.tempFilePath),
-            fail: () => resolve(filePath),
-          }, this);
+            const padding = Math.round(fontSize * 0.8);
+            let y = h - barH + Math.round(fontSize * 0.5);
+            ctx.fillText('天网维护工单系统', padding, y);
+            y += Math.round(fontSize * 1.5);
+            ctx.fillText(timeStr, padding, y);
+
+            // 导出
+            wx.canvasToTempFilePath({
+              canvas: canvas,
+              fileType: 'jpg',
+              quality: 0.85,
+              success: (r) => {
+                console.log('[WM] 水印成功:', w + 'x' + h);
+                resolve(r.tempFilePath);
+              },
+              fail: (err) => {
+                console.error('[WM] 导出失败:', JSON.stringify(err));
+                resolve(filePath);
+              },
+            }, this);
+          } catch (e) {
+            console.error('[WM] 绘制异常:', e.message);
+            resolve(filePath);
+          }
         };
-        img.onerror = () => {
-          console.warn('Image load failed for watermark');
+
+        img.onerror = (err) => {
+          console.error('[WM] 图片加载失败:', filePath, JSON.stringify(err));
           resolve(filePath);
         };
+
         img.src = filePath;
       });
     });
@@ -139,72 +174,86 @@ Page({
   // ========== 拍照并加水印 ==========
   async takePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
+    const remain = 9 - this.data[stepField].length;
+    if (remain <= 0) {
+      wx.showToast({ title: '最多9张', icon: 'none' });
+      return;
+    }
     try {
       const res = await wx.chooseMedia({
-        count: 9 - this.data[stepField].length,
+        count: remain,
         mediaType: ['image'],
         sourceType: ['camera'],
         camera: 'back',
       });
-      const newPhotos = [...this.data[stepField]];
+
+      let photos = [...this.data[stepField]];
+      const baseIdx = photos.length;
+
       for (const f of res.tempFiles) {
-        newPhotos.push(f.tempFilePath);
+        photos.push(f.tempFilePath);
       }
-      this.setData({ [stepField]: newPhotos });
+      this.setData({ [stepField]: photos });
 
       // 逐张添加水印
-      for (let i = 0; i < newPhotos.length; i++) {
-        const path = newPhotos[i];
-        // 跳过已处理的（已有水印的是 wxfile:// 开头的临时文件）
-        if (path.indexOf('tmp') === -1 && path.indexOf('wxfile') === -1) continue;
+      for (let i = baseIdx; i < photos.length; i++) {
         try {
-          const watermarked = await this.addWatermark(path);
-          if (watermarked !== path) {
-            newPhotos[i] = watermarked;
+          const wm = await this.addWatermark(photos[i]);
+          if (wm !== photos[i]) {
+            photos[i] = wm;
           }
-        } catch(err) {
-          console.warn('watermark failed for photo', i, err);
+        } catch (err) {
+          console.warn('[WM] 第' + (i + 1) + '张水印失败:', err.message);
         }
       }
-      this.setData({ [stepField]: [...newPhotos] });
-    } catch(e) {
-      wx.showToast({ title: '拍照失败', icon: 'none' });
+      this.setData({ [stepField]: [...photos] });
+    } catch (e) {
+      if (e.errMsg && e.errMsg.indexOf('cancel') === -1) {
+        wx.showToast({ title: '拍照失败', icon: 'none' });
+      }
     }
   },
 
-  // 从相册选择（也有水印）
+  // 从相册选择
   async choosePhoto(e) {
     const stepField = e.currentTarget.dataset.field;
+    const remain = 9 - this.data[stepField].length;
+    if (remain <= 0) {
+      wx.showToast({ title: '最多9张', icon: 'none' });
+      return;
+    }
     try {
       const res = await wx.chooseMedia({
-        count: 9 - this.data[stepField].length,
+        count: remain,
         mediaType: ['image'],
         sourceType: ['album'],
       });
-      const newPhotos = [...this.data[stepField]];
-      for (const f of res.tempFiles) {
-        newPhotos.push(f.tempFilePath);
-      }
-      this.setData({ [stepField]: newPhotos });
 
-      for (let i = 0; i < newPhotos.length; i++) {
-        const path = newPhotos[i];
-        try {
-          const watermarked = await this.addWatermark(path);
-          if (watermarked !== path) {
-            newPhotos[i] = watermarked;
-          }
-        } catch(err) {}
+      let photos = [...this.data[stepField]];
+      const baseIdx = photos.length;
+
+      for (const f of res.tempFiles) {
+        photos.push(f.tempFilePath);
       }
-      this.setData({ [stepField]: [...newPhotos] });
-    } catch(e) {
+      this.setData({ [stepField]: photos });
+
+      for (let i = baseIdx; i < photos.length; i++) {
+        try {
+          const wm = await this.addWatermark(photos[i]);
+          if (wm !== photos[i]) {
+            photos[i] = wm;
+          }
+        } catch (err) {}
+      }
+      this.setData({ [stepField]: [...photos] });
+    } catch (e) {
       wx.showToast({ title: '选择失败', icon: 'none' });
     }
   },
 
   previewImage(e) {
     const src = e.currentTarget.dataset.src;
-    wx.previewImage({ current: src, urls: [src] });
+    wx.previewImage({ current: src, urls: this.data[e.currentTarget.dataset.list || 'step1Photos'] });
   },
 
   removePhoto(e) {
@@ -241,14 +290,13 @@ Page({
       const urls = [];
       let done = 0;
       const total = filePaths.length;
-      const getApp2 = getApp;
 
-      filePaths.forEach((fp, idx) => {
+      filePaths.forEach((fp) => {
         wx.uploadFile({
-          url: getApp2().globalData.API_BASE + '/upload',
+          url: app.globalData.API_BASE + '/upload',
           filePath: fp,
           name: 'files',
-          header: { Authorization: 'Bearer ' + getApp2().globalData.token },
+          header: { Authorization: 'Bearer ' + app.globalData.token },
           success: (res) => {
             if (res.statusCode !== 201 && res.statusCode !== 200) {
               done++;
@@ -258,7 +306,6 @@ Page({
             try {
               const d = JSON.parse(res.data);
               if (d.data && Array.isArray(d.data)) { urls.push(...d.data); }
-              else if (d.code === 0 && d.data) { urls.push(...d.data); }
             } catch(e) {}
             done++;
             if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
