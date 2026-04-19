@@ -16,6 +16,7 @@
         <el-form-item><el-input v-model="filters.keyword" placeholder="编号/名称/位置" clearable /></el-form-item>
         <el-form-item><el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button></el-form-item>
         <el-form-item style="float: right" v-if="userStore.isManager">
+          <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
           <el-button @click="showImport"><el-icon><Upload /></el-icon> CSV 导入</el-button>
           <el-button type="primary" @click="showCreate"><el-icon><Plus /></el-icon> 添加设备</el-button>
         </el-form-item>
@@ -178,6 +179,19 @@ const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
 const powerTypeMap: Record<string, string> = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
 const powerTypeText = (s: string) => powerTypeMap[s] || s || '-';
+
+function downloadTemplate() {
+  const csv = deviceApi.getCsvTemplate();
+  csv.then((res: any) => {
+    const blob = new Blob([res.data.csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.data.filename || '设备导入模板.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+}
 
 async function loadData() {
   loading.value = true;

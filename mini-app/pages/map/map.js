@@ -61,12 +61,15 @@ Page({
           },
         }));
 
+      // 保存全部设备用于计数，过滤后的用于地图标记
+      const allDevices = res.data;
       this.setData({
-        devices,
+        devices: allDevices,
+        filteredDevices: devices,
         markers,
-        onlineCount: devices.filter(d => d.status === 'ONLINE').length,
-        faultCount: devices.filter(d => d.status === 'FAULT').length,
-        offlineCount: devices.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length,
+        onlineCount: allDevices.filter(d => d.status === 'ONLINE').length,
+        faultCount: allDevices.filter(d => d.status === 'FAULT').length,
+        offlineCount: allDevices.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length,
       });
 
       if (markers.length > 0) {

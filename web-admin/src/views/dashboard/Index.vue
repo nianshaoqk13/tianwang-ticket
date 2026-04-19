@@ -80,7 +80,7 @@ const trendChartOption = computed(() => ({
   legend: { data: ['新建工单', '完成工单'] },
   grid: { left: 40, right: 20, bottom: 30, top: 40 },
   xAxis: { type: 'category', data: trendData.value.map(d => d.date.slice(5)), axisLabel: { fontSize: 11 } },
-  yAxis: { type: 'integer', minInterval: 1 },
+  yAxis: { type: 'value', minInterval: 1 },
   series: [
     { name: '新建工单', type: 'line', data: trendData.value.map(d => d.total), smooth: true, areaStyle: { opacity: 0.15 }, itemStyle: { color: '#409eff' } },
     { name: '完成工单', type: 'line', data: trendData.value.map(d => d.completed), smooth: true, areaStyle: { opacity: 0.15 }, itemStyle: { color: '#67c23a' } },
