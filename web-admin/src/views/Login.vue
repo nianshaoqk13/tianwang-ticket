@@ -52,7 +52,7 @@
       </div>
 
       <!-- Version -->
-      <div class="version-tag">v1.2.0 · NestJS + Vue3 + Prisma</div>
+      <div class="version-tag">v1.3.2 · NestJS + Vue3 + Prisma</div>
     </div>
   </div>
 </template>
