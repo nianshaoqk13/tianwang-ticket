@@ -775,6 +775,46 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 ---
 
+## 📋 2026-04-19 Session 工作汇总（13:00 GMT+8）
+
+**Commit: (pending)** — fix: 审核流程修复+地图筛选+待审核统计+审批按钮
+
+### 做了什么
+
+#### 1. 🔴 审核流程修复（关键 bug）
+- `tickets.service.ts` complete() 从 CLOSED 改为 PENDING_REVIEW
+- completeStep() step4 同样从 CLOSED 改为 PENDING_REVIEW
+- 之前：技术员提交完成 → 直接 CLOSED（跳过审核，设备状态不更新）
+- 修复后：技术员提交 → PENDING_REVIEW → 管理员审批关闭 → CLOSED
+
+#### 2. 🔴 异常过滤器修复
+- exception.filter.ts 修复 HttpException 响应格式处理
+- 之前：getResponse() 返回对象时直接序列化整个对象，响应格式异常
+- 修复后：正确提取 statusCode/message/error 字段
+
+#### 3. Web 管理端修复
+- API mapDevices 新增 status 参数
+- 地图筛选传 status 参数到后端
+- 地图设备弹窗展示全部字段
+- 仪表盘新增「待审核」统计卡片
+
+#### 4. 小程序修复
+- 工单列表新增「待审核」+「已关闭」筛选选项
+- 工单详情新增「审批通过」按钮（ADMIN/MANAGER 可见，调用 close API）
+- 首页新增「待审核」统计卡片
+
+### 编译验证
+- ✅ 后端 tsc 无错误
+- ✅ Web-admin npm run build 成功
+- ✅ 小程序 JS/WXML 检查通过
+- ✅ Dashboard 显示 pendingReview=2
+
+---
+
+*Git HEAD: (pending)*
+*系统状态: 后端在线，前端已编译，审核流程已修复*
+
+
 *Git HEAD: 5baf08f*
 *系统状态: 后端在线，前端已编译，地图功能增强完成*
 
