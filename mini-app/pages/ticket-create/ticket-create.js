@@ -9,6 +9,7 @@ Page({
       priority: 'NORMAL',
       deviceId: '',
       description: '',
+      assigneeId: '',
     },
     searchKeyword: '',
     searchResults: [],
@@ -33,11 +34,33 @@ Page({
     ],
     photos: [],
     submitting: false,
+    // 负责人
+    users: [],
+    assigneeIndex: -1,
   },
 
   onLoad() {
     this._requestCameraAuth();
     this._loadLocationInfo();
+    this._loadUsers();
+  },
+
+  // 加载用户列表（负责人选择）
+  async _loadUsers() {
+    try {
+      const res = await app.request({ url: '/users', data: { pageSize: 100 } });
+      const users = (res.data.list || []).filter(u => u.isActive !== false);
+      this.setData({ users });
+    } catch(e) {}
+  },
+
+  onAssigneeChange(e) {
+    const idx = Number(e.detail.value);
+    const user = this.data.users[idx];
+    this.setData({
+      assigneeIndex: idx,
+      'form.assigneeId': user ? user.id : '',
+    });
   },
 
   _requestCameraAuth() {
@@ -55,20 +78,14 @@ Page({
     });
   },
 
-  // 预加载位置信息
   _cachedWmInfo: null,
   _loadingLocation: false,
 
   _loadLocationInfo() {
     if (this._loadingLocation) return;
     this._loadingLocation = true;
-
     const userInfo = app.globalData.userInfo || {};
-    const baseInfo = {
-      deviceName: '',
-      userName: userInfo.realName || '',
-    };
-
+    const baseInfo = { deviceName: '', userName: userInfo.realName || '' };
     wx.getLocation({
       type: 'gcj02',
       success: (loc) => {
@@ -84,27 +101,18 @@ Page({
             this._cachedWmInfo = baseInfo;
             this._loadingLocation = false;
           },
-          fail: () => {
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
+          fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
         });
       },
-      fail: () => {
-        this._cachedWmInfo = baseInfo;
-        this._loadingLocation = false;
-      },
+      fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
     });
   },
 
   onSearchInput(e) {
     const kw = e.detail.value;
     this.setData({ searchKeyword: kw, showSearchPanel: true });
-    if (kw.length >= 1) {
-      this.searchDevices(kw);
-    } else {
-      this.setData({ searchResults: [] });
-    }
+    if (kw.length >= 1) this.searchDevices(kw);
+    else this.setData({ searchResults: [] });
   },
 
   async searchDevices(keyword) {
@@ -133,31 +141,18 @@ Page({
       showSearchPanel: false,
       searchKeyword: device.name,
     });
-    // 更新水印设备名
-    if (this._cachedWmInfo) {
-      this._cachedWmInfo.deviceName = device.name || '';
-    }
+    if (this._cachedWmInfo) this._cachedWmInfo.deviceName = device.name || '';
   },
 
   clearDevice() {
-    this.setData({
-      selectedDevice: null,
-      'form.deviceId': '',
-      searchKeyword: '',
-      searchResults: [],
-    });
-    if (this._cachedWmInfo) {
-      this._cachedWmInfo.deviceName = '';
-    }
+    this.setData({ selectedDevice: null, 'form.deviceId': '', searchKeyword: '', searchResults: [] });
+    if (this._cachedWmInfo) this._cachedWmInfo.deviceName = '';
   },
 
   onTitleInput(e) {
     this.setData({ 'form.title': e.detail.value });
     const kw = e.detail.value;
-    if (kw.length >= 1) {
-      this.setData({ showSearchPanel: true });
-      this.searchDevices(kw);
-    }
+    if (kw.length >= 1) { this.setData({ showSearchPanel: true }); this.searchDevices(kw); }
   },
 
   onTypeChange(e) {
@@ -170,24 +165,14 @@ Page({
     this.setData({ priorityIndex: idx, 'form.priority': this.data.priorityOptions[idx].value });
   },
 
-  onDescInput(e) {
-    this.setData({ 'form.description': e.detail.value });
-  },
+  onDescInput(e) { this.setData({ 'form.description': e.detail.value }); },
+  hideSearch() { setTimeout(() => this.setData({ showSearchPanel: false }), 200); },
 
-  hideSearch() {
-    setTimeout(() => this.setData({ showSearchPanel: false }), 200);
-  },
-
-  // ========== 水印绘制（详细信息版） ==========
   addWatermark(filePath) {
     return new Promise((resolve) => {
       const query = wx.createSelectorQuery();
       query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
-        if (!res || !res[0] || !res[0].node) {
-          console.warn('[WM] Canvas node not found');
-          resolve(filePath);
-          return;
-        }
+        if (!res || !res[0] || !res[0].node) { resolve(filePath); return; }
         const canvas = res[0].node;
         const ctx = canvas.getContext('2d');
         const img = canvas.createImage();
@@ -196,50 +181,23 @@ Page({
             const MAX_SIZE = 1280;
             let w = img.naturalWidth || img.width;
             let h = img.naturalHeight || img.height;
-            if (w > MAX_SIZE || h > MAX_SIZE) {
-              const scale = MAX_SIZE / Math.max(w, h);
-              w = Math.round(w * scale);
-              h = Math.round(h * scale);
-            }
-            canvas.width = w;
-            canvas.height = h;
+            if (w > MAX_SIZE || h > MAX_SIZE) { const s = MAX_SIZE / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+            canvas.width = w; canvas.height = h;
             ctx.drawImage(img, 0, 0, w, h);
-
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
-            const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-
+            const timeStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
             const info = this._cachedWmInfo || {};
-            const lines = [
-              '维护内容: ' + (info.deviceName || this.data.form.title || '—'),
-              '时间: ' + timeStr,
-              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
-              '地点: ' + (info.locationName || '—'),
-              '维护人: ' + (info.userName || '—'),
-            ];
-
+            const lines = ['维护内容: ' + (info.deviceName || this.data.form.title || '—'), '时间: ' + timeStr, '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'), '地点: ' + (info.locationName || '—'), '维护人: ' + (info.userName || '—')];
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
-
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-            ctx.fillRect(0, h - barH, w, barH);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = fontSize + 'px sans-serif';
-            ctx.textBaseline = 'top';
-
+            ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, h - barH, w, barH);
+            ctx.fillStyle = '#fff'; ctx.font = fontSize + 'px sans-serif'; ctx.textBaseline = 'top';
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
-            for (const line of lines) {
-              ctx.fillText(line, padding, y);
-              y += Math.round(fontSize * 1.4);
-            }
-
-            wx.canvasToTempFilePath({
-              canvas: canvas, fileType: 'jpg', quality: 0.85,
-              success: (r) => { console.log('[WM] 水印成功:', w + 'x' + h, lines); resolve(r.tempFilePath); },
-              fail: () => resolve(filePath),
-            }, this);
-          } catch (e) { resolve(filePath); }
+            for (const line of lines) { ctx.fillText(line, padding, y); y += Math.round(fontSize * 1.4); }
+            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.85, success: (r) => resolve(r.tempFilePath), fail: () => resolve(filePath) }, this);
+          } catch(e) { resolve(filePath); }
         };
         img.onerror = () => resolve(filePath);
         img.src = filePath;
@@ -249,67 +207,29 @@ Page({
 
   async takePhoto() {
     const remain = 9 - this.data.photos.length;
-    if (remain <= 0) {
-      wx.showToast({ title: '最多9张', icon: 'none' });
-      return;
-    }
+    if (remain <= 0) { wx.showToast({ title: '最多9张', icon: 'none' }); return; }
     try {
-      const res = await wx.chooseMedia({
-        count: remain,
-        mediaType: ['image'],
-        sourceType: ['camera'],
-        camera: 'back',
-      });
-
+      const res = await wx.chooseMedia({ count: remain, mediaType: ['image'], sourceType: ['camera'], camera: 'back' });
       let photos = [...this.data.photos];
       const baseIdx = photos.length;
-
-      for (const f of res.tempFiles) {
-        photos.push(f.tempFilePath);
-      }
+      for (const f of res.tempFiles) photos.push(f.tempFilePath);
       this.setData({ photos });
-
-      for (let i = baseIdx; i < photos.length; i++) {
-        try {
-          const wm = await this.addWatermark(photos[i]);
-          if (wm !== photos[i]) photos[i] = wm;
-        } catch (err) {}
-      }
+      for (let i = baseIdx; i < photos.length; i++) { try { const wm = await this.addWatermark(photos[i]); if (wm !== photos[i]) photos[i] = wm; } catch(err) {} }
       this.setData({ photos: [...photos] });
-    } catch (e) {
-      if (e.errMsg && e.errMsg.indexOf('cancel') === -1) {
-        wx.showToast({ title: '拍照失败', icon: 'none' });
-      }
-    }
+    } catch(e) { if (e.errMsg && e.errMsg.indexOf('cancel') === -1) wx.showToast({ title: '拍照失败', icon: 'none' }); }
   },
 
-  removePhoto(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const photos = [...this.data.photos];
-    photos.splice(idx, 1);
-    this.setData({ photos });
-  },
-
-  previewImage(e) {
-    wx.previewImage({ urls: this.data.photos, current: e.currentTarget.dataset.src });
-  },
+  removePhoto(e) { const idx = e.currentTarget.dataset.idx; const photos = [...this.data.photos]; photos.splice(idx, 1); this.setData({ photos }); },
+  previewImage(e) { wx.previewImage({ urls: this.data.photos, current: e.currentTarget.dataset.src }); },
 
   async uploadPhotos(filePaths) {
     const urls = [];
     for (const fp of filePaths) {
       const result = await new Promise((resolve, reject) => {
         wx.uploadFile({
-          url: app.globalData.API_BASE + '/upload',
-          filePath: fp,
-          name: 'files',
+          url: app.globalData.API_BASE + '/upload', filePath: fp, name: 'files',
           header: { Authorization: 'Bearer ' + app.globalData.token },
-          success: (res) => {
-            try {
-              const data = JSON.parse(res.data);
-              if (data.code === 0) resolve(data.data);
-              else reject(new Error(data.message || 'upload failed'));
-            } catch(e) { reject(e); }
-          },
+          success: (res) => { try { const d = JSON.parse(res.data); if (d.code === 0) resolve(d.data); else reject(new Error(d.message)); } catch(e) { reject(e); } },
           fail: (err) => reject(err),
         });
       });
@@ -322,30 +242,17 @@ Page({
     const { title, description } = this.data.form;
     if (!title) { wx.showToast({ title: '请输入工单标题', icon: 'none' }); return; }
     if (!description) { wx.showToast({ title: '请输入问题描述', icon: 'none' }); return; }
-
     this.setData({ submitting: true });
     try {
       let photoUrls = [];
-      if (this.data.photos.length > 0) {
-        photoUrls = await this.uploadPhotos(this.data.photos);
-      }
+      if (this.data.photos.length > 0) photoUrls = await this.uploadPhotos(this.data.photos);
       const res = await app.request({
-        url: '/tickets',
-        method: 'POST',
-        data: { ...this.data.form, photos: photoUrls },
+        url: '/tickets', method: 'POST',
+        data: { ...this.data.form, photos: photoUrls, assigneeId: this.data.form.assigneeId || undefined },
       });
-
-      if (this.data.form.type === 'NEW_BUILD' && res.data?.id) {
-        wx.redirectTo({ url: '/pages/ticket-steps/ticket-steps?id=' + res.data.id });
-        return;
-      }
-
+      if (this.data.form.type === 'NEW_BUILD' && res.data?.id) { wx.redirectTo({ url: '/pages/ticket-steps/ticket-steps?id=' + res.data.id }); return; }
       wx.showToast({ title: '创建成功', icon: 'success' });
       setTimeout(() => wx.navigateBack(), 1000);
-    } catch (err) {
-      // handled
-    } finally {
-      this.setData({ submitting: false });
-    }
+    } catch(err) {} finally { this.setData({ submitting: false }); }
   },
 });

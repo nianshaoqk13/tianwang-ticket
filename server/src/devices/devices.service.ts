@@ -116,6 +116,12 @@ export class DevicesService {
         cableMeters: true, powerType: true, meterNo: true,
         contactName: true, contactPhone: true, poleInstalled: true,
         installDate: true, createdAt: true,
+        tickets: {
+          where: { status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_REVIEW', 'REOPENED'] } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { id: true, status: true, type: true, ticketNo: true, title: true, priority: true, currentStep: true },
+        },
       },
     });
   }

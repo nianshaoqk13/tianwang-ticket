@@ -20,7 +20,16 @@
     </el-card>
 
     <el-card class="card-container">
-      <el-table :data="list" v-loading="loading">
+      <div style="margin-bottom: 12px; display: flex; gap: 8px;">
+        <el-button type="success" :disabled="selectedIds.length === 0" @click="batchApprove">
+          <el-icon><Check /></el-icon> 批量批准 ({{ selectedIds.length }})
+        </el-button>
+        <el-button type="danger" :disabled="selectedIds.length === 0" @click="batchReject">
+          <el-icon><Close /></el-icon> 批量拒绝 ({{ selectedIds.length }})
+        </el-button>
+      </div>
+      <el-table :data="list" v-loading="loading" @selection-change="onSelectionChange">
+        <el-table-column type="selection" width="45" :selectable="(row: any) => row.status === 'PENDING'" />
         <el-table-column label="类型" width="80">
           <template #default="{ row }">
             <el-tag :type="row.type === 'REQUISITION' ? 'primary' : 'warning'" size="small">
@@ -124,7 +133,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
 import { inventoryApi } from '@/api';
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
 
 const loading = ref(false);
 const submitting = ref(false);
@@ -134,6 +143,8 @@ const detailVisible = ref(false);
 const approveAction = ref<'approve' | 'reject'>('approve');
 const currentReq = ref<any>(null);
 const rejectReason = ref('');
+const selectedIds = ref<string[]>([]);
+function onSelectionChange(rows: any[]) { selectedIds.value = rows.map(r => r.id); }
 const approveForm = reactive<{ quantities: Record<string, number> }>({ quantities: {} });
 
 const filters = reactive({ type: '', status: '' });
@@ -198,6 +209,33 @@ async function confirmApprove() {
   } catch (e: any) {
     ElMessage.error(e.message || '操作失败');
   } finally { submitting.value = false; }
+}
+
+async function batchApprove() {
+  if (selectedIds.value.length === 0) return;
+  ElMessageBox.confirm('确认批量批准 ' + selectedIds.value.length + ' 条申请？', '批量批准', { type: 'warning' }).then(async () => {
+    for (const id of selectedIds.value) {
+      const req = list.value.find(r => r.id === id);
+      if (!req) continue;
+      const items = req.items.map((item: any) => ({ itemId: item.itemId, approvedQty: item.quantity }));
+      try { await inventoryApi.approveRequisition(id, { approved: true, items }); } catch(e) {}
+    }
+    ElMessage.success('批量批准完成');
+    selectedIds.value = [];
+    loadData();
+  }).catch(() => {});
+}
+
+async function batchReject() {
+  if (selectedIds.value.length === 0) return;
+  ElMessageBox.prompt('填写拒绝原因', '批量拒绝', { type: 'warning' }).then(async ({ value }) => {
+    for (const id of selectedIds.value) {
+      try { await inventoryApi.approveRequisition(id, { approved: false, rejectReason: value || '批量拒绝' }); } catch(e) {}
+    }
+    ElMessage.success('批量拒绝完成');
+    selectedIds.value = [];
+    loadData();
+  }).catch(() => {});
 }
 
 onMounted(() => { loadData(); });

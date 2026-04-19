@@ -73,6 +73,16 @@
       </picker>
     </view>
 
+    <view class="form-item">
+      <text class="form-label">负责人</text>
+      <picker mode="selector" range="{{users}}" range-key="realName" bindchange="onAssigneeChange" value="{{assigneeIndex}}">
+        <view class="picker-field">
+          {{assigneeIndex >= 0 ? users[assigneeIndex].realName : '请选择负责人（可选）'}}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
     <view wx:if="{{form.type === 'NEW_BUILD'}}" class="tip-box">
       <text>建设工单创建后将进入4步流程：基础 → 放线 → 立杆 → 设备安装调试</text>
     </view>

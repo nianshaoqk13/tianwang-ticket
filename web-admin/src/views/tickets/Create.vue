@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import { ticketApi, deviceApi } from '@/api';
+import { ticketApi, deviceApi, userApi } from '@/api';
 import { ElMessage } from 'element-plus';
 
 const router = useRouter();
@@ -83,7 +83,7 @@ const selectedDevice = ref<any>(null);
 const form = reactive({
   title: '',
   type: 'FAULT_REPAIR',
-  priority: 'NORMAL',
+  priority: 'NORMAL', assigneeId: '',
   deviceId: '',
   description: '',
   deadline: '',
@@ -113,6 +113,13 @@ function onTypeChange(val: string) {
   if (val === 'NEW_BUILD') {
     form.priority = 'NORMAL';
   }
+}
+
+async function loadUsers() {
+  try {
+    const res = await userApi.list({ pageSize: 100 });
+    users.value = (res.data.list || []).filter((u: any) => u.isActive !== false);
+  } catch(e) {}
 }
 
 async function handleSubmit() {
