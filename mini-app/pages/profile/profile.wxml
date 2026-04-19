@@ -38,6 +38,11 @@
       <text class="menu-text">备件领用</text>
       <text class="menu-arrow">›</text>
     </view>
+    <view class="menu-item" bindtap="goCheck">
+      <text class="menu-icon">📋</text>
+      <text class="menu-text">库存盘点</text>
+      <text class="menu-arrow">›</text>
+    </view>
     <view class="menu-item" bindtap="callPhone">
       <text class="menu-icon">📞</text>
       <text class="menu-text">联系客服</text>

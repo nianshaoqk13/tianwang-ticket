@@ -36,6 +36,7 @@
     </view>
     <view class="flex" style="gap: 16rpx;">
       <button class="btn-outline" size="mini" bindtap="goReturn">退还</button>
+      <button class="btn-outline" size="mini" bindtap="goCheck">盘点</button>
       <button class="btn-primary" size="mini" bindtap="submitRequisition">确认领用</button>
     </view>
   </view>

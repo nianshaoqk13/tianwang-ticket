@@ -87,6 +87,10 @@ Page({
   },
 
   // 跳转到退还页面
+  goCheck() {
+    wx.navigateTo({ url: '/pages/inventory-check/inventory-check' });
+  },
+
   goReturn() {
     wx.navigateTo({ url: '/pages/inventory-return/inventory-return' });
   },

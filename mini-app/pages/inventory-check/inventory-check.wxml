@@ -1,0 +1,73 @@
+<!--pages/inventory-check/inventory-check.wxml-->
+<view class="container">
+  <!-- 统计卡片 -->
+  <view class="check-stats">
+    <view class="check-stat">
+      <text class="check-stat-num">{{stats.total}}</text>
+      <text class="check-stat-label">盘点物料</text>
+    </view>
+    <view class="check-stat">
+      <text class="check-stat-num" style="color: #faad14;">{{stats.diff}}</text>
+      <text class="check-stat-label">有差异</text>
+    </view>
+    <view class="check-stat">
+      <text class="check-stat-num" style="color: #52c41a;">{{stats.profit}}</text>
+      <text class="check-stat-label">盘盈</text>
+    </view>
+    <view class="check-stat">
+      <text class="check-stat-num" style="color: #f5222d;">{{stats.loss}}</text>
+      <text class="check-stat-label">盘亏</text>
+    </view>
+  </view>
+
+  <!-- 搜索 + 筛选 -->
+  <view class="check-toolbar">
+    <input class="search-input" placeholder="搜索物料" value="{{keyword}}" bindinput="onSearch" />
+    <picker range="{{['全部', '仅差异', '盘盈', '盘亏']}}" bindchange="onShowModeChange">
+      <view class="filter-btn">
+        {{showMode === 'all' ? '全部' : showMode === 'diff' ? '差异' : showMode === 'profit' ? '盘盈' : '盘亏'}}
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 盘点列表 -->
+  <view class="check-list">
+    <view class="check-item" wx:for="{{items}}" wx:key="id" wx:if="{{!keyword || item.name.indexOf(keyword) >= 0 || item.code.indexOf(keyword) >= 0}}">
+      <view class="check-item-header">
+        <view class="check-item-info">
+          <text class="check-item-name">{{item.name}}</text>
+          <text class="check-item-code">{{item.code}}</text>
+        </view>
+        <view class="check-item-status {{item.diff > 0 ? 'profit' : item.diff < 0 ? 'loss' : ''}}">
+          {{item.statusText}}
+        </view>
+      </view>
+
+      <view class="check-item-body">
+        <view class="check-row">
+          <text class="check-label">系统库存</text>
+          <text class="check-value">{{item.stockQty}}{{item.unit}}</text>
+        </view>
+        <view class="check-row">
+          <text class="check-label">实际数量</text>
+          <input class="check-input" type="number" value="{{actualCounts[item.id]}}" bindinput="onCountInput" data-id="{{item.id}}" />
+        </view>
+        <view class="check-row">
+          <text class="check-label">差异</text>
+          <text class="check-value {{item.diff > 0 ? 'text-success' : item.diff < 0 ? 'text-danger' : 'text-muted'}}">{{item.diffText}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <view class="bottom-info" bindtap="resetAll">
+      <text class="text-muted">重置</text>
+    </view>
+    <button class="btn-primary" loading="{{submitting}}" bindtap="submitCheck">
+      提交盘点 ({{stats.diff}}项差异)
+    </button>
+  </view>
+</view>

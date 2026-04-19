@@ -11,6 +11,7 @@
     "pages/device-list/device-list",
     "pages/inventory-list/inventory-list",
     "pages/inventory-return/inventory-return",
+    "pages/inventory-check/inventory-check",
     "pages/device-detail/device-detail",
     "pages/device-create/device-create"
   ],
