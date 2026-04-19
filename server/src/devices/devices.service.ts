@@ -170,8 +170,8 @@ export class DevicesService {
       const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
       const code = cols[codeIdx];
       const name = cols[nameIdx];
-      const longitude = parseFloat(cols[lngIdx]);
-      const latitude = parseFloat(cols[latIdx]);
+      const longitude = this.parseCoordinate(cols[lngIdx]);
+      const latitude = this.parseCoordinate(cols[latIdx]);
 
       if (!code || !name) { failed++; errors.push(`第${i + 1}行: 缺少编号或名称`); continue; }
       if (isNaN(longitude) || isNaN(latitude)) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
@@ -202,3 +202,35 @@ export class DevicesService {
     return { success, failed, errors: errors.slice(0, 20) };
   }
 }
+
+  // ========== CSV 模板 ==========
+  generateCsvTemplate(): string {
+    const header = '设备编号,设备名称,经度,纬度,位置描述,设备类型';
+    const example1 = 'CAM-001,东门摄像头,116.397428,39.90923,东城区东华门街道,摄像头';
+    const example2 = 'CAM-002,西门摄像头,116°23'50.74",39°54'33.23",西城区西长安街,摄像头';
+    return [header, example1, example2].join('\n');
+  }
+
+  // 坐标格式转换：DMS → 十进制
+  // 支持: "116.397428", "116°23'50.74"", "116°23′50.74″"
+  private parseCoordinate(value: string): number | null {
+    if (!value) return null;
+    const str = value.trim();
+
+    // 纯数字（十进制）
+    const num = parseFloat(str);
+    if (!isNaN(num)) return num;
+
+    // DMS 格式: 116°23'50.74" 或 116°23′50.74″
+    const dmsMatch = str.match(/(\d+)[°]\s*(\d+)['′]\s*([\d.]+)["″]?/);
+    if (dmsMatch) {
+      const d = parseInt(dmsMatch[1]);
+      const m = parseInt(dmsMatch[2]);
+      const s = parseFloat(dmsMatch[3]);
+      return d + m / 60 + s / 3600;
+    }
+
+    return null;
+  }
+
+

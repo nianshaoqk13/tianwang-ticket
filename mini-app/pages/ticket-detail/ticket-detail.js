@@ -19,6 +19,14 @@ Page({
     completePhotos: [],
     completing: false,
     myId: '',
+    solutionOptions: [
+      '无电-空开跳闸', '无电-线路断开', '无电-线路短路',
+      '无电-电表欠费', '无电-其他（请填写）',
+      '链路问题-光猫红灯', '链路问题-其他（请填写）',
+    ],
+    solutionIndex: -1,
+    showCustomSolution: false,
+    customSolution: '',
   },
 
   onLoad(options) {
@@ -295,8 +303,22 @@ Page({
   },
 
   async handleComplete() {
-    const { solutionText, completePhotos } = this.data;
-    if (!solutionText) { wx.showToast({ title: '请填写处理方案', icon: 'none' }); return; }
+    // 构建处理方案
+    let finalSolution = '';
+    if (this.data.solutionIndex < 0) {
+      wx.showToast({ title: '请选择处理方案', icon: 'none' }); return;
+    }
+    const selected = this.data.solutionOptions[this.data.solutionIndex];
+    if (selected.includes('其他')) {
+      if (!this.data.customSolution) {
+        wx.showToast({ title: '请填写自定义方案', icon: 'none' }); return;
+      }
+      finalSolution = this.data.customSolution;
+    } else {
+      finalSolution = selected;
+    }
+
+    const { completePhotos } = this.data;
     if (completePhotos.length === 0) { wx.showToast({ title: '请先拍照', icon: 'none' }); return; }
     this.setData({ completing: true });
     try {
@@ -308,7 +330,7 @@ Page({
             await app.request({
               url: '/tickets/' + this.ticketId + '/complete',
               method: 'POST',
-              data: { solution: solutionText, photos: photoUrls, longitude: loc.longitude, latitude: loc.latitude },
+              data: { solution: finalSolution, photos: photoUrls, longitude: loc.longitude, latitude: loc.latitude },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
             this.loadDetail();
@@ -319,7 +341,7 @@ Page({
             await app.request({
               url: '/tickets/' + this.ticketId + '/complete',
               method: 'POST',
-              data: { solution: solutionText, photos: photoUrls },
+              data: { solution: finalSolution, photos: photoUrls },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
             this.loadDetail();
@@ -344,6 +366,39 @@ Page({
     this.setData({ commentText: '' });
     wx.showToast({ title: '评论成功', icon: 'success' });
     this.loadDetail();
+  },
+
+
+  handleClaim() {
+    wx.showModal({
+      title: '确认接单',
+      content: '确认要接取此工单？接单后需由你处理完成。',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await app.request({ url: '/tickets/' + this.ticketId + '/claim', method: 'POST' });
+            wx.showToast({ title: '接单成功', icon: 'success' });
+            this.loadDetail();
+          } catch (e) {
+            wx.showToast({ title: e.message || '接单失败', icon: 'none' });
+          }
+        }
+      },
+    });
+  },
+
+  onSolutionChange(e) {
+    const idx = e.detail.value;
+    const isCustom = this.data.solutionOptions[idx].includes('其他');
+    this.setData({
+      solutionIndex: idx,
+      showCustomSolution: isCustom,
+      customSolution: '',
+    });
+  },
+
+  onCustomSolutionInput(e) {
+    this.setData({ customSolution: e.detail.value });
   },
 
   goToSteps() {

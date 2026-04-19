@@ -222,7 +222,7 @@ export class TicketsService {
     const updated = await this.prisma.ticket.update({
       where: { id },
       data: {
-        status: 'PENDING_REVIEW', solution: data.solution, resultRemark: data.resultRemark,
+        status: 'CLOSED', solution: data.solution, resultRemark: data.resultRemark, closedAt: new Date(),
         workLongitude: data.longitude, workLatitude: data.latitude, completedAt: new Date(),
       },
     });
@@ -237,7 +237,7 @@ export class TicketsService {
     }
 
     await this.prisma.operationLog.create({
-      data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: 'PENDING_REVIEW', remark: data.solution },
+      data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: 'CLOSED', remark: data.solution },
     });
     return updated;
   }
@@ -377,7 +377,8 @@ export class TicketsService {
         updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
         updateData.step4At = now;
         updateData.currentStep = 0; // 全部完成
-        updateData.status = 'PENDING_REVIEW';
+        updateData.status = 'CLOSED';
+        updateData.closedAt = new Date();
 
         // 同步IP到设备
         if (ticket.deviceId && data.ipAddress) {

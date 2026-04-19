@@ -39,6 +39,14 @@ export class DevicesController {
     return { code: 0, data };
   }
 
+
+  @Get('csv-template')
+  @ApiOperation({ summary: '下载 CSV 导入模板' })
+  async csvTemplate() {
+    const csv = this.devicesService.generateCsvTemplate();
+    return { code: 0, data: { csv, filename: '设备导入模板.csv' } };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '设备详情' })
   async detail(@Param('id') id: string) {
