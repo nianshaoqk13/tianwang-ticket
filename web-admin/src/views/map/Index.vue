@@ -64,7 +64,7 @@ function createMarkerIcon(status: string) {
 }
 
 async function loadMapData() {
-  const res = await deviceApi.mapDevices(searchKeyword.value || undefined);
+  const res = await deviceApi.mapDevices(searchKeyword.value || undefined, filterStatus.value || undefined);
   let data = res.data;
   if (filterStatus.value) data = data.filter((d: any) => d.status === filterStatus.value);
   devices.value = data;

@@ -28,6 +28,7 @@ Page({
       { value: 'ASSIGNED', label: '已指派' },
       { value: 'IN_PROGRESS', label: '处理中' },
       { value: 'PENDING_REVIEW', label: '待审核' },
+      { value: 'CLOSED', label: '已关闭' },
       { value: 'COMPLETED', label: '已完成' },
     ],
   },

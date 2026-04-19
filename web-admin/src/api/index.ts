@@ -27,7 +27,7 @@ export const deviceApi = {
   update: (id: string, data: any) => apiPut(`/devices/${id}`, data),
   delete: (id: string) => apiDelete(`/devices/${id}`),
   stats: () => apiGet('/devices/stats'),
-  mapDevices: (keyword?: string) => apiGet('/devices/map', { keyword }),
+  mapDevices: (keyword?: string, status?: string) => apiGet('/devices/map', { keyword, status }),
   search: (keyword: string) => apiGet('/devices/search', { keyword }),
   getCsvTemplate: () => apiGet('/devices/csv-template'),
 };

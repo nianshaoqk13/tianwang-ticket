@@ -17,31 +17,35 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
-    const status =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let message: string = '服务器内部错误';
 
-    const message =
-      exception instanceof HttpException
-        ? exception.getResponse()
-        : '服务器内部错误';
+    if (exception instanceof HttpException) {
+      status = exception.getStatus();
+      const res = exception.getResponse();
+      if (typeof res === 'string') {
+        message = res;
+      } else if (typeof res === 'object' && res !== null) {
+        // NestJS HttpException response can be { statusCode, message, error }
+        const obj = res as any;
+        message = Array.isArray(obj.message) ? obj.message.join('; ') : (obj.message || obj.error || '请求处理失败');
+      }
+    } else if (exception instanceof Error) {
+      message = exception.message;
+    }
 
-    // Log 5xx errors with stack trace
     if (status >= 500) {
       this.logger.error(
         `${request.method} ${request.url} ${status}`,
         exception instanceof Error ? exception.stack : String(exception),
       );
     } else {
-      this.logger.warn(
-        `${request.method} ${request.url} ${status} - ${typeof message === 'string' ? message : JSON.stringify(message)}`,
-      );
+      this.logger.warn(`${request.method} ${request.url} ${status} - ${message}`);
     }
 
     response.status(status).json({
       code: status >= 500 ? 500 : status,
-      message: typeof message === 'string' ? message : (message as any).message || '请求处理失败',
+      message,
       timestamp: new Date().toISOString(),
       path: request.url,
     });

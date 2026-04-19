@@ -401,6 +401,24 @@ Page({
     this.setData({ customSolution: e.detail.value });
   },
 
+  handleApprove() {
+    wx.showModal({
+      title: '审批通过',
+      content: '确认关闭该工单？关闭后设备状态将更新为在线。',
+      success: async (res) => {
+        if (res.confirm) {
+          try {
+            await app.request({ url: '/tickets/' + this.ticketId + '/close', method: 'POST' });
+            wx.showToast({ title: '已关闭', icon: 'success' });
+            this.loadDetail();
+          } catch (e) {
+            wx.showToast({ title: e.message || '操作失败', icon: 'none' });
+          }
+        }
+      },
+    });
+  },
+
   goToSteps() {
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
   },

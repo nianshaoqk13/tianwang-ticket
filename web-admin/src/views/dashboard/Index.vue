@@ -6,6 +6,9 @@
       <el-col :span="6"><el-card shadow="hover"><el-statistic title="今日工单" :value="stats.today"><template #prefix><el-icon color="#67c23a"><Calendar /></el-icon></template></el-statistic></el-card></el-col>
       <el-col :span="6"><el-card shadow="hover"><el-statistic title="紧急工单" :value="stats.urgent"><template #prefix><el-icon color="#f56c6c"><Warning /></el-icon></template></el-statistic></el-card></el-col>
     </el-row>
+    <el-row :gutter="16" style="margin-top: 16px">
+      <el-col :span="6"><el-card shadow="hover"><el-statistic title="待审核" :value="stats.pendingReview"><template #prefix><el-icon color="#e6a23c"><CircleCheck /></el-icon></template></el-statistic></el-card></el-col>
+    </el-row>
 
     <el-row :gutter="16" style="margin-top: 16px">
       <el-col :span="12">
@@ -62,7 +65,7 @@ import dayjs from 'dayjs';
 use([CanvasRenderer, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent]);
 
 const loading = ref(false);
-const stats = ref({ pending: 0, inProgress: 0, today: 0, urgent: 0, month: 0, completed: 0 });
+const stats = ref({ pending: 0, inProgress: 0, today: 0, urgent: 0, month: 0, completed: 0, pendingReview: 0 });
 const deviceStats = ref({ total: 0, online: 0, offline: 0, fault: 0, maintenance: 0 });
 const recentTickets = ref<any[]>([]);
 const trendData = ref<any[]>([]);
@@ -124,7 +127,7 @@ onMounted(async () => {
       dashboardApi.types(),
     ]);
     const d = statsRes.data;
-    stats.value = { pending: d.tickets.pending, inProgress: d.tickets.inProgress, today: d.tickets.today, urgent: d.tickets.urgent, month: d.tickets.month, completed: d.tickets.completed };
+    stats.value = { pending: d.tickets.pending, inProgress: d.tickets.inProgress, today: d.tickets.today, urgent: d.tickets.urgent, month: d.tickets.month, completed: d.tickets.completed, pendingReview: d.tickets.pendingReview || 0 };
     deviceStats.value = d.devices;
     recentTickets.value = recentRes.data;
     trendData.value = trendRes.data;

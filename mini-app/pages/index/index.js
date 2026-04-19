@@ -4,7 +4,7 @@ const app = getApp();
 Page({
   data: {
     userInfo: null,
-    stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0 },
+    stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0 },
     deviceStats: { total: 0, online: 0, fault: 0 },
     recentTickets: [],
     loading: false,
@@ -32,6 +32,7 @@ Page({
           pending: statsRes.data.tickets.pending,
           inProgress: statsRes.data.tickets.inProgress,
           urgent: statsRes.data.tickets.urgent,
+          pendingReview: statsRes.data.tickets.pendingReview || 0,
           myTickets: recentRes.data.total,
         },
         recentTickets: recentRes.data.list,

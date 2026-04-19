@@ -73,6 +73,13 @@
       class="btn-primary"
       bindtap="handleStart"
     >开始处理</button>
+
+    <!-- 审批关闭：管理员/主管看到待审核工单 -->
+    <button
+      wx:if="{{ticket.status === 'PENDING_REVIEW' && (userInfo.role === 'ADMIN' || userInfo.role === 'MANAGER')}}"
+      class="btn-primary"
+      bindtap="handleApprove"
+    >审批通过</button>
   </view>
 
   <!-- 评论输入 -->
