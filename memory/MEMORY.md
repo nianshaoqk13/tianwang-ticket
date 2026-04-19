@@ -808,16 +808,73 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 - ✅ Web-admin npm run build 成功
 - ✅ 小程序 JS/WXML 检查通过
 - ✅ Dashboard 显示 pendingReview=2
+---
+
+## 📋 2026-04-19 Session 工作汇总（完整 — 12:42 ~ 13:12 GMT+8）
+
+**今日共 10 轮 session，Commits: 5baf08f → bc09ead → b3e0a60 → 1fd883a**
+
+### 核心修复
+
+#### 🔴 审核流程修复（关键 bug）
+- `tickets.service.ts` complete() 和 completeStep() step4 从 CLOSED 改为 PENDING_REVIEW
+- 技术员提交完成 → PENDING_REVIEW → 管理员审批关闭 → CLOSED
+
+#### 🔴 异常过滤器修复
+- exception.filter.ts 正确解析 HttpException 响应对象
+
+#### 🔴 库存退还 bug 修复
+- inventory-return.js 完全重写：getter/wxml 访问问题 → selectedMap 数据结构
+
+### 功能增强
+
+#### 地图功能增强
+- 后端支持 status 筛选（OFFLINE 含 MAINTENANCE）
+- callout 展示全部设备字段 + 导航选项
+- 搜索跳转 + 设备详情面板
+- 不同状态不同颜色标注图标
+
+#### 登录绑定优化
+- profile 页面绑定改为内嵌弹窗表单
+- 绑定成功后直接更新 token，不跳登录页
+
+#### 审批流程完善
+- 小程序工单详情新增「审批通过」按钮
+- 工单列表新增「待审核」+「已关闭」筛选
+- 首页/仪表盘新增「待审核」统计
+
+#### 库存盘点功能（双端）
+- Web 管理端：四格汇总 + 筛选 + 实时差异 + 批量调整
+- 小程序：四格统计卡片 + 逐项输入 + 批量提交
+
+### UI 升级
+
+#### Web 管理端
+- 登录页：深色科技风 + 毛玻璃 + 动画网格 + 发光球体
+- 仪表盘：渐变卡片 + 脉冲动画 + 实时时钟 + 暗色 tooltip
+- 侧边栏：深色渐变 + 高对比度 logo
+
+#### 小程序
+- app.wxss 统一设计系统：渐变按钮/标签 + 毛玻璃底栏 + 阴影卡片
+
+### 涉及文件（今日总计）
+| 类别 | 文件数 | 改动 |
+|------|--------|------|
+| 后端 | 6 | tickets.service, devices.*, dashboard.service, exception.filter, inventory |
+| Web 管理端 | 6 | Login, Dashboard, MainLayout, Map, Stocktaking, router, api |
+| 小程序 | 15+ | map.*, profile.*, ticket-detail.*, ticket-list.*, inventory-*, app.wxss |
+| 新增 | 5 | Stocktaking.vue, inventory-check/*, marker-*.png |
+
+### 系统状态
+- Git HEAD: 7a88497
+- 后端: PM2 在线，tsc 编译无错误
+- 前端: npm run build 成功
+- 小程序: v1.2.1 体验版已上传
+- 体验版二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-1.2.1.png
+- 下载包: http://yxtx.setbug.cn/uploads/mini-app-2026041905073.tar.gz
 
 ---
 
-*Git HEAD: (pending)*
-*系统状态: 后端在线，前端已编译，审核流程已修复*
-
-
-*Git HEAD: 5baf08f*
-*系统状态: 后端在线，前端已编译，地图功能增强完成*
-
-
-*Git HEAD: 待提交（CSV导入修复）*
-*系统状态: 后端在线，CSV GBK 导入已修复*
+*最后更新: 2026-04-19 13:12 GMT+8*
+*Git HEAD: 7a88497*
+*系统状态: 后端在线，前端已编译，小程序 v1.2.1 体验版，库存盘点双端可用*

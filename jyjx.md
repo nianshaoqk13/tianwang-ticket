@@ -236,3 +236,40 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 
 
 ---
+
+
+### 坑 21：工单 complete 直接设 CLOSED 跳过审核（04-19新增）
+**症状：** 技术员提交完工单后直接变成已关闭，管理员在 Web 端看不到待审核工单
+**根因：** tickets.service.ts complete() 方法直接设 `status: 'CLOSED'`，跳过了 PENDING_REVIEW 状态
+**修复：** complete() 改为 `status: 'PENDING_REVIEW'`；管理员通过 `/tickets/:id/close` 审批关闭
+**教训：** 工单状态机必须严格走完每一步，不能为了"简化"跳过审核环节
+
+### 坑 22：小程序 getter 属性在 wxml 中不可访问（04-19新增）
+**症状：** inventory-return 页面中 `selectedItems` getter 和 `isSelected()` 方法在 wxml 模板中无法正确工作
+**根因：** 微信小程序 wxml 不支持 ES6 getter 语法，也不支持调用实例方法（只能调用 Page 注册的方法）
+**修复：** 改用 data 属性（`selectedMap: {}`），模板中直接绑定 `{{selectedMap[item.id]}}`
+**教训：** 小程序 wxml 只能访问 data 中的属性和 Page 注册的方法，不能访问 getter/class 方法
+
+### 坑 23：异常过滤器 HttpException 响应格式（04-19新增）
+**症状：** 登录失败返回的 401 错误格式异常，包含整个 NestJS HttpException 对象而非干净的错误信息
+**根因：** exception.filter.ts 中 `getResponse()` 可能返回对象 `{statusCode, message, error}` 而非字符串，直接 JSON 序列化导致格式混乱
+**修复：** 判断 `getResponse()` 返回类型，对象时提取 `message` 或 `error` 字段
+**教训：** NestJS HttpException.getResponse() 返回类型不确定（string | object），必须做类型判断
+
+### 坑 24：Web 管理端 API 参数未传递（04-19新增）
+**症状：** 地图页面选择状态筛选后，地图数据不变（始终显示全部设备）
+**根因：** `deviceApi.mapDevices()` 方法签名只有 keyword 参数，前端调用时没传 status
+**修复：** API 方法新增 status 参数 `mapDevices(keyword?, status?)`，前端调用时传 `filterStatus`
+**教训：** 后端加了新参数后，前端 API 层和调用方都必须同步更新，否则参数传不出去
+
+### 坑 25：小程序 wxml 中对象方法调用方式（04-19新增）
+**症状：** `{{getSelectedCount()}}` 在 wxml 中调用报错或不更新
+**根因：** 小程序 wxml 中调用方法需要在 Page 的 methods 中注册，且返回值不是响应式的（需要通过 setData 更新）
+**修复：** 计算结果存入 data（如 `stats: { diff: 0 }`），在 setData 时同步更新
+**教训：** 小程序的响应式只对 data 中的属性生效，方法返回值不是响应式的，必须用 setData
+
+### 坑 26：Web-admin el-col span 引号错误（04-19新增）
+**症状：** `el-col :span":6"` 语法错误，Vue 模板解析失败
+**根因：** 手写模板时引号位置写错，应该是 `:span="6"` 而非 `:span":6"`
+**修复：** 修正为 `<el-col :span="6">`
+**教训：** Vue 模板属性绑定语法是 `:attr="value"`，注意等号和引号位置
