@@ -8,6 +8,7 @@ Page({
     keyword: '',
     cart: [], // {item, quantity}
     showCart: false,
+    remark: '',
   },
 
   onShow() {
@@ -27,7 +28,11 @@ Page({
     this.loadData();
   },
 
-  // 添加到领用单
+  onRemarkInput(e) {
+    this.setData({ remark: e.detail.value });
+  },
+
+  // 添加到申请单
   addToCart(e) {
     const idx = e.currentTarget.dataset.idx;
     const item = this.data.items[idx];
@@ -64,31 +69,33 @@ Page({
     this.setData({ showCart: !this.data.showCart });
   },
 
-  // 提交领用
+  // 提交领用申请
   async submitRequisition() {
     if (this.data.cart.length === 0) { wx.showToast({ title: '请先添加物料', icon: 'none' }); return; }
     wx.showModal({
-      title: '确认领用',
-      content: `确认领用 ${this.data.cart.length} 种物料？`,
+      title: '确认提交',
+      content: '提交 ' + this.data.cart.length + ' 种物料的领用申请？',
       success: async (res) => {
         if (!res.confirm) return;
         try {
           await app.request({
-            url: '/inventory/technician/outbound',
+            url: '/inventory/requisition',
             method: 'POST',
-            data: { items: this.data.cart.map(c => ({ itemId: c.item.id, quantity: c.quantity })) },
+            data: {
+              items: this.data.cart.map(c => ({ itemId: c.item.id, quantity: c.quantity })),
+              remark: this.data.remark || '领用申请',
+            },
           });
-          wx.showToast({ title: '领用成功', icon: 'success' });
-          this.setData({ cart: [] });
+          wx.showToast({ title: '申请已提交，等待审批', icon: 'success' });
+          this.setData({ cart: [], remark: '' });
           this.loadData();
         } catch(e) {}
       },
     });
   },
 
-  // 跳转到退还页面
-  goCheck() {
-    wx.navigateTo({ url: '/pages/inventory-check/inventory-check' });
+  goMyStock() {
+    wx.navigateTo({ url: '/pages/my-stock/my-stock' });
   },
 
   goReturn() {

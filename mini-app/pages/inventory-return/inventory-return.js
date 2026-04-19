@@ -6,6 +6,7 @@ Page({
     items: [],
     loading: false,
     selectedMap: {},  // { id: returnQty }
+    remark: '',
   },
 
   onShow() {
@@ -15,12 +16,16 @@ Page({
   async loadData() {
     this.setData({ loading: true });
     try {
-      // 获取当前用户有领用记录的物料（通过 technician/outbound 返回）
-      const res = await app.request({ url: '/inventory/items', data: { pageSize: 200 } });
-      const items = (res.data.list || []).map(i => ({
-        ...i,
-        statusText: i.stockQty <= 0 ? '库存不足' : ('库存: ' + i.stockQty + (i.unit || '个')),
-        canReturn: i.stockQty > 0,
+      const res = await app.request({ url: '/inventory/my-stock' });
+      const items = (res.data || []).map(i => ({
+        id: i.itemId,
+        name: i.item.name,
+        code: i.item.code,
+        unit: i.item.unit,
+        category: i.item.category,
+        specification: i.item.specification,
+        myQty: i.quantity,
+        statusText: '持有: ' + i.quantity + (i.item.unit || '个'),
       }));
       this.setData({ items });
     } catch(e) {
@@ -30,11 +35,15 @@ Page({
     }
   },
 
+  onRemarkInput(e) {
+    this.setData({ remark: e.detail.value });
+  },
+
   toggleSelect(e) {
     const id = e.currentTarget.dataset.id;
     const item = this.data.items.find(i => i.id === id);
-    if (!item || !item.canReturn) {
-      wx.showToast({ title: '库存不足', icon: 'none' });
+    if (!item || item.myQty <= 0) {
+      wx.showToast({ title: '没有可退还的库存', icon: 'none' });
       return;
     }
     const selectedMap = { ...this.data.selectedMap };
@@ -55,19 +64,12 @@ Page({
     if (val <= 0) {
       delete selectedMap[id];
     } else {
-      selectedMap[id] = Math.min(val, item.stockQty);
+      selectedMap[id] = Math.min(val, item.myQty);
     }
     this.setData({ selectedMap });
   },
 
-  isSelected(id) {
-    return !!this.data.selectedMap[id];
-  },
-
-  getSelectedCount() {
-    return Object.keys(this.data.selectedMap).length;
-  },
-
+  // 提交退还申请
   async submitReturn() {
     const selectedMap = this.data.selectedMap;
     const ids = Object.keys(selectedMap);
@@ -77,27 +79,28 @@ Page({
     }
 
     wx.showModal({
-      title: '确认退还',
-      content: '确认退还 ' + ids.length + ' 种物料？',
+      title: '确认提交',
+      content: '提交 ' + ids.length + ' 种物料的退还申请？',
       success: async (res) => {
         if (!res.confirm) return;
         try {
           const items = ids.map(id => ({ itemId: id, quantity: selectedMap[id] }));
-          // 逐个退还
-          for (const item of items) {
-            await app.request({
-              url: '/inventory/technician/return',
-              method: 'POST',
-              data: item,
-            });
-          }
-          wx.showToast({ title: '退还成功', icon: 'success' });
-          this.setData({ selectedMap: {} });
+          await app.request({
+            url: '/inventory/return-request',
+            method: 'POST',
+            data: { items, remark: this.data.remark || '退还申请' },
+          });
+          wx.showToast({ title: '退还申请已提交，等待审批', icon: 'success' });
+          this.setData({ selectedMap: {}, remark: '' });
           this.loadData();
         } catch(e) {
-          wx.showToast({ title: e.message || '退还失败', icon: 'none' });
+          wx.showToast({ title: e.message || '提交失败', icon: 'none' });
         }
       },
     });
+  },
+
+  goMyStock() {
+    wx.navigateTo({ url: '/pages/my-stock/my-stock' });
   },
 });

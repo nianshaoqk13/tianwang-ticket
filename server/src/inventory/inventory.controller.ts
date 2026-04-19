@@ -32,13 +32,13 @@ export class InventoryController {
     try { return { code: 0, data: await this.svc.inbound(b.itemId, b.quantity, req.user.userId, b.remark, b.serialNo), message: '入库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
-  // ========== 出库 ==========
+  // ========== 出库（库管直接操作）==========
   @Post('outbound') async outbound(@Body() b: any, @Request() req: any) {
     if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
     try { return { code: 0, data: await this.svc.outbound(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '出库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
-  // ========== 退还 ==========
+  // ========== 退还（库管直接操作）==========
   @Post('return') async returnItem(@Body() b: any, @Request() req: any) {
     if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
     try { return { code: 0, data: await this.svc.returnItem(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '退还成功' }; } catch(e) { throw new HttpException(e.message, 400); }
@@ -73,12 +73,35 @@ export class InventoryController {
   }
   @Get('transfers') async listTransfers(@Query() q: any) { return { code: 0, data: await this.svc.listTransfers(q) }; }
 
-  // ========== 小程序接口 ==========
-  @Post('technician/outbound') async technicianOutbound(@Body() b: any, @Request() req: any) {
-    try { return { code: 0, data: await this.svc.technicianOutbound(b, req.user.userId), message: '领用成功' }; } catch(e) { throw new HttpException(e.message, 400); }
+  // ========== 师傅个人库存 ==========
+  @Get('my-stock') async myStock(@Request() req: any) {
+    return { code: 0, data: await this.svc.getMyStock(req.user.userId) };
   }
-  @Post('technician/return') async technicianReturn(@Body() b: any, @Request() req: any) {
-    try { return { code: 0, data: await this.svc.technicianReturn(b, req.user.userId), message: '退还成功' }; } catch(e) { throw new HttpException(e.message, 400); }
+
+  // ========== 领用申请（师傅发起）==========
+  @Post('requisition') async createRequisition(@Body() b: any, @Request() req: any) {
+    try { return { code: 0, data: await this.svc.createRequisition(b, req.user.userId), message: '领用申请已提交' }; } catch(e) { throw new HttpException(e.message, 400); }
+  }
+
+  // ========== 退还申请（师傅发起）==========
+  @Post('return-request') async createReturnRequest(@Body() b: any, @Request() req: any) {
+    try { return { code: 0, data: await this.svc.createReturnRequest(b, req.user.userId), message: '退还申请已提交' }; } catch(e) { throw new HttpException(e.message, 400); }
+  }
+
+  // ========== 审批申请（库管）==========
+  @Post('requisition/:id/approve') async approveRequisition(@Param('id') id: string, @Body() b: any, @Request() req: any) {
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    try { return { code: 0, data: await this.svc.approveRequisition(id, req.user.userId, b.approved !== false, b.items, b.rejectReason), message: b.approved !== false ? '已批准' : '已拒绝' }; } catch(e) { throw new HttpException(e.message, 400); }
+  }
+
+  // ========== 从个人库存使用备件（工单场景）==========
+  @Post('use-from-stock') async useFromStock(@Body() b: any, @Request() req: any) {
+    try { return { code: 0, data: await this.svc.useFromStock(b, req.user.userId), message: '已使用' }; } catch(e) { throw new HttpException(e.message, 400); }
+  }
+
+  // ========== 查询申请单 ==========
+  @Get('requisitions') async listRequisitions(@Query() q: any) {
+    return { code: 0, data: await this.svc.listRequisitions(q) };
   }
 
   // ========== 查询 ==========

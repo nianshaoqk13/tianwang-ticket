@@ -1,0 +1,37 @@
+<!--pages/my-stock/my-stock.wxml-->
+<view class="container">
+  <!-- 汇总卡片 -->
+  <view class="summary-card">
+    <view class="summary-item">
+      <text class="summary-num">{{totalItems}}</text>
+      <text class="summary-label">物料种类</text>
+    </view>
+    <view class="summary-actions">
+      <button class="btn-outline" size="mini" bindtap="goRequest">+ 申请领用</button>
+      <button class="btn-outline" size="mini" bindtap="goReturn">↩ 退还</button>
+    </view>
+  </view>
+
+  <!-- 备件列表 -->
+  <view wx:if="{{items.length > 0}}" class="stock-list">
+    <view wx:for="{{items}}" wx:key="id" class="stock-card">
+      <view class="flex flex-between">
+        <view class="flex flex-column" style="gap: 4rpx;">
+          <text class="item-name">{{item.name}}</text>
+          <text class="text-muted">{{item.code}} · {{item.category}} {{item.specification}}</text>
+        </view>
+        <view class="qty-badge">
+          <text class="qty-num">{{item.quantity}}</text>
+          <text class="qty-unit">{{item.unit}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
+    <text>🎒</text>
+    <text class="empty-text">暂无备件</text>
+    <text class="empty-hint">去申请领用一些备件吧</text>
+    <button class="btn-primary" size="mini" bindtap="goRequest">申请领用</button>
+  </view>
+</view>

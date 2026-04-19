@@ -39,6 +39,9 @@ model User {
   transferRequests InventoryTransfer[] @relation("TransferRequester")
   transferApprovals InventoryTransfer[] @relation("TransferApprover")
   transferReceives InventoryTransfer[] @relation("TransferReceiver")
+  techInventory      TechnicianInventory[] @relation("TechInventory")
+  requisitionRequests Requisition[] @relation("RequisitionRequester")
+  requisitionApprovals Requisition[] @relation("RequisitionApprover")
 
   @@map("users")
 }
@@ -169,6 +172,7 @@ model Ticket {
   attachments   TicketAttachment[]
   operationLogs OperationLog[]
   inventoryTransactions InventoryTransaction[]
+  requisitions Requisition[]
 
   // ========== 建设工单4步流程 ==========
   currentStep       Int              @default(1)          // 当前步骤 1-4
@@ -283,6 +287,8 @@ model InventoryItem {
 
   transactions  InventoryTransaction[]
   transfers     InventoryTransfer[]
+  techInventory TechnicianInventory[]
+  requisitionItems RequisitionItem[]
 
   @@map("inventory_items")
 }
@@ -363,4 +369,70 @@ model InventoryTransfer {
   @@index([requesterId])
   @@index([createdAt])
   @@map("inventory_transfers")
+}
+
+
+// ========== 师傅个人库存 ==========
+
+model TechnicianInventory {
+  id         String   @id @default(uuid())
+  itemId     String   @map("item_id")
+  item       InventoryItem @relation(fields: [itemId], references: [id])
+  userId     String   @map("user_id")
+  user       User     @relation("TechInventory", fields: [userId], references: [id])
+  quantity   Int      @default(0) // 师傅持有的数量
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@unique([itemId, userId])
+  @@index([userId])
+  @@map("technician_inventory")
+}
+
+// ========== 领用/退还申请 ==========
+
+enum RequisitionType {
+  REQUISITION   // 领用申请
+  RETURN        // 退还申请
+}
+
+enum RequisitionStatus {
+  PENDING       // 待审批
+  APPROVED      // 已批准
+  REJECTED      // 已拒绝
+}
+
+model Requisition {
+  id           String            @id @default(uuid())
+  type         RequisitionType                            // 领用 or 退还
+  status       RequisitionStatus  @default(PENDING)
+  requesterId  String            @map("requester_id")
+  requester    User              @relation("RequisitionRequester", fields: [requesterId], references: [id])
+  approverId   String?           @map("approver_id")
+  approver     User?             @relation("RequisitionApprover", fields: [approverId], references: [id])
+  approvedAt   DateTime?         @map("approved_at")
+  remark       String?                                   // 申请备注
+  rejectReason String?           @map("reject_reason")   // 拒绝原因
+  ticketId     String?           @map("ticket_id")       // 关联工单（可选）
+  ticket       Ticket?           @relation(fields: [ticketId], references: [id])
+  items        RequisitionItem[]
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([requesterId])
+  @@index([createdAt])
+  @@map("requisitions")
+}
+
+model RequisitionItem {
+  id              String       @id @default(uuid())
+  requisitionId   String       @map("requisition_id")
+  requisition     Requisition  @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  itemId          String       @map("item_id")
+  item            InventoryItem @relation(fields: [itemId], references: [id])
+  quantity        Int                                   // 申请数量
+  approvedQty     Int?         @map("approved_qty")     // 批准数量（审批时可调整）
+
+  @@map("requisition_items")
 }
