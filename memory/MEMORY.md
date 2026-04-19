@@ -963,3 +963,44 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 *最后更新: 2026-04-19 13:12 GMT+8*
 *Git HEAD: 7a88497*
 *系统状态: 后端在线，前端已编译，小程序 v1.2.1 体验版，库存盘点双端可用*
+
+---
+
+## 📋 2026-04-19 Session 工作汇总（22:00 GMT+8 — 小程序审查修复+微信后台配置）
+
+**Commit: 61fe54a** — fix: 小程序v1.5.0全面审查修复+优化（18 files, +86 -21）
+**Commit: d1e1bef** — docs: 更新开发记录+踩坑清单（3 files, +87 -2）
+
+### 审查修复
+
+#### 🔴 修复的 Bug（11项）
+1. userInfo 为 null 时 index/profile 页面崩溃 — 添加 wx:if 守卫 + null 兜底
+2. ticket-detail 审批按钮不显示 — userInfo.role 未注入 page data，onLoad 注入
+3. 工单 creator/assignee 为 null 崩溃 — 三元表达式兜底
+4. 设备 category 为 null 崩溃 — 三元表达式兜底
+5. 建设工单 description 强制必填不合理 — NEW_BUILD 类型跳过校验
+6. inventory-check 大列表 wx:if 逐项过滤卡顿 — JS 预过滤 filteredItems
+7. 生产代码残留 console.log（18处）— 全部清除
+8. profile 统计数据不完整 — 新增待处理/处理中统计
+9. login 已登录用户闪烁登录页 — onShow 自动跳转
+10. 设备状态缺少 DECOMMISSIONED 文案 — 已补充「已停用」
+11. 版本号 1.4.1 → 1.5.0
+
+#### Nginx 修复
+- HTTPS /uploads/ 被 .gz 敏感文件规则拦截 → 移除 gz 扩展名拦截（保留 env/log/bak/sql）
+
+#### 微信公众平台配置
+- 服务器域名已配好：request/uploadFile/downloadFile → https://yxtx.setbug.cn
+- 接口设置：批量申请了全部 7 个地理位置接口（wx.getLocation 等）
+- 注意：微信后台的确认弹窗使用了反爬保护（WeUI dialog + 反爬层），自动化工具无法点击确定按钮，需用户在浏览器中手动操作
+
+#### 小程序版本
+- v1.5.0 体验版已上传
+- 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-1.5.0.png
+- 下载包: http://yxtx.setbug.cn/uploads/mini-app-2026041914013.tar.gz
+
+#### 待完成
+- 微信后台 wx.getLocation 接口确认（需用户在360浏览器手动点「开通」→「确定」）
+- 小程序提审 → 全量发布
+- 微信认证未完成
+- 小程序备案未完成

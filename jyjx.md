@@ -292,3 +292,27 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **修复：** JS 中预过滤为 filteredItems 数组，wxml 直接 
 **教训：** 大列表过滤应在 JS 层完成，不要在 wxml 中用 wx:if 逐项判断
 
+### 坑 27：tr 命令删除 CRLF 会损坏 UTF-8 多字节字符（04-19新增）
+**症状：** tr -d \r 后 JS 文件中中文字符和部分英文字符被损坏（Promise→Pomise，return→etun 等）
+**根因：** tr 按字节操作，UTF-8 中文多字节序列中可能包含 0x0D（\r）字节，被误删
+**修复：** 使用 dos2unix 或 perl -pi -e 's/\r\n/\n/' 安全处理
+**教训：** 永远不要用 tr 处理可能含多字节字符的文件，用 dos2unix 或 perl
+
+### 坑 28：wxml 中引用未注入 page data 的变量（04-19新增）
+**症状：** wx:if="{{userInfo.role === 'ADMIN'}}" 条件永远为 false
+**根因：** WXML 中 userInfo 必须存在于 Page data 中（通过 setData 注入），不能直接访问 app.globalData
+**修复：** 在 onLoad/onShow 中 this.setData({ userInfo: app.globalData.userInfo })
+**教训：** 小程序 WXML 只能访问 Page data 中的属性，不能访问全局变量
+
+### 坑 29：inventory-check wxml 中 wx:if 逐项过滤性能问题（04-19新增）
+**症状：** 物料列表超过 100 项时搜索/筛选卡顿
+**根因：** wx:for="{{items}}" wx:if="{{!keyword || ...}}" 每次渲染都遍历全部 items 判断 wx:if
+**修复：** JS 中预过滤为 filteredItems 数组，wxml 直接 wx:for="{{filteredItems}}"
+**教训：** 大列表过滤应在 JS 层完成，不要在 wxml 中用 wx:if 逐项判断
+
+### 坑 30：微信后台 WeUI 反爬弹窗无法自动化操作（04-19新增）
+**症状：** 自动化工具（Playwright/Puppeteer）无法点击微信后台的确认弹窗按钮
+**根因：** 弹窗使用 z-index: 2147483647 的 SVG 反爬层覆盖，内容不在标准 DOM 树中，elementFromPoint 检测不到，window.confirm 覆盖无效
+**修复：** 无自动化解决方案，需用户在真实浏览器中手动操作
+**教训：** 微信公众平台有反爬保护，关键操作需用户手动确认
+
