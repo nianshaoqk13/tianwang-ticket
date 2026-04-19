@@ -47,6 +47,8 @@ Page({
       return;
     }
     // 每次进入：地图干干净净
+    this._lastFilterDevices = [];
+    this._lastAllDevices = [];
     this.setData({
       markers: [],
       showDevicePanel: false,
@@ -66,6 +68,7 @@ Page({
       const res = await app.request({ url: '/devices/map' });
       const list = res.data || [];
       const withCoord = list.filter(d => d.latitude && d.longitude);
+      this._lastAllDevices = list;
       this.setData({
         onlineCount: list.filter(d => d.status === 'ONLINE').length,
         faultCount: list.filter(d => d.status === 'FAULT').length,
