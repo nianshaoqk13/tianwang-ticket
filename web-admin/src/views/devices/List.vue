@@ -18,6 +18,7 @@
         <el-form-item style="float: right" v-if="userStore.isManager">
           <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
           <el-button @click="showImport"><el-icon><Upload /></el-icon> CSV 导入</el-button>
+            <el-button type="warning" @click="showNewBuildImport"><el-icon><Upload /></el-icon> 新建设备导入</el-button>
           <el-button type="primary" @click="showCreate"><el-icon><Plus /></el-icon> 添加设备</el-button>
         </el-form-item>
       </el-form>
@@ -139,6 +140,27 @@
         <el-button type="primary" @click="handleImport" :loading="importing">开始导入</el-button>
       </template>
     </el-dialog>
+
+    <!-- 新建设备导入对话框 -->
+    <el-dialog v-model="newBuildImportVisible" title="CSV 批量导入新建设备" width="550px">
+      <div style="margin-bottom: 16px; background: #fdf6ec; padding: 12px; border-radius: 4px; border: 1px solid #faecd8">
+        <p style="margin: 0 0 8px; color: #e6a23c; font-weight: bold">🏗️ 新建设备导入</p>
+        <p style="margin: 0; font-size: 13px; color: #666">导入后设备状态为「待建设」，并自动为每台设备创建建设工单（4步流程：基础→放线→立杆→安装调试）</p>
+      </div>
+      <div style="margin-bottom: 16px">
+        <p style="font-size: 13px; color: #666">必填: <code>设备编号</code> <code>设备名称</code> <code>经度</code> <code>纬度</code> | 可选: <code>区域</code> <code>设备分类</code> <code>位置描述</code> <code>负责人</code> <code>坐标来源</code></p>
+      </div>
+      <el-upload drag :auto-upload="false" :limit="1" accept=".csv" :on-change="onNewBuildFileChange" :file-list="newBuildFileList">
+        <el-icon style="font-size: 48px; color: #409eff"><UploadFilled /></el-icon>
+        <div>拖拽 CSV 文件到此处，或点击上传</div>
+        <template #tip><div style="margin-top: 8px; color: #999; font-size: 12px">仅支持 .csv 格式文件</div></template>
+      </el-upload>
+      <template #footer>
+        <el-button type="success" @click="downloadNewBuildTemplate"><el-icon><Download /></el-icon> 下载模板</el-button>
+        <el-button @click="newBuildImportVisible = false">取消</el-button>
+        <el-button type="warning" @click="handleNewBuildImport" :loading="newBuildImporting">开始导入并创建工单</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -151,7 +173,10 @@ import { ElMessage } from 'element-plus';
 const userStore = useUserStore();
 const loading = ref(false);
 const saving = ref(false);
-const importing = ref(false);
+const importing = ref(false)
+const newBuildImportVisible = ref(false)
+const newBuildFileList = ref<any[]>([])
+const newBuildImporting = ref(false);
 const devices = ref<any[]>([]);
 const categories = ref<any[]>([]);
 const childCategories = ref<any[]>([]);
@@ -280,6 +305,52 @@ async function handleImport() {
     importVisible.value = false;
     loadData();
   } finally { importing.value = false; }
+}
+
+let newBuildImportFile: File | null = null;
+
+function showNewBuildImport() { 
+  newBuildImportVisible.value = true; 
+  newBuildFileList.value = []; 
+  newBuildImportFile = null; 
+}
+
+function onNewBuildFileChange(file: any) { 
+  newBuildImportFile = file.raw; 
+  newBuildFileList.value = [file]; 
+}
+
+async function downloadNewBuildTemplate() {
+  try {
+    const res = await deviceApi.getCsvTemplateNewBuild();
+    const blob = new Blob(['\uFEFF' + res.data.csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = res.data.filename || '新建设备导入模板.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e: any) {
+    ElMessage.error(e.message || '下载失败');
+  }
+}
+
+async function handleNewBuildImport() {
+  if (!newBuildImportFile) { ElMessage.warning('请先选择 CSV 文件'); return; }
+  newBuildImporting.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', newBuildImportFile);
+    const res = await deviceApi.importNewBuild(formData);
+    ElMessage.success(res.message || '导入成功');
+    newBuildImportVisible.value = false;
+    newBuildFileList.value = [];
+    loadData();
+  } catch(e: any) {
+    ElMessage.error(e.message || '导入失败');
+  } finally {
+    newBuildImporting.value = false;
+  }
 }
 
 onMounted(() => { loadData(); loadCategories(); });

@@ -365,4 +365,146 @@ export class DevicesService {
     return null;
   }
 
+
+  // ========== 新建设备导入 ==========
+  generateNewBuildCsvTemplate(): string {
+    const header = '设备编号,设备名称,区域,设备分类,经度,纬度,位置描述,负责人,坐标来源';
+    const example1 = 'CAM-NB-001,东门新建摄像头,广安区,天网赋能项目,116.397428,39.90923,东城区东华门街道,tech01,wgs84';
+    const example2 = 'CAM-NB-002,西门新建摄像头,经开区,天网维护,116.397500,39.909230,西城区西长安街,tech01,gcj02';
+    const example3 = 'CAM-NB-003,北门新建摄像头,岳池县,天网新建2026,116.404,39.915,东城区北池子大街,,bd09';
+    const note1 = '# 此模板用于导入待新建的设备，导入后自动创建建设工单(NEW_BUILD)';
+    const note2 = '# 设备状态自动设为 OFFLINE(待建设)，建设完成后自动变为 ONLINE';
+    const note3 = '# 坐标来源: wgs84(GPS/手机), gcj02(高德/腾讯), bd09(百度), 留空默认wgs84';
+    const note4 = '# 区域和设备分类: 请使用系统中已有的分类名称，留空则不关联分类';
+    const note5 = '# 负责人: 填写用户名(如tech01)，留空则不指派';
+    return [header, example1, example2, example3, note1, note2, note3, note4, note5].join(String.fromCharCode(10));
+  }
+
+  async importNewBuildDevices(csvContent: string, userId: string) {
+    const rows = this.parseCsvRows(csvContent);
+    if (rows.length < 2) throw new Error('CSV 文件为空或只有表头');
+
+    const header = rows[0].map(h => h.trim().toLowerCase());
+    const codeIdx = header.findIndex(h => h.includes('编号') || h === 'code');
+    const nameIdx = header.findIndex(h => h.includes('名称') || h === 'name');
+    const lngIdx = header.findIndex(h => h.includes('经度') || h === 'longitude' || h === 'lng');
+    const latIdx = header.findIndex(h => h.includes('纬度') || h === 'latitude' || h === 'lat');
+    const locationIdx = header.findIndex(h => h.includes('位置') || h === 'location');
+    const regionIdx = header.findIndex(h => h === '区域' || h.includes('地区') || h === 'region');
+    const categoryIdx = header.findIndex(h => h === '设备分类' || h.includes('项目') || h === 'category');
+    const assigneeIdx = header.findIndex(h => h.includes('负责人') || h === 'assignee');
+
+    if (codeIdx === -1 || nameIdx === -1 || lngIdx === -1 || latIdx === -1) {
+      throw new Error('CSV 必须包含: 设备编号/编码、设备名称、经度/longitude、纬度/latitude');
+    }
+
+    // 预加载分类
+    const allCategories = await this.prisma.deviceCategory.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, parentId: true, level: true },
+    });
+    const regionMap: Record<string, { id: string; children: Record<string, string> }> = {};
+    for (const cat of allCategories) {
+      if (cat.level === 1) regionMap[cat.name] = { id: cat.id, children: {} };
+    }
+    for (const cat of allCategories) {
+      if (cat.level === 2 && cat.parentId) {
+        const parentRegion = Object.keys(regionMap).find(k => regionMap[k].id === cat.parentId);
+        if (parentRegion) regionMap[parentRegion].children[cat.name] = cat.id;
+      }
+    }
+
+    // 预加载用户
+    const users = await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true, username: true } });
+    const userMap: Record<string, string> = {};
+    users.forEach(u => { userMap[u.username] = u.id; });
+
+    let success = 0, failed = 0;
+    const errors: string[] = [];
+    const ticketNos: string[] = [];
+
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const code = (cols[codeIdx] || '').trim();
+      const name = (cols[nameIdx] || '').trim();
+      const rawLng = this.parseCoordinate((cols[lngIdx] || '').trim());
+      const rawLat = this.parseCoordinate((cols[latIdx] || '').trim());
+
+      if (!code || !name) { failed++; errors.push(`第${i + 1}行: 缺少编号或名称`); continue; }
+      if (rawLng === null || rawLat === null) { failed++; errors.push(`第${i + 1}行: 经纬度无效`); continue; }
+
+      // 坐标转换
+      const coordSource = (cols[header.length - 1] || '').trim().toLowerCase();
+      let longitude: number, latitude: number;
+      if (coordSource === 'bd09' || coordSource === '百度') {
+        [longitude, latitude] = bd09ToGcj02(rawLng, rawLat);
+      } else if (coordSource === 'gcj02' || coordSource === '高德' || coordSource === '腾讯') {
+        longitude = rawLng; latitude = rawLat;
+      } else {
+        [longitude, latitude] = wgs84ToGcj02(rawLng, rawLat);
+      }
+
+      // 匹配区域和分类
+      let categoryId: string | null = null;
+      const regionName = regionIdx >= 0 ? (cols[regionIdx] || '').trim() : '';
+      const categoryName = categoryIdx >= 0 ? (cols[categoryIdx] || '').trim() : '';
+      if (regionName && categoryName) {
+        const region = regionMap[regionName];
+        if (region && region.children[categoryName]) categoryId = region.children[categoryName];
+      } else if (regionName) {
+        const region = regionMap[regionName];
+        if (region) { const first = Object.values(region.children)[0]; if (first) categoryId = first; }
+      }
+
+      // 负责人
+      const assigneeName = assigneeIdx >= 0 ? (cols[assigneeIdx] || '').trim() : '';
+      const assigneeId = assigneeName && userMap[assigneeName] ? userMap[assigneeName] : undefined;
+
+      try {
+        // 创建或更新设备（状态为 OFFLINE = 待建设）
+        let device: any;
+        const existing = await this.prisma.device.findUnique({ where: { code } });
+        if (existing) {
+          device = await this.prisma.device.update({
+            where: { code },
+            data: { name, longitude, latitude, categoryId: categoryId || existing.categoryId, location: cols[locationIdx] || existing.location, type: '新建', status: 'OFFLINE' },
+          });
+        } else {
+          device = await this.prisma.device.create({
+            data: { code, name, longitude, latitude, categoryId, location: cols[locationIdx] || '', type: '新建', status: 'OFFLINE' },
+          });
+        }
+
+        // 生成工单号
+        const ticketNo = 'TW' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 6).toUpperCase();
+
+        // 创建建设工单
+        await this.prisma.ticket.create({
+          data: {
+            ticketNo,
+            title: name + ' - 新建安装',
+            description: '设备编号: ' + code + '\n位置: ' + (cols[locationIdx] || '待定') + '\n需要进行新建安装',
+            type: 'NEW_BUILD' as any,
+            priority: 'NORMAL' as any,
+            status: assigneeId ? 'ASSIGNED' as any : 'PENDING' as any,
+            deviceId: device.id,
+            creatorId: userId,
+            assigneeId,
+            currentStep: 1,
+            step1Status: 'pending',
+          },
+        });
+
+        ticketNos.push(ticketNo);
+        success++;
+      } catch (e) {
+        failed++;
+        errors.push(`第${i + 1}行: ${e.message}`);
+      }
+    }
+
+    this.logger.log(`新建设备导入: 成功 ${success}, 失败 ${failed}, 生成工单 ${ticketNos.length}`);
+    return { success, failed, errors: errors.slice(0, 20), ticketNos };
+  }
+
 }

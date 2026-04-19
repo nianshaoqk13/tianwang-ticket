@@ -47,6 +47,13 @@ export class DevicesController {
     return { code: 0, data: { csv, filename: '设备导入模板.csv' } };
   }
 
+  @Get('csv-template-new-build')
+  @ApiOperation({ summary: '下载新建设备导入模板' })
+  async csvTemplateNewBuild() {
+    const csv = this.devicesService.generateNewBuildCsvTemplate();
+    return { code: 0, data: { csv, filename: '新建设备导入模板.csv' } };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '设备详情' })
   async detail(@Param('id') id: string) {
@@ -85,6 +92,33 @@ export class DevicesController {
       }
       const data = await this.devicesService.importCsv(csvContent);
       return { code: 0, data, message: `导入完成: 成功${data.success}条, 失败${data.failed}条` };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Post('import-new-build')
+  @ApiOperation({ summary: 'CSV 导入新建设备（自动创建建设工单）' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async importNewBuild(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    if (!file) throw new HttpException('请选择 CSV 文件', HttpStatus.BAD_REQUEST);
+    try {
+      let csvContent: string;
+      const buf = file.buffer;
+      if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+        csvContent = buf.toString('utf-8').slice(1);
+      } else {
+        const utf8 = buf.toString('utf-8');
+        if (utf8.includes('\uFFFD') || /\uFFFD/.test(utf8)) {
+          csvContent = iconv.decode(buf, 'gbk');
+        } else {
+          csvContent = utf8;
+        }
+      }
+      const data = await this.devicesService.importNewBuildDevices(csvContent, req.user.userId);
+      return { code: 0, data, message: `导入完成: 成功${data.success}台设备, 生成${data.ticketNos?.length || 0}个建设工单` };
     } catch (e) {
       throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
     }

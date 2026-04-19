@@ -24,6 +24,7 @@ export const ticketApi = {
 export const deviceApi = {
   list: (params?: any) => apiGet('/devices', params),
   importCsv: (formData: FormData) => apiPost('/devices/import', formData),
+  importNewBuild: (formData: FormData) => apiPost('/devices/import-new-build', formData),
   detail: (id: string) => apiGet(`/devices/${id}`),
   create: (data: any) => apiPost('/devices', data),
   update: (id: string, data: any) => apiPut(`/devices/${id}`, data),
@@ -32,6 +33,7 @@ export const deviceApi = {
   mapDevices: (keyword?: string, status?: string) => apiGet('/devices/map', { keyword, status }),
   search: (keyword: string) => apiGet('/devices/search', { keyword }),
   getCsvTemplate: () => apiGet('/devices/csv-template'),
+  getCsvTemplateNewBuild: () => apiGet('/devices/csv-template-new-build'),
 };
 
 // ========== 设备分类 ==========
