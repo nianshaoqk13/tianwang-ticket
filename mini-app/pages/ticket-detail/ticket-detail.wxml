@@ -21,11 +21,11 @@
       </view>
       <view class="info-item">
         <text class="info-label">创建人</text>
-        <text class="info-value">{{ticket.creator.realName}}</text>
+        <text class="info-value">{{ticket.creator ? ticket.creator.realName : '未知'}}</text>
       </view>
       <view class="info-item">
         <text class="info-label">指派人</text>
-        <text class="info-value">{{ticket.assignee.realName || '未指派'}}</text>
+        <text class="info-value">{{ticket.assignee ? ticket.assignee.realName : '未指派'}}</text>
       </view>
       <view class="info-item" wx:if="{{ticket.device}}">
         <text class="info-label">关联设备</text>

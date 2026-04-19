@@ -33,7 +33,7 @@
 
   <!-- 盘点列表 -->
   <view class="check-list">
-    <view class="check-item" wx:for="{{items}}" wx:key="id" wx:if="{{!keyword || item.name.indexOf(keyword) >= 0 || item.code.indexOf(keyword) >= 0}}">
+    <view class="check-item" wx:for="{{filteredItems}}" wx:key="id">
       <view class="check-item-header">
         <view class="check-item-info">
           <text class="check-item-name">{{item.name}}</text>

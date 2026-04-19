@@ -13,6 +13,12 @@ Page({
     wxCode: '',
   },
 
+  onShow() {
+    if (app.globalData.token) {
+      wx.switchTab({ url: '/pages/index/index' });
+    }
+  },
+
   onUsernameInput(e) { this.setData({ username: e.detail.value }); },
   onPasswordInput(e) { this.setData({ password: e.detail.value }); },
   onBindUsernameInput(e) { this.setData({ bindUsername: e.detail.value }); },

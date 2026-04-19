@@ -199,7 +199,6 @@ Page({
               fileType: 'jpg',
               quality: 0.85,
               success: (r) => {
-                console.log('[WM] 水印成功:', w + 'x' + h, lines);
                 resolve(r.tempFilePath);
               },
               fail: (err) => {

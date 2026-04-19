@@ -1,8 +1,8 @@
 <!--pages/profile/profile.wxml-->
-<view class="container">
+<view class="container" wx:if="{{userInfo}}">
   <view class="card user-card">
     <view class="flex" style="align-items: center; gap: 24rpx;">
-      <view class="avatar-large">{{userInfo.realName[0]}}</view>
+      <view class="avatar-large">{{userInfo.realName ? userInfo.realName[0] : '?'}}</view>
       <view class="flex flex-column">
         <text class="user-name">{{userInfo.realName}}</text>
         <text class="text-muted">{{userInfo.role === 'TECHNICIAN' ? '维护人员' : userInfo.role === 'MANAGER' ? '运维主管' : '管理员'}}</text>
@@ -15,6 +15,14 @@
   <view class="card">
     <text class="card-title">我的统计</text>
     <view class="my-stats-row">
+      <view class="my-stat">
+        <text class="my-stat-num" style="color: #fa8c16;">{{myStats.pending || 0}}</text>
+        <text class="text-muted">待处理</text>
+      </view>
+      <view class="my-stat">
+        <text class="my-stat-num" style="color: #1890ff;">{{myStats.inProgress || 0}}</text>
+        <text class="text-muted">处理中</text>
+      </view>
       <view class="my-stat">
         <text class="my-stat-num">{{myStats.assigned}}</text>
         <text class="text-muted">关联工单</text>
@@ -43,7 +51,6 @@
       <text class="menu-text">我的备件</text>
       <text class="menu-arrow">›</text>
     </view>
-    <!-- 库管/管理员：审批 + 入库出库 -->
     <view wx:if="{{userInfo.role !== 'TECHNICIAN'}}" class="menu-item" bindtap="goApprove">
       <text class="menu-icon">✅</text>
       <text class="menu-text">领用审批</text>
@@ -75,7 +82,7 @@
     <view class="menu-item">
       <text class="menu-icon">ℹ️</text>
       <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.4.0</text>
+      <text class="text-muted">v1.5.0</text>
     </view>
   </view>
 

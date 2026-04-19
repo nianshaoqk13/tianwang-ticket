@@ -22,6 +22,15 @@ Page({
       const total = res.data.total || 0;
       this.setData({ 'myStats.assigned': total });
     } catch(e) {}
+    try {
+      const dashRes = await app.request({ url: '/dashboard/stats' });
+      if (dashRes.data && dashRes.data.tickets) {
+        this.setData({
+          'myStats.pending': dashRes.data.tickets.pending || 0,
+          'myStats.inProgress': dashRes.data.tickets.inProgress || 0,
+        });
+      }
+    } catch(e) {}
   },
 
   handleLogout() {

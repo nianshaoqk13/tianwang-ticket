@@ -10,6 +10,7 @@ Page({
     keyword: '',
     showMode: 'all',  // all | diff | profit | loss
     stats: { total: 0, diff: 0, profit: 0, loss: 0 },
+    filteredItems: [],
   },
 
   onShow() {
@@ -31,6 +32,7 @@ Page({
       items.forEach(i => { actualCounts[i.id] = i.stockQty; });
       this.setData({ items, actualCounts, loading: false });
       this.updateStats();
+      this._refreshFiltered();
     } catch(e) {
       this.setData({ loading: false });
     }
@@ -38,11 +40,13 @@ Page({
 
   onSearch(e) {
     this.setData({ keyword: e.detail.value });
+    this._refreshFiltered();
   },
 
   onShowModeChange(e) {
     const modes = ['all', 'diff', 'profit', 'loss'];
     this.setData({ showMode: modes[e.detail.value] });
+    this._refreshFiltered();
   },
 
   onCountInput(e) {
@@ -53,6 +57,7 @@ Page({
     this.setData({ actualCounts });
     this.updateItemDiff(id);
     this.updateStats();
+    this._refreshFiltered();
   },
 
   updateItemDiff(id) {
@@ -91,6 +96,9 @@ Page({
     else if (this.data.showMode === 'loss') items = items.filter(i => i.diff < 0);
     return items;
   },
+  _refreshFiltered() {
+    this.setData({ filteredItems: this.getFilteredItems() });
+  },
 
   resetAll() {
     const actualCounts = {};
@@ -98,6 +106,7 @@ Page({
     this.setData({ actualCounts });
     this.data.items.forEach(i => this.updateItemDiff(i.id));
     this.updateStats();
+    this._refreshFiltered();
   },
 
   async submitCheck() {

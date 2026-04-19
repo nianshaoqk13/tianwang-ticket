@@ -241,7 +241,7 @@ Page({
   async handleSubmit() {
     const { title, description } = this.data.form;
     if (!title) { wx.showToast({ title: '请输入工单标题', icon: 'none' }); return; }
-    if (!description) { wx.showToast({ title: '请输入问题描述', icon: 'none' }); return; }
+    if (!description && this.data.form.type !== 'NEW_BUILD') { wx.showToast({ title: '请输入问题描述', icon: 'none' }); return; }
     this.setData({ submitting: true });
     try {
       let photoUrls = [];

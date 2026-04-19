@@ -16,7 +16,7 @@
     </view>
     <text class="device-name">{{item.name}}</text>
     <view class="device-meta">
-      <text class="text-muted">{{item.category.name || '未分类'}}</text>
+      <text class="text-muted">{{item.category ? item.category.name : '未分类'}}</text>
       <text class="text-muted">·</text>
       <text class="text-muted">{{item.location || '无位置'}}</text>
     </view>

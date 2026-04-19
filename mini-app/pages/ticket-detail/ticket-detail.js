@@ -19,6 +19,7 @@ Page({
     completePhotos: [],
     completing: false,
     myId: '',
+    userInfo: null,
     solutionOptions: [
       '无电-空开跳闸', '无电-线路断开', '无电-线路短路',
       '无电-电表欠费', '无电-其他（请填写）',
@@ -30,7 +31,7 @@ Page({
   },
 
   onLoad(options) {
-    this.setData({ myId: app.globalData.userInfo?.id || '' });
+    this.setData({ myId: app.globalData.userInfo?.id || '', userInfo: app.globalData.userInfo || {} });
     this._requestCameraAuth();
     if (options.id) {
       this.ticketId = options.id;
@@ -177,7 +178,7 @@ Page({
 
             wx.canvasToTempFilePath({
               canvas: canvas, fileType: 'jpg', quality: 0.85,
-              success: (r) => { console.log('[WM] 水印成功:', w + 'x' + h, lines); resolve(r.tempFilePath); },
+              success: (r) => { resolve(r.tempFilePath); },
               fail: (err) => { console.error('[WM] 导出失败:', JSON.stringify(err)); resolve(filePath); },
             }, this);
           } catch (e) {
