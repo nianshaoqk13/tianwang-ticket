@@ -90,7 +90,19 @@ Page({
       wx.redirectTo({ url: '/pages/login/login' });
       return;
     }
-    // 不自动加载所有设备，只加载统计数据
+    // 每次进入页面都重置显示状态，地图保持干净
+    this.setData({
+      markers: [],
+      filteredDevices: [],
+      showDevicePanel: false,
+      selectedDevice: null,
+      deviceFields: [],
+      filterStatus: '',
+      searchKeyword: '',
+      searchResults: [],
+      showSearchResult: false,
+    });
+    // 只加载统计数据（不显示标记）
     this.loadStats();
   },
 
