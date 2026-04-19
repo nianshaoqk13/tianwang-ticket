@@ -3,12 +3,12 @@
     <!-- 顶部浮动工具栏 -->
     <div class="map-toolbar">
       <div class="toolbar-left">
-        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 260px" @input="onSearch" @clear="searchResults = []">
+        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 260px" @input="onSearch" @clear="onClearSearch">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
       </div>
       <div class="toolbar-center">
-        <el-radio-group v-model="filterStatus" size="small" @change="loadMapData">
+        <el-radio-group v-model="filterStatus" size="small" @change="onFilterChange">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="ONLINE">在线</el-radio-button>
           <el-radio-button value="OFFLINE">离线</el-radio-button>
@@ -20,13 +20,13 @@
         <span class="stat-dot online"></span>{{ onlineCount }}
         <span class="stat-dot fault"></span>{{ faultCount }}
         <span class="stat-dot offline"></span>{{ offlineCount }}
-        <el-button size="small" circle @click="loadMapData"><el-icon><Refresh /></el-icon></el-button>
+        <el-button size="small" circle @click="refreshMap"><el-icon><Refresh /></el-icon></el-button>
       </div>
     </div>
 
     <!-- 搜索下拉 -->
     <div v-if="searchResults.length > 0 && searchKeyword" class="search-dropdown">
-      <div class="search-item" v-for="item in searchResults" :key="item.id" @click="locateDevice(item)">
+      <div class="search-item" v-for="item in searchResults" :key="item.id" @click="onSelectDevice(item)">
         <span class="dot" :style="{ background: statusColor(item.status) }"></span>
         <b>{{ item.code }}</b>&nbsp;{{ item.name }}
         <span class="search-loc">{{ item.location }}</span>
@@ -35,21 +35,50 @@
 
     <!-- 地图 -->
     <div id="map-container"></div>
+
+    <!-- 设备详情面板 -->
+    <transition name="slide-right">
+      <div v-if="selectedDevice" class="device-panel">
+        <div class="panel-header">
+          <div class="panel-dot" :style="{ background: statusColor(selectedDevice.status) }"></div>
+          <div class="panel-title-wrap">
+            <div class="panel-name">{{ selectedDevice.name }}</div>
+            <div class="panel-code">{{ selectedDevice.code }}</div>
+          </div>
+          <el-button text @click="closePanel" style="font-size: 18px; padding: 4px">✕</el-button>
+        </div>
+        <div class="panel-body">
+          <div class="panel-field" v-for="f in deviceFields" :key="f.key">
+            <span class="field-label">{{ f.label }}</span>
+            <span class="field-value" :class="{ 'status-tag': f.key === 'status' }" :style="f.key === 'status' ? { color: statusColor(selectedDevice.status) } : {}">{{ f.value }}</span>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <el-button type="primary" plain size="small" @click="openInNewTab('/devices/list')">📋 设备详情</el-button>
+          <el-button type="success" plain size="small" @click="openInNewTab('/tickets/create')">📝 创建工单</el-button>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { deviceApi } from '@/api';
+import { useRouter } from 'vue-router';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
+const router = useRouter();
 const searchKeyword = ref('');
 const filterStatus = ref('');
 const devices = ref<any[]>([]);
 const searchResults = ref<any[]>([]);
+const selectedDevice = ref<any>(null);
+const deviceFields = ref<{ key: string; label: string; value: string }[]>([]);
 let map: L.Map | null = null;
 let markers: L.LayerGroup | null = null;
+let singleMarker: L.Marker | null = null;
 
 const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLINE').length);
 const faultCount = computed(() => devices.value.filter(d => d.status === 'FAULT').length);
@@ -58,58 +87,135 @@ const offlineCount = computed(() => devices.value.filter(d => d.status === 'OFFL
 const statusColor = (s: string) => ({ ONLINE: '#67c23a', OFFLINE: '#909399', FAULT: '#f56c6c', MAINTENANCE: '#e6a23c' }[s] || '#409eff');
 const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
 
-function createMarkerIcon(status: string) {
-  const color = statusColor(status);
+const FIELD_MAP: Record<string, string> = {
+  type: '类型', location: '位置', status: '状态', ipAddress: 'IP地址',
+  manufacturer: '品牌', model: '型号', cableMeters: '放线(米)', powerType: '搭电方式',
+  meterNo: '电表号', contactName: '联系人', contactPhone: '联系电话',
+  poleInstalled: '立杆', remark: '备注', installDate: '安装日期',
+};
+
+function buildFields(device: any) {
+  const fields: { key: string; label: string; value: string }[] = [];
+  for (const [key, label] of Object.entries(FIELD_MAP)) {
+    let val = device[key];
+    if (val === null || val === undefined || val === '') continue;
+    if (key === 'status') val = statusText(val);
+    else if (key === 'poleInstalled') val = val ? '已立杆' : '未立杆';
+    else if (key === 'installDate' && typeof val === 'string') val = val.split('T')[0];
+    else if (key === 'cableMeters') val = val + 'm';
+    else if (key === 'powerType') {
+      const pt: any = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
+      val = pt[val] || val;
+    }
+    fields.push({ key, label, value: String(val) });
+  }
+  return fields;
+}
+
+function createIcon(status: string) {
   return L.divIcon({
     className: 'custom-marker',
-    html: `<div style="background:${color};width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></div>`,
-    iconSize: [18, 18],
-    iconAnchor: [9, 9],
+    html: `<div style="background:${statusColor(status)};width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div>`,
+    iconSize: [18, 18], iconAnchor: [9, 9],
   });
 }
 
-async function loadMapData() {
-  const res = await deviceApi.mapDevices(searchKeyword.value || undefined, filterStatus.value || undefined);
-  let data = res.data;
-  if (filterStatus.value) data = data.filter((d: any) => d.status === filterStatus.value);
-  devices.value = data;
+async function loadAllDevices() {
+  const res = await deviceApi.mapDevices();
+  devices.value = res.data;
+  if (devices.value.length > 0) {
+    const c = devices.value.filter(d => d.latitude && d.longitude);
+    if (c.length > 0 && map) {
+      const avgLat = c.reduce((s: number, d: any) => s + d.latitude, 0) / c.length;
+      const avgLng = c.reduce((s: number, d: any) => s + d.longitude, 0) / c.length;
+      map.setView([avgLat, avgLng], 13);
+    }
+  }
+}
+
+function showDeviceOnMap(device: any) {
+  if (!map) return;
+  // 清除之前的单独标记
+  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
+  if (markers) markers.clearLayers();
+
+  if (!device.latitude || !device.longitude) return;
+
+  singleMarker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
+  map.setView([device.latitude, device.longitude], 17);
+}
+
+async function showFilterMarkers() {
   if (!map || !markers) return;
+  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
   markers.clearLayers();
+
+  const res = await deviceApi.mapDevices(undefined, filterStatus.value || undefined);
+  const data = res.data;
+
   data.forEach((device: any) => {
     if (!device.latitude || !device.longitude) return;
-    const marker = L.marker([device.latitude, device.longitude], { icon: createMarkerIcon(device.status) });
-    marker.bindPopup(`
-      <div style="min-width:180px">
-        <div style="font-weight:600;margin-bottom:6px">${device.name}</div>
-        <div style="color:#888;font-size:12px;margin:3px 0">编号: ${device.code}</div>
-        <div style="color:#888;font-size:12px;margin:3px 0">位置: ${device.location || '-'}</div>
-        <div style="margin-top:6px"><span style="background:${statusColor(device.status)};color:#fff;padding:2px 8px;border-radius:4px;font-size:11px">${statusText(device.status)}</span></div>
-      </div>
-    `);
+    const marker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status) });
+    marker.on('click', () => onSelectDevice(device));
     markers!.addLayer(marker);
   });
+
   if (data.length > 0) {
     const bounds = L.latLngBounds(data.filter((d: any) => d.latitude && d.longitude).map((d: any) => [d.latitude, d.longitude] as [number, number]));
     if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
   }
 }
 
+async function onSelectDevice(device: any) {
+  searchResults.value = [];
+  searchKeyword.value = '';
+  try {
+    const res = await deviceApi.detail(device.id);
+    selectedDevice.value = res.data;
+    deviceFields.value = buildFields(res.data);
+    showDeviceOnMap(res.data);
+  } catch {
+    selectedDevice.value = device;
+    deviceFields.value = buildFields(device);
+    showDeviceOnMap(device);
+  }
+}
+
+function closePanel() {
+  selectedDevice.value = null;
+  deviceFields.value = [];
+  if (singleMarker && map) { map.removeLayer(singleMarker); singleMarker = null; }
+}
+
 async function onSearch() {
-  if (!searchKeyword.value) { searchResults.value = []; loadMapData(); return; }
+  if (!searchKeyword.value) { searchResults.value = []; return; }
   const res = await deviceApi.search(searchKeyword.value);
   searchResults.value = res.data;
 }
 
-function locateDevice(device: any) {
+function onClearSearch() {
   searchResults.value = [];
-  searchKeyword.value = '';
-  if (!map || !device.latitude || !device.longitude) return;
-  map.setView([device.latitude, device.longitude], 18);
-  if (!markers) return;
-  markers.eachLayer((layer: any) => {
-    const latlng = layer.getLatLng();
-    if (latlng.lat === device.latitude && latlng.lng === device.longitude) layer.openPopup();
-  });
+}
+
+function onFilterChange() {
+  closePanel();
+  if (filterStatus.value) {
+    showFilterMarkers();
+  } else {
+    if (markers) markers.clearLayers();
+  }
+}
+
+function refreshMap() {
+  closePanel();
+  filterStatus.value = '';
+  if (markers) markers.clearLayers();
+  loadAllDevices();
+}
+
+function openInNewTab(path: string) {
+  const route = router.resolve({ path });
+  window.open(route.href, '_blank');
 }
 
 onMounted(() => {
@@ -117,101 +223,71 @@ onMounted(() => {
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
   markers = L.layerGroup().addTo(map);
-  loadMapData();
+  loadAllDevices();
 });
 
 onUnmounted(() => { map?.remove(); map = null; });
 </script>
 
 <style scoped>
-.map-page {
-  position: relative;
-  height: calc(100vh - 60px);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-#map-container {
-  width: 100%;
-  height: 100%;
-}
+.map-page { position: relative; height: calc(100vh - 60px); border-radius: 12px; overflow: hidden; }
+#map-container { width: 100%; height: 100%; }
 
 .map-toolbar {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 10px;
-  padding: 8px 16px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 1000;
+  display: flex; align-items: center; gap: 12px;
+  background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+  border-radius: 10px; padding: 8px 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.6);
 }
-
 .toolbar-left { flex-shrink: 0; }
 .toolbar-center { flex: 1; display: flex; justify-content: center; }
-.toolbar-right {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: #666;
-}
+.toolbar-right { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; }
 
-.stat-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-left: 8px;
-}
+.stat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
 .stat-dot.online { background: #67c23a; }
 .stat-dot.fault { background: #f56c6c; }
 .stat-dot.offline { background: #909399; }
 
 .search-dropdown {
-  position: absolute;
-  top: 56px;
-  left: 12px;
-  z-index: 1001;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  max-height: 320px;
-  overflow-y: auto;
-  width: 320px;
-  border: 1px solid #ebeef5;
+  position: absolute; top: 56px; left: 12px; z-index: 1001;
+  background: #fff; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  max-height: 320px; overflow-y: auto; width: 320px; border: 1px solid #ebeef5;
 }
-
-.search-item {
-  padding: 10px 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  border-bottom: 1px solid #f5f5f5;
-}
+.search-item { padding: 10px 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
 .search-item:hover { background: #f5f7fa; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.search-loc { margin-left: auto; color: #bbb; font-size: 12px; white-space: nowrap; }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
+/* 设备详情面板 */
+.device-panel {
+  position: absolute; top: 68px; right: 12px; z-index: 1000;
+  width: 320px; max-height: calc(100vh - 140px); overflow-y: auto;
+  background: rgba(255,255,255,0.95); backdrop-filter: blur(12px);
+  border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  border: 1px solid rgba(255,255,255,0.6);
 }
 
-.search-loc {
-  margin-left: auto;
-  color: #bbb;
-  font-size: 12px;
-  white-space: nowrap;
+.panel-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 16px; border-bottom: 1px solid #f0f0f0;
 }
+.panel-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.panel-title-wrap { flex: 1; min-width: 0; }
+.panel-name { font-size: 15px; font-weight: 600; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panel-code { font-size: 12px; color: #909399; margin-top: 2px; }
+
+.panel-body { padding: 8px 16px; }
+.panel-field { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f8f8f8; }
+.panel-field:last-child { border-bottom: none; }
+.field-label { font-size: 13px; color: #909399; flex-shrink: 0; }
+.field-value { font-size: 13px; color: #303133; text-align: right; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field-value.status-tag { font-weight: 600; }
+
+.panel-actions { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #f0f0f0; }
+.panel-actions .el-button { flex: 1; }
+
+/* 滑入动画 */
+.slide-right-enter-active, .slide-right-leave-active { transition: all 0.3s ease; }
+.slide-right-enter-from, .slide-right-leave-to { transform: translateX(100%); opacity: 0; }
 </style>
