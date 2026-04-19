@@ -6,6 +6,8 @@ export const authApi = {
 };
 
 export const ticketApi = {
+  csvTemplate: () => apiGet('/tickets/csv-template'),
+  importCsv: (d: any) => apiPost('/tickets/import', d),
   list: (params?: any) => apiGet('/tickets', params),
   detail: (id: string) => apiGet(`/tickets/${id}`),
   create: (data: any) => apiPost('/tickets', data),

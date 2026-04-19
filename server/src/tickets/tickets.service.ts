@@ -406,5 +406,120 @@ export class TicketsService {
 
     return updated;
   }
+
+
+  // ========== CSV 批量导入工单 ==========
+  private parseCsvRows(csvContent: string): string[][] {
+    const rows: string[][] = [];
+    let currentRow: string[] = [];
+    let currentField = '';
+    let inQuotes = false;
+    for (let i = 0; i < csvContent.length; i++) {
+      const ch = csvContent[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (i + 1 < csvContent.length && csvContent[i + 1] === '"') { currentField += '"'; i++; }
+          else inQuotes = false;
+        } else currentField += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { currentRow.push(currentField); currentField = ''; }
+        else if (ch === '\n' || ch === '\r') {
+          if (ch === '\r' && i + 1 < csvContent.length && csvContent[i + 1] === '\n') i++;
+          currentRow.push(currentField); currentField = '';
+          if (currentRow.some(f => f.trim())) rows.push(currentRow);
+          currentRow = [];
+        } else currentField += ch;
+      }
+    }
+    currentRow.push(currentField);
+    if (currentRow.some(f => f.trim())) rows.push(currentRow);
+    return rows;
+  }
+
+  generateTicketCsvTemplate(): string {
+    const header = '设备编号,工单标题,工单类型,优先级,问题描述,负责人';
+    const ex1 = '88121,体育公园球机2故障维修,FAULT_REPAIR,NORMAL,球机画面模糊需维修,tech01';
+    const ex2 = '88020,龙城名都外球机定期维护,REGULAR_MAINT,LOW,季度巡检维护,tech01';
+    const ex3 = '88021,建华路人脸识别设备升级,UPGRADE,HIGH,固件升级到最新版本,manager';
+    const note1 = '# 工单类型: FAULT_REPAIR(故障维修) REGULAR_MAINT(定期维护) EMERGENCY(紧急抢修) INSPECTION(巡检) UPGRADE(升级改造) NEW_BUILD(新建建设) OTHER(其他)';
+    const note2 = '# 优先级: LOW(低) NORMAL(普通) HIGH(高) URGENT(紧急)';
+    const note3 = '# 负责人: 填写用户名(如tech01)，留空则不指派';
+    return [header, ex1, ex2, ex3, note1, note2, note3].join(String.fromCharCode(10));
+  }
+
+  async importTickets(csvContent: string, creatorId: string) {
+    const rows = this.parseCsvRows(csvContent);
+    if (rows.length < 2) throw new Error('CSV 文件为空或只有表头');
+
+    const header = rows[0].map(h => h.trim().toLowerCase());
+    const codeIdx = header.findIndex(h => h.includes('设备编号') || h.includes('设备编码') || h === 'device_code' || h === 'device code');
+    const titleIdx = header.findIndex(h => h.includes('标题') || h === 'title');
+    const typeIdx = header.findIndex(h => h.includes('类型') || h === 'type');
+    const priorityIdx = header.findIndex(h => h.includes('优先级') || h === 'priority');
+    const descIdx = header.findIndex(h => h.includes('描述') || h === 'description');
+    const assigneeIdx = header.findIndex(h => h.includes('负责人') || h === 'assignee');
+
+    if (titleIdx === -1) throw new Error('CSV 必须包含: 工单标题');
+
+    // 预加载设备和用户
+    const devices = await this.prisma.device.findMany({ select: { id: true, code: true, name: true } });
+    const deviceMap: Record<string, { id: string; name: string }> = {};
+    devices.forEach(d => { deviceMap[d.code] = { id: d.id, name: d.name }; });
+
+    const users = await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true, username: true } });
+    const userMap: Record<string, string> = {};
+    users.forEach(u => { userMap[u.username] = u.id; });
+
+    let success = 0, failed = 0;
+    const errors: string[] = [];
+
+    for (let i = 1; i < rows.length; i++) {
+      const cols = rows[i];
+      const title = (cols[titleIdx] || '').trim();
+      if (!title) { failed++; errors.push('第' + (i + 1) + '行: 标题为空'); continue; }
+
+      const deviceCode = codeIdx >= 0 ? (cols[codeIdx] || '').trim() : '';
+      const type = typeIdx >= 0 ? (cols[typeIdx] || '').trim() : 'FAULT_REPAIR';
+      const priority = priorityIdx >= 0 ? (cols[priorityIdx] || '').trim() : 'NORMAL';
+      const description = descIdx >= 0 ? (cols[descIdx] || '').trim() : '';
+      const assigneeName = assigneeIdx >= 0 ? (cols[assigneeIdx] || '').trim() : '';
+
+      let deviceId: string | undefined;
+      let deviceName = '';
+      if (deviceCode && deviceMap[deviceCode]) {
+        deviceId = deviceMap[deviceCode].id;
+        deviceName = deviceMap[deviceCode].name;
+      }
+
+      let assigneeId: string | undefined;
+      if (assigneeName && userMap[assigneeName]) {
+        assigneeId = userMap[assigneeName];
+      }
+
+      try {
+        await this.prisma.ticket.create({
+          data: {
+            ticketNo: this.genTicketNo(),
+            title: deviceName ? title + ' - ' + deviceName : title,
+            description: description || title,
+            type: type as any,
+            priority: priority as any,
+            status: assigneeId ? 'ASSIGNED' : 'PENDING',
+            deviceId,
+            creatorId,
+            assigneeId,
+          },
+        });
+        success++;
+      } catch (e) {
+        failed++;
+        errors.push('第' + (i + 1) + '行: ' + e.message);
+      }
+    }
+
+    this.logger.log('工单批量导入: 成功 ' + success + ', 失败 ' + failed);
+    return { success, failed, errors: errors.slice(0, 20) };
+  }
 }
 

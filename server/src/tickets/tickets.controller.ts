@@ -1,6 +1,8 @@
-import { Controller, Get, Post, Put, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
+import { Controller, Get, Post, Put, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { TicketsService } from './tickets.service';
+import * as iconv from 'iconv-lite';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 
 @ApiTags('工单')
@@ -15,6 +17,40 @@ export class TicketsController {
   async list(@Query() query: any, @Request() req: any) {
     const data = await this.ticketsService.list(query, req.user.userId, req.user.role);
     return { code: 0, data };
+  }
+
+  @Get('csv-template')
+  @ApiOperation({ summary: '下载工单导入模板' })
+  async csvTemplate() {
+    const csv = this.ticketsService.generateTicketCsvTemplate();
+    return { code: 0, data: { csv, filename: '工单导入模板.csv' } };
+  }
+
+  @Post('import')
+  @ApiOperation({ summary: 'CSV 批量导入工单' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async importCsv(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    if (!file) throw new HttpException('请选择 CSV 文件', HttpStatus.BAD_REQUEST);
+    try {
+      let csvContent: string;
+      const buf = file.buffer;
+      if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+        csvContent = buf.toString('utf-8').slice(1);
+      } else {
+        const utf8 = buf.toString('utf-8');
+        if (utf8.includes('\uFFFD')) {
+          csvContent = iconv.decode(buf, 'gbk');
+        } else {
+          csvContent = utf8;
+        }
+      }
+      const data = await this.ticketsService.importTickets(csvContent, req.user.userId);
+      return { code: 0, data, message: '导入完成: 成功' + data.success + '条, 失败' + data.failed + '条' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
   }
 
   @Get(':id')

@@ -6,7 +6,9 @@
         <el-form-item label="优先级"><el-select v-model="filters.priority" clearable placeholder="全部" style="width: 100px"><el-option label="低" value="LOW" /><el-option label="普通" value="NORMAL" /><el-option label="高" value="HIGH" /><el-option label="紧急" value="URGENT" /></el-select></el-form-item>
         <el-form-item><el-input v-model="filters.keyword" placeholder="工单号/标题" clearable /></el-form-item>
         <el-form-item><el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button><el-button @click="resetFilters">重置</el-button></el-form-item>
-        <el-form-item style="float: right"><el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button></el-form-item>
+        <el-form-item style="float: right"><el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
+            <el-button @click="downloadTicketTemplate"><el-icon><Download /></el-icon> 导入模板</el-button>
+            <el-button @click="showTicketImport"><el-icon><Upload /></el-icon> 批量导入</el-button></el-form-item>
       </el-form>
     </el-card>
 
@@ -46,11 +48,63 @@
       </el-select>
       <template #footer><el-button @click="assignVisible = false">取消</el-button><el-button type="primary" @click="confirmAssign" :loading="assignLoading">确认指派</el-button></template>
     </el-dialog>
-  </div>
+  
+    <!-- CSV 导入工单 -->
+    <el-dialog v-model="ticketImportVisible" title="CSV 批量导入工单" width="500px">
+      <div style="margin-bottom: 16px">
+        <p><b>CSV 格式要求:</b></p>
+        <p>必填列: <code>工单标题</code></p>
+        <p>可选列: <code>设备编号</code>、<code>工单类型</code>、<code>优先级</code>、<code>问题描述</code>、<code>负责人</code></p>
+        <p style="color: #909399; font-size: 12px">设备编号填写系统中的设备编码，负责人填写用户名</p>
+      </div>
+      <el-upload ref="ticketUploadRef" drag :auto-upload="false" :limit="1" accept=".csv" :on-change="onTicketFileChange">
+        <el-icon size="40"><Upload /></el-icon>
+        <div>拖拽 CSV 文件到此处，或<em>点击选择</em></div>
+      </el-upload>
+      <template #footer>
+        <el-button @click="ticketImportVisible = false">取消</el-button>
+        <el-button type="primary" @click="handleTicketImport" :loading="ticketImporting">开始导入</el-button>
+      </template>
+    </el-dialog>
+</div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, function downloadTicketTemplate() {
+  fetch(apiBase + '/tickets/csv-template', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } })
+    .then(r => r.json())
+    .then(res => {
+      const blob = new Blob([res.data.csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = '工单导入模板.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+}
+
+function showTicketImport() { ticketImportVisible.value = true; ticketFile = null; }
+function onTicketFileChange(file: any) { ticketFile = file.raw; }
+
+async function handleTicketImport() {
+  if (!ticketFile) { ElMessage.warning('请选择 CSV 文件'); return; }
+  ticketImporting.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', ticketFile);
+    const res = await fetch(apiBase + '/tickets/import', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+      body: formData,
+    });
+    const data = await res.json();
+    ElMessage.success(data.message);
+    ticketImportVisible.value = false;
+    loadData();
+  } catch(e: any) { ElMessage.error(e.message || '导入失败'); }
+  finally { ticketImporting.value = false; }
+}
+
+onMounted } from 'vue';
 import { ticketApi, userApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -58,6 +112,10 @@ import dayjs from 'dayjs';
 
 const userStore = useUserStore();
 const loading = ref(false);
+const ticketImportVisible = ref(false);
+const ticketImporting = ref(false);
+const ticketUploadRef = ref();
+let ticketFile: File | null = null;
 const tickets = ref<any[]>([]);
 const filters = reactive({ status: '', priority: '', keyword: '' });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
@@ -104,6 +162,40 @@ async function confirmAssign() {
   assignLoading.value = true;
   try { await ticketApi.assign(currentTicket.id, assigneeId.value); ElMessage.success('指派成功'); assignVisible.value = false; loadData(); }
   finally { assignLoading.value = false; }
+}
+
+function downloadTicketTemplate() {
+  fetch(apiBase + '/tickets/csv-template', { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } })
+    .then(r => r.json())
+    .then(res => {
+      const blob = new Blob([res.data.csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = '工单导入模板.csv'; a.click();
+      URL.revokeObjectURL(url);
+    });
+}
+
+function showTicketImport() { ticketImportVisible.value = true; ticketFile = null; }
+function onTicketFileChange(file: any) { ticketFile = file.raw; }
+
+async function handleTicketImport() {
+  if (!ticketFile) { ElMessage.warning('请选择 CSV 文件'); return; }
+  ticketImporting.value = true;
+  try {
+    const formData = new FormData();
+    formData.append('file', ticketFile);
+    const res = await fetch(apiBase + '/tickets/import', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') },
+      body: formData,
+    });
+    const data = await res.json();
+    ElMessage.success(data.message);
+    ticketImportVisible.value = false;
+    loadData();
+  } catch(e: any) { ElMessage.error(e.message || '导入失败'); }
+  finally { ticketImporting.value = false; }
 }
 
 onMounted(loadData);
