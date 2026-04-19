@@ -168,6 +168,12 @@ Page({
       this.setData({ searchResults: [], showSearchResult: false });
       return;
     }
+    // 搜索时：关闭面板、清筛选标记、关闭筛选
+    this.setData({
+      showDevicePanel: false, selectedDevice: null, deviceFields: [],
+      markers: [], filterStatus: '',
+    });
+    this._lastFilterDevices = [];
     app.request({ url: '/devices/search', data: { keyword } }).then(res => {
       this.setData({ searchResults: res.data || [], showSearchResult: true });
     }).catch(() => {});
@@ -200,8 +206,11 @@ Page({
   onFilterChange(e) {
     const status = e.currentTarget.dataset.status;
     const next = this.data.filterStatus === status ? '' : status;
-    // 先关面板
-    this.setData({ filterStatus: next, showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: [] });
+    // 先关面板、清搜索
+    this.setData({
+      filterStatus: next, showDevicePanel: false, selectedDevice: null, deviceFields: [],
+      markers: [], searchKeyword: '', searchResults: [], showSearchResult: false,
+    });
 
     if (!next) {
       // 取消筛选 → 地图清空

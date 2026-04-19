@@ -1,4 +1,5 @@
 <view class="container" wx:if="{{device}}">
+  <!-- 基本信息 -->
   <view class="section">
     <text class="section-title">基本信息</text>
     <view class="form-group">
@@ -31,6 +32,7 @@
     </view>
   </view>
 
+  <!-- 建设信息 -->
   <view class="section">
     <text class="section-title">建设信息</text>
     <view class="form-group">
@@ -40,27 +42,47 @@
     <view class="form-group">
       <text class="form-label">搭电方式</text>
       <picker mode="selector" range="{{powerTypeOptions}}" range-key="label" value="{{powerTypeIndex}}" bindchange="onPowerTypeChange">
-        <view class="form-picker">{{powerTypeOptions[powerTypeIndex].label}}</view>
+        <view class="form-picker {{form.powerType ? '' : 'picker-placeholder'}}">{{powerTypeOptions[powerTypeIndex].label}}</view>
       </picker>
     </view>
-    <view class="form-group">
-      <text class="form-label">表号</text>
-      <input class="form-input" value="{{form.meterNo}}" data-field="meterNo" bindinput="onInputChange" placeholder="电表号" />
-    </view>
-    <view class="form-group">
-      <text class="form-label">联系人</text>
-      <input class="form-input" value="{{form.contactName}}" data-field="contactName" bindinput="onInputChange" placeholder="联系人" />
-    </view>
-    <view class="form-group">
-      <text class="form-label">联系方式</text>
-      <input class="form-input" type="number" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onInputChange" placeholder="联系电话" />
-    </view>
+
+    <!-- 开表：显示表号+联系人+联系方式 -->
+    <block wx:if="{{form.powerType === 'open_meter'}}">
+      <view class="form-group">
+        <text class="form-label">表号</text>
+        <input class="form-input" value="{{form.meterNo}}" data-field="meterNo" bindinput="onInputChange" placeholder="电表号" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">联系人</text>
+        <input class="form-input" value="{{form.contactName}}" data-field="contactName" bindinput="onInputChange" placeholder="供电联系人" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">联系方式</text>
+        <input class="form-input" type="number" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onInputChange" placeholder="联系电话" />
+      </view>
+    </block>
+
+    <!-- 协商用电：显示联系人+联系方式 -->
+    <block wx:elif="{{form.powerType === 'negotiate'}}">
+      <view class="form-group">
+        <text class="form-label">联系人</text>
+        <input class="form-input" value="{{form.contactName}}" data-field="contactName" bindinput="onInputChange" placeholder="协商联系人" />
+      </view>
+      <view class="form-group">
+        <text class="form-label">联系方式</text>
+        <input class="form-input" type="number" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onInputChange" placeholder="联系电话" />
+      </view>
+    </block>
+
+    <!-- 其他：无额外字段 -->
+
     <view class="form-group form-group-switch">
       <text class="form-label">是否立杆</text>
       <switch checked="{{form.poleInstalled}}" bindchange="onPoleChange" color="#1890ff" />
     </view>
   </view>
 
+  <!-- 备注 -->
   <view class="section">
     <text class="section-title">备注</text>
     <view class="form-group">
@@ -70,7 +92,7 @@
 
   <view class="action-bar">
     <button class="btn-save" bindtap="onSave" disabled="{{saving}}">
-      {{saving ? '保存中...' : '保存修改'}}
+      {{saving ? "保存中..." : "保存修改"}}
     </button>
     <button wx:if="{{device.latitude}}" class="btn-map" bindtap="goMap">查看位置</button>
   </view>

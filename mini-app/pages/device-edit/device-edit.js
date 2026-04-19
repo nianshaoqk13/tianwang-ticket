@@ -1,23 +1,19 @@
 const app = getApp();
 
-const statusMap = {
-  ONLINE: '在线', OFFLINE: '离线', FAULT: '故障',
-  MAINTENANCE: '维护中', DECOMMISSIONED: '已停用',
-};
-
 const powerTypeOptions = [
-  { label: '请选择', value: '' },
+  { label: '请选择搭电方式', value: '' },
   { label: '开表', value: 'open_meter' },
   { label: '协商用电', value: 'negotiate' },
   { label: '其他', value: 'other' },
 ];
+
+const powerTypeLabels = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
 
 Page({
   data: {
     device: null,
     loading: false,
     saving: false,
-    // 编辑字段
     form: {},
     powerTypeIndex: 0,
     powerTypeOptions: powerTypeOptions,
@@ -33,9 +29,8 @@ Page({
   async loadDevice() {
     this.setData({ loading: true });
     try {
-      const res = await app.request({ url: '/devices/' + this.deviceId });
+      const res = await app.request({ url: "/devices/" + this.deviceId });
       const d = res.data;
-      // 找到 powerType 的 index
       let ptIndex = 0;
       if (d.powerType) {
         const idx = powerTypeOptions.findIndex(o => o.value === d.powerType);
@@ -44,25 +39,25 @@ Page({
       this.setData({
         device: d,
         form: {
-          name: d.name || '',
-          code: d.code || '',
-          type: d.type || '',
-          location: d.location || '',
-          ipAddress: d.ipAddress || '',
-          manufacturer: d.manufacturer || '',
-          model: d.model || '',
-          remark: d.remark || '',
-          cableMeters: d.cableMeters || '',
-          meterNo: d.meterNo || '',
-          contactName: d.contactName || '',
-          contactPhone: d.contactPhone || '',
-          powerType: d.powerType || '',
+          name: d.name || "",
+          code: d.code || "",
+          type: d.type || "",
+          location: d.location || "",
+          ipAddress: d.ipAddress || "",
+          manufacturer: d.manufacturer || "",
+          model: d.model || "",
+          remark: d.remark || "",
+          cableMeters: d.cableMeters || "",
+          meterNo: d.meterNo || "",
+          contactName: d.contactName || "",
+          contactPhone: d.contactPhone || "",
+          powerType: d.powerType || "",
           poleInstalled: d.poleInstalled || false,
         },
         powerTypeIndex: ptIndex,
       });
     } catch (e) {
-      wx.showToast({ title: '加载失败', icon: 'none' });
+      wx.showToast({ title: "加载失败", icon: "none" });
     } finally {
       this.setData({ loading: false });
     }
@@ -71,26 +66,33 @@ Page({
   onInputChange(e) {
     const field = e.currentTarget.dataset.field;
     const value = e.detail.value;
-    this.setData({ ['form.' + field]: value });
+    this.setData({ ["form." + field]: value });
   },
 
   onPowerTypeChange(e) {
     const idx = Number(e.detail.value);
-    this.setData({
-      powerTypeIndex: idx,
-      'form.powerType': powerTypeOptions[idx].value,
-    });
+    const newType = powerTypeOptions[idx].value;
+    const update = { powerTypeIndex: idx, "form.powerType": newType };
+    // 切换搭电方式时，清理不相关的字段
+    if (newType !== "open_meter") {
+      update["form.meterNo"] = "";
+    }
+    if (newType !== "open_meter" && newType !== "negotiate") {
+      update["form.contactName"] = "";
+      update["form.contactPhone"] = "";
+    }
+    this.setData(update);
   },
 
   onPoleChange(e) {
-    this.setData({ 'form.poleInstalled': e.detail.value });
+    this.setData({ "form.poleInstalled": e.detail.value });
   },
 
   async onSave() {
     if (this.data.saving) return;
     const f = this.data.form;
     if (!f.name) {
-      wx.showToast({ title: '设备名称不能为空', icon: 'none' });
+      wx.showToast({ title: "设备名称不能为空", icon: "none" });
       return;
     }
     this.setData({ saving: true });
@@ -99,11 +101,17 @@ Page({
       if (submit.cableMeters) submit.cableMeters = Number(submit.cableMeters);
       else delete submit.cableMeters;
       if (!submit.powerType) delete submit.powerType;
-      await app.request({ url: '/devices/' + this.deviceId, method: 'PUT', data: submit });
-      wx.showToast({ title: '保存成功', icon: 'success' });
+      // 只提交搭电方式相关的字段
+      if (submit.powerType !== "open_meter") delete submit.meterNo;
+      if (submit.powerType !== "open_meter" && submit.powerType !== "negotiate") {
+        delete submit.contactName;
+        delete submit.contactPhone;
+      }
+      await app.request({ url: "/devices/" + this.deviceId, method: "PUT", data: submit });
+      wx.showToast({ title: "保存成功", icon: "success" });
       setTimeout(() => wx.navigateBack(), 1000);
     } catch (e) {
-      wx.showToast({ title: '保存失败: ' + (e.message || ''), icon: 'none' });
+      wx.showToast({ title: "保存失败", icon: "none" });
     } finally {
       this.setData({ saving: false });
     }
@@ -111,7 +119,7 @@ Page({
 
   goMap() {
     const d = this.data.device;
-    if (!d.latitude) { wx.showToast({ title: '无坐标', icon: 'none' }); return; }
-    wx.openLocation({ latitude: d.latitude, longitude: d.longitude, name: d.name, address: d.location || '', scale: 18 });
+    if (!d.latitude) { wx.showToast({ title: "无坐标", icon: "none" }); return; }
+    wx.openLocation({ latitude: d.latitude, longitude: d.longitude, name: d.name, address: d.location || "", scale: 18 });
   },
 });

@@ -11,15 +11,26 @@
     </view>
   </view>
 
+  <!-- 设备基础信息（不含搭电相关） -->
   <view class="card">
     <text class="card-title">设备信息</text>
-    <view class="info-row" wx:for="{{fields}}" wx:key="key">
+    <view class="info-row" wx:for="{{baseFields}}" wx:key="key">
       <text class="info-label">{{item.label}}</text>
       <text class="info-value {{item.isStatus ? 'status-val' : ''}}" wx:if="{{item.isStatus}}" style="color: {{device.statusColorVal}};">{{item.value}}</text>
       <text class="info-value" wx:else>{{item.value}}</text>
     </view>
   </view>
 
+  <!-- 建设信息（搭电方式相关） -->
+  <view class="card" wx:if="{{showBuildInfo}}">
+    <text class="card-title">建设信息</text>
+    <view class="info-row" wx:for="{{buildFields}}" wx:key="key">
+      <text class="info-label">{{item.label}}</text>
+      <text class="info-value">{{item.value}}</text>
+    </view>
+  </view>
+
+  <!-- 关联工单 -->
   <view class="card" wx:if="{{device.tickets && device.tickets.length > 0}}">
     <text class="card-title">关联工单 ({{device._count.tickets || device.tickets.length}})</text>
     <view class="ticket-item" wx:for="{{device.tickets}}" wx:key="id">
