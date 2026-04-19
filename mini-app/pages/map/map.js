@@ -15,6 +15,28 @@ const STATUS_TEXT = {
   MAINTENANCE: '维护中', DECOMMISSIONED: '已停用',
 };
 
+// 字段映射：API字段名 → 显示标签（动态生成面板用）
+const FIELD_LABELS = {
+  code: '编号',
+  type: '类型',
+  location: '位置',
+  status: '状态',
+  ipAddress: 'IP',
+  manufacturer: '品牌',
+  model: '型号',
+  cableMeters: '放线(米)',
+  powerType: '搭电',
+  meterNo: '表号',
+  contactName: '联系人',
+  contactPhone: '联系方式',
+  poleInstalled: '立杆',
+  remark: '备注',
+  installDate: '安装日期',
+};
+
+// 不需要显示的字段
+const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt', 'lastCheckAt', 'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count']);
+
 Page({
   data: {
     devices: [],
@@ -34,6 +56,8 @@ Page({
     // 搜索选中的设备详情
     selectedDevice: null,
     showDevicePanel: false,
+    // 动态字段列表
+    deviceFields: [],
   },
 
   onShow() {
@@ -42,6 +66,42 @@ Page({
       return;
     }
     this.loadDevices();
+  },
+
+  // 根据设备详情动态生成字段列表
+  buildDeviceFields(device) {
+    const fields = [];
+    for (const key of Object.keys(device)) {
+      if (SKIP_FIELDS.has(key)) continue;
+      const label = FIELD_LABELS[key];
+      if (!label) continue; // 不在映射中的字段跳过
+      let value = device[key];
+      if (value === null || value === undefined || value === '') continue;
+
+      // 特殊格式化
+      if (key === 'status') {
+        value = STATUS_TEXT[value] || value;
+      } else if (key === 'poleInstalled') {
+        value = value ? '已立杆' : '未立杆';
+      } else if (key === 'installDate') {
+        value = value ? value.split('T')[0] : '';
+      } else if (key === 'powerType') {
+        const ptMap = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
+        value = ptMap[value] || value;
+      } else if (key === 'cableMeters') {
+        value = value + 'm';
+      }
+
+      if (!value) continue;
+
+      fields.push({
+        key,
+        label,
+        value: String(value),
+        isStatus: key === 'status',
+      });
+    }
+    return fields;
   },
 
   async loadDevices() {
@@ -54,47 +114,29 @@ Page({
 
       const markers = devices
         .filter(d => d.latitude && d.longitude)
-        .map((d, i) => {
-          const color = STATUS_COLOR[d.status] || '#909399';
-          // 构建详细 callout 内容
-          let lines = [d.name, '编号: ' + d.code, '状态: ' + (STATUS_TEXT[d.status] || d.status)];
-          if (d.type) lines.push('类型: ' + d.type);
-          if (d.location) lines.push('位置: ' + d.location);
-          if (d.ipAddress) lines.push('IP: ' + d.ipAddress);
-          if (d.manufacturer) lines.push('品牌: ' + d.manufacturer);
-          if (d.model) lines.push('型号: ' + d.model);
-          if (d.powerType) lines.push('搭电: ' + d.powerType);
-          if (d.cableMeters) lines.push('放线: ' + d.cableMeters + 'm');
-          if (d.poleInstalled) lines.push('立杆: 已立杆');
+        .map((d, i) => ({
+          id: i,
+          deviceId: d.id,
+          latitude: d.latitude,
+          longitude: d.longitude,
+          title: d.name,
+          iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
+          width: 24,
+          height: 32,
+          callout: {
+            content: d.name + '\n' + d.code,
+            color: '#333',
+            fontSize: 12,
+            borderRadius: 10,
+            bgColor: '#fff',
+            padding: 10,
+            display: 'BYCLICK',
+            textAlign: 'left',
+          },
+        }));
 
-          return {
-            id: i,
-            deviceId: d.id,
-            latitude: d.latitude,
-            longitude: d.longitude,
-            title: d.name,
-            iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
-            width: 24,
-            height: 32,
-            callout: {
-              content: lines.join('\n'),
-              color: '#333',
-              fontSize: 12,
-              borderRadius: 10,
-              bgColor: '#fff',
-              padding: 10,
-              display: 'BYCLICK',
-              textAlign: 'left',
-            },
-            // 存储颜色用于标注点
-            _statusColor: color,
-          };
-        });
-
-      // 全量数据用于计数（不论当前筛选）
       this.setData({ markers, filteredDevices: devices });
 
-      // 如果有筛选，额外请求全量算计数
       if (this.data.filterStatus) {
         try {
           const allRes = await app.request({ url: '/devices/map' });
@@ -127,16 +169,12 @@ Page({
     }
   },
 
-  statusText(s) {
-    return STATUS_TEXT[s] || s;
-  },
-
   // 搜索
   async onSearchInput(e) {
     const keyword = e.detail.value;
     this.setData({ searchKeyword: keyword });
     if (!keyword) {
-      this.setData({ searchResults: [], showSearchResult: false, showDevicePanel: false, selectedDevice: null });
+      this.setData({ searchResults: [], showSearchResult: false, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
       return;
     }
     try {
@@ -145,21 +183,22 @@ Page({
     } catch (err) {}
   },
 
-  // 搜索结果点击 → 跳转地图位置 + 显示设备详情面板
+  // 搜索结果点击 → 跳转地图位置 + 获取完整设备详情
   async onResultTap(e) {
     const device = e.currentTarget.dataset.device;
     if (!device.longitude || !device.latitude) {
       wx.showToast({ title: '该设备无坐标信息', icon: 'none' });
       return;
     }
-    // 获取完整设备信息
     try {
       const res = await app.request({ url: '/devices/' + device.id });
       const full = res.data;
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
+      const deviceFields = this.buildDeviceFields(full);
       this.setData({
         selectedDevice: full,
+        deviceFields,
         showDevicePanel: true,
         showSearchResult: false,
         searchKeyword: '',
@@ -180,7 +219,7 @@ Page({
 
   // 关闭设备面板
   onClosePanel() {
-    this.setData({ showDevicePanel: false, selectedDevice: null });
+    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
   },
 
   // 设备面板 → 查看详情
@@ -224,38 +263,48 @@ Page({
   onFilterChange(e) {
     const status = e.currentTarget.dataset.status;
     const filterStatus = this.data.filterStatus === status ? '' : status;
-    this.setData({ filterStatus, showDevicePanel: false, selectedDevice: null });
+    this.setData({ filterStatus, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
     this.loadDevices();
   },
 
-  // 点击 callout
-  onCalloutTap(e) {
+  // 点击 callout → 获取完整设备详情并显示面板
+  async onCalloutTap(e) {
     const markerId = e.markerId;
     const marker = this.data.markers.find(m => m.id === markerId);
-    if (marker) {
-      const device = this.data.filteredDevices.find(d => d.id === marker.deviceId) ||
-                     this.data.devices.find(d => d.id === marker.deviceId);
-      if (device) {
-        wx.showActionSheet({
-          itemList: ['查看详情', '导航到这里', '创建工单'],
-          success: (res) => {
-            if (res.tapIndex === 0) {
-              wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + device.id });
-            } else if (res.tapIndex === 1) {
-              wx.openLocation({
-                latitude: Number(device.latitude),
-                longitude: Number(device.longitude),
-                name: device.name,
-                scale: 18,
-              });
-            } else if (res.tapIndex === 2) {
-              wx.navigateTo({
-                url: '/pages/ticket-create/ticket-create?deviceId=' + device.id + '&deviceName=' + device.name,
-              });
-            }
-          },
-        });
-      }
+    if (!marker) return;
+    const device = this.data.filteredDevices.find(d => d.id === marker.deviceId) ||
+                   this.data.devices.find(d => d.id === marker.deviceId);
+    if (!device) return;
+
+    try {
+      const res = await app.request({ url: '/devices/' + device.id });
+      const full = res.data;
+      full.statusText = STATUS_TEXT[full.status] || full.status;
+      full.statusColor = STATUS_COLOR[full.status] || '#909399';
+      const deviceFields = this.buildDeviceFields(full);
+      this.setData({
+        selectedDevice: full,
+        deviceFields,
+        showDevicePanel: true,
+        showSearchResult: false,
+        latitude: device.latitude,
+        longitude: device.longitude,
+        scale: 17,
+      });
+    } catch(err) {
+      // fallback: show action sheet
+      wx.showActionSheet({
+        itemList: ['查看详情', '导航到这里', '创建工单'],
+        success: (res) => {
+          if (res.tapIndex === 0) {
+            wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + device.id });
+          } else if (res.tapIndex === 1) {
+            wx.openLocation({ latitude: Number(device.latitude), longitude: Number(device.longitude), name: device.name, scale: 18 });
+          } else if (res.tapIndex === 2) {
+            wx.navigateTo({ url: '/pages/ticket-create/ticket-create?deviceId=' + device.id + '&deviceName=' + device.name });
+          }
+        },
+      });
     }
   },
 

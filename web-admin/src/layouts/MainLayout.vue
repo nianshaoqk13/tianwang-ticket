@@ -100,6 +100,7 @@ const allMenuItems = [
     children: [
       { path: '/inventory/items', title: '物料管理' },
       { path: '/inventory/transfers', title: '调拨管理' },
+      { path: '/inventory/requisitions', title: '领用审批' },
       { path: '/inventory/transactions', title: '出入库记录' },
     ],
   },

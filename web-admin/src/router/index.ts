@@ -34,6 +34,7 @@ const routes = [
           { path: 'transfers', name: 'InventoryTransfers', component: () => import('@/views/inventory/Transfers.vue'), meta: { title: '调拨管理', roles: ['ADMIN', 'MANAGER'] } },
           { path: 'transactions', name: 'InventoryTx', component: () => import('@/views/inventory/Transactions.vue'), meta: { title: '出入库记录' } },
           { path: 'stocktaking', name: 'Stocktaking', component: () => import('@/views/inventory/Stocktaking.vue'), meta: { title: '库存盘点', roles: ['ADMIN', 'MANAGER'] } },
+          { path: 'requisitions', name: 'Requisitions', component: () => import('@/views/inventory/Requisitions.vue'), meta: { title: '领用审批', roles: ['ADMIN', 'MANAGER'] } },
         ],
       },
       { path: 'logs', name: 'Logs', component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },

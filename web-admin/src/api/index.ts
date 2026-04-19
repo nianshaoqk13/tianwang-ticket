@@ -91,6 +91,10 @@ export const inventoryApi = {
   alerts: () => apiGet('/inventory/alerts'),
   stats: () => apiGet('/inventory/stats'),
   categories: () => apiGet('/inventory/categories'),
+  // 领用/退还申请
+  listRequisitions: (p?: any) => apiGet('/inventory/requisitions', p),
+  approveRequisition: (id: string, d: any) => apiPost('/inventory/requisition/' + id + '/approve', d),
+  myStock: () => apiGet('/inventory/my-stock'),
 };
 
 export const permissionsApi = {
