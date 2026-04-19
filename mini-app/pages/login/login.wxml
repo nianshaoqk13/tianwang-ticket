@@ -31,7 +31,7 @@
 
   <!-- 微信绑定弹窗 -->
   <view wx:if="{{showBindModal}}" class="modal-mask" bindtap="cancelBind">
-    <view class="modal-box" catchtap="">
+    <view class="modal-box" catchtap="onModalTap">
       <view class="modal-title">绑定系统账号</view>
       <view class="modal-desc">首次微信登录，请输入系统账号密码进行绑定</view>
       <view class="input-group" style="margin-top: 20rpx;">

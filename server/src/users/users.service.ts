@@ -47,7 +47,16 @@ export class UsersService {
     const exists = await this.prisma.user.findUnique({ where: { username: data.username } });
     if (exists) throw new Error('用户名已存在');
     const hashed = await bcrypt.hash(data.password, 10);
-    return this.prisma.user.create({ data: { ...data, password: hashed } });
+    return this.prisma.user.create({
+      data: {
+        username: data.username,
+        password: hashed,
+        realName: data.realName,
+        phone: data.phone || null,
+        role: data.role || 'TECHNICIAN',
+        department: data.department || null,
+      },
+    });
   }
 
   async update(id: string, data: any) {

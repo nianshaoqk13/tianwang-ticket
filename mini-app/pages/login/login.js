@@ -119,6 +119,8 @@ Page({
     }
   },
 
+  onModalTap() { /* 阻止冒泡到 mask */ },
+
   cancelBind() {
     this.setData({ showBindModal: false });
   },
