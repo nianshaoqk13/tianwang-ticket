@@ -103,7 +103,9 @@
   background: #fff;
   border-radius: 24rpx 24rpx 0 0;
   box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.12);
-  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  max-height: 60vh;
+  display: flex;
+  flex-direction: column;
   animation: slideUp 0.25s ease-out;
 }
 
@@ -117,6 +119,7 @@
   align-items: center;
   padding: 24rpx 28rpx;
   border-bottom: 1rpx solid #f0f0f0;
+  flex-shrink: 0;
 }
 
 .panel-status-dot {
@@ -158,8 +161,9 @@
 
 .panel-body {
   padding: 16rpx 28rpx;
-  max-height: 400rpx;
+  flex: 1;
   overflow-y: auto;
+  min-height: 0;
 }
 
 .panel-row {
@@ -184,7 +188,10 @@
 .panel-actions {
   display: flex;
   gap: 16rpx;
-  padding: 16rpx 28rpx 0;
+  padding: 16rpx 28rpx;
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #f0f0f0;
+  flex-shrink: 0;
 }
 
 .panel-btn {

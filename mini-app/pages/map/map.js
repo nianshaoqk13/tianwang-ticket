@@ -262,6 +262,13 @@ Page({
       wx.showToast({ title: '该设备无坐标信息', icon: 'none' });
       return;
     }
+    // 先关闭旧面板和旧标记，避免叠加
+    this.setData({
+      showDevicePanel: false,
+      selectedDevice: null,
+      deviceFields: [],
+      markers: [],
+    });
     try {
       const res = await app.request({ url: '/devices/' + device.id });
       const full = res.data;
@@ -383,6 +390,12 @@ Page({
                    this.data.devices.find(d => d.id === marker.deviceId);
     if (!device) return;
 
+    // 先关闭旧面板，避免叠加
+    this.setData({
+      showDevicePanel: false,
+      selectedDevice: null,
+      deviceFields: [],
+    });
     try {
       const res = await app.request({ url: '/devices/' + device.id });
       const full = res.data;
