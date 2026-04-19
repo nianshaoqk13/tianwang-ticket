@@ -1,0 +1,81 @@
+<view class="container" wx:if="{{device}}">
+  <view class="section">
+    <text class="section-title">基本信息</text>
+    <view class="form-group">
+      <text class="form-label">设备名称 *</text>
+      <input class="form-input" value="{{form.name}}" data-field="name" bindinput="onInputChange" placeholder="设备名称" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">设备编号</text>
+      <input class="form-input" value="{{form.code}}" data-field="code" bindinput="onInputChange" placeholder="设备编号" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">类型</text>
+      <input class="form-input" value="{{form.type}}" data-field="type" bindinput="onInputChange" placeholder="设备类型" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">位置</text>
+      <input class="form-input" value="{{form.location}}" data-field="location" bindinput="onInputChange" placeholder="位置描述" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">IP地址</text>
+      <input class="form-input" value="{{form.ipAddress}}" data-field="ipAddress" bindinput="onInputChange" placeholder="IP地址" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">品牌</text>
+      <input class="form-input" value="{{form.manufacturer}}" data-field="manufacturer" bindinput="onInputChange" placeholder="品牌" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">型号</text>
+      <input class="form-input" value="{{form.model}}" data-field="model" bindinput="onInputChange" placeholder="型号" />
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="section-title">建设信息</text>
+    <view class="form-group">
+      <text class="form-label">放线(米)</text>
+      <input class="form-input" type="digit" value="{{form.cableMeters}}" data-field="cableMeters" bindinput="onInputChange" placeholder="放线米数" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">搭电方式</text>
+      <picker mode="selector" range="{{powerTypeOptions}}" range-key="label" value="{{powerTypeIndex}}" bindchange="onPowerTypeChange">
+        <view class="form-picker">{{powerTypeOptions[powerTypeIndex].label}}</view>
+      </picker>
+    </view>
+    <view class="form-group">
+      <text class="form-label">表号</text>
+      <input class="form-input" value="{{form.meterNo}}" data-field="meterNo" bindinput="onInputChange" placeholder="电表号" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">联系人</text>
+      <input class="form-input" value="{{form.contactName}}" data-field="contactName" bindinput="onInputChange" placeholder="联系人" />
+    </view>
+    <view class="form-group">
+      <text class="form-label">联系方式</text>
+      <input class="form-input" type="number" value="{{form.contactPhone}}" data-field="contactPhone" bindinput="onInputChange" placeholder="联系电话" />
+    </view>
+    <view class="form-group form-group-switch">
+      <text class="form-label">是否立杆</text>
+      <switch checked="{{form.poleInstalled}}" bindchange="onPoleChange" color="#1890ff" />
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="section-title">备注</text>
+    <view class="form-group">
+      <textarea class="form-textarea" value="{{form.remark}}" data-field="remark" bindinput="onInputChange" placeholder="备注信息" maxlength="500" />
+    </view>
+  </view>
+
+  <view class="action-bar">
+    <button class="btn-save" bindtap="onSave" disabled="{{saving}}">
+      {{saving ? '保存中...' : '保存修改'}}
+    </button>
+    <button wx:if="{{device.latitude}}" class="btn-map" bindtap="goMap">查看位置</button>
+  </view>
+</view>
+
+<view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
+  <text>加载中...</text>
+</view>

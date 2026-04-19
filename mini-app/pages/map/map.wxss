@@ -207,6 +207,11 @@
   color: #1890ff;
 }
 
+.panel-btn-edit {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
 .panel-btn-detail {
   background: #f0f5ff;
   color: #597ef7;

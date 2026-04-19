@@ -20,22 +20,47 @@ const FIELD_LABELS = {
   code: '编号',
   type: '类型',
   location: '位置',
+  address: '地址',
   status: '状态',
-  ipAddress: 'IP',
+  ipAddress: 'IP地址',
+  macAddress: 'MAC地址',
   manufacturer: '品牌',
   model: '型号',
+  serialNumber: '序列号',
   cableMeters: '放线(米)',
   powerType: '搭电',
   meterNo: '表号',
   contactName: '联系人',
   contactPhone: '联系方式',
+  contactPerson: '联系人',
+  contactPhone2: '备用电话',
   poleInstalled: '立杆',
   remark: '备注',
   installDate: '安装日期',
+  lastCheckAt: '最近巡检',
+  categoryName: '设备分类',
+  networkType: '网络类型',
+  resolution: '分辨率',
+  channelNo: '通道号',
+  dvrName: '录像机',
+  dvrIp: '录像机IP',
+  ptzType: '云台类型',
+  nightVision: '夜视',
+  storageDays: '存储天数',
+  supplier: '供应商',
+  warrantyExpiry: '保修到期',
+  buildingName: '所在建筑',
+  floorLevel: '楼层',
+  cameraAngle: '摄像头角度',
+  coverageArea: '覆盖范围',
+  installationType: '安装方式',
+  altitude: '海拔(米)',
+  region: '区域',
+  project: '项目',
 };
 
 // 不需要显示的字段
-const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt', 'lastCheckAt', 'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count']);
+const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt', 'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count']);
 
 Page({
   data: {
@@ -90,31 +115,39 @@ Page({
     } catch(e) {}
   },
 
-  // 根据设备详情动态生成字段列表
+  // 根据设备详情动态生成字段列表（展示所有非空字段）
   buildDeviceFields(device) {
     const fields = [];
     for (const key of Object.keys(device)) {
       if (SKIP_FIELDS.has(key)) continue;
-      const label = FIELD_LABELS[key];
-      if (!label) continue; // 不在映射中的字段跳过
+      let label = FIELD_LABELS[key];
       let value = device[key];
       if (value === null || value === undefined || value === '') continue;
+
+      // 不在 FIELD_LABELS 中的字段，用 camelCase 转中文
+      if (!label) {
+        // 跳过对象/数组类型字段
+        if (typeof value === 'object') continue;
+        label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+      }
 
       // 特殊格式化
       if (key === 'status') {
         value = STATUS_TEXT[value] || value;
       } else if (key === 'poleInstalled') {
         value = value ? '已立杆' : '未立杆';
-      } else if (key === 'installDate') {
+      } else if (key === 'installDate' || key === 'lastCheckAt' || key === 'warrantyExpiry') {
         value = value ? value.split('T')[0] : '';
       } else if (key === 'powerType') {
         const ptMap = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
         value = ptMap[value] || value;
-      } else if (key === 'cableMeters') {
+      } else if (key === 'cableMeters' || key === 'altitude') {
         value = value + 'm';
+      } else if (key === 'categoryName' && device.category) {
+        value = device.category.name || device.category.region + ' - ' + (device.category.project || '');
       }
 
-      if (!value) continue;
+      if (!value && value !== 0) continue;
 
       fields.push({
         key,
@@ -269,6 +302,13 @@ Page({
   // 关闭设备面板
   onClosePanel() {
     this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
+  },
+
+  // 设备面板 → 编辑设备
+  onPanelEdit() {
+    if (this.data.selectedDevice) {
+      wx.navigateTo({ url: '/pages/device-edit/device-edit?id=' + this.data.selectedDevice.id });
+    }
   },
 
   // 设备面板 → 查看详情

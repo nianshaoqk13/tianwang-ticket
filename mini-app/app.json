@@ -16,7 +16,8 @@
     "pages/req-approve/req-approve",
     "pages/inv-ops/inv-ops",
     "pages/device-detail/device-detail",
-    "pages/device-create/device-create"
+    "pages/device-create/device-create",
+    "pages/device-edit/device-edit"
   ],
   "window": {
     "backgroundTextStyle": "dark",

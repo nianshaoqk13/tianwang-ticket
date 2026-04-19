@@ -1,40 +1,44 @@
 <view class="container" wx:if="{{device}}">
-  <view class="card">
-    <view class="flex flex-between" style="margin-bottom: 16rpx;">
+  <view class="header-card">
+    <view class="flex flex-between">
       <text class="device-code">{{device.code}}</text>
-      <view class="status-tag status-{{device.status.toLowerCase()}}">{{device.statusText}}</view>
+      <view class="status-tag" style="background: {{device.statusColorVal}}20; color: {{device.statusColorVal}};">{{device.statusText}}</view>
     </view>
-    <text class="device-name" style="font-size: 36rpx; font-weight: bold; display: block; margin-bottom: 16rpx;">{{device.name}}</text>
-    <view class="info-grid">
-      <view class="info-item"><text class="info-label">类型</text><text class="info-value">{{device.type || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">分类</text><text class="info-value">{{device.categoryName}}</text></view>
-      <view class="info-item"><text class="info-label">位置</text><text class="info-value">{{device.location || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">IP地址</text><text class="info-value">{{device.ipAddress || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">品牌</text><text class="info-value">{{device.manufacturer || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">型号</text><text class="info-value">{{device.model || '-'}}</text></view>
+    <text class="device-name">{{device.name}}</text>
+    <view class="active-ticket" wx:if="{{hasActiveTicket}}">
+      <text class="active-ticket-icon">🔧</text>
+      <text class="active-ticket-text">有进行中的工单</text>
     </view>
   </view>
-  <view class="card" wx:if="{{device.cableMeters || device.powerType}}">
-    <text class="card-title">建设工单信息</text>
-    <view class="info-grid">
-      <view class="info-item"><text class="info-label">放线(米)</text><text class="info-value">{{device.cableMeters || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">搭电方式</text><text class="info-value">{{device.powerTypeText}}</text></view>
-      <view class="info-item"><text class="info-label">表号</text><text class="info-value">{{device.meterNo || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">联系人</text><text class="info-value">{{device.contactName || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">联系方式</text><text class="info-value">{{device.contactPhone || '-'}}</text></view>
-      <view class="info-item"><text class="info-label">立杆</text><text class="info-value">{{device.poleInstalled ? '已立杆' : '未立杆'}}</text></view>
+
+  <view class="card">
+    <text class="card-title">设备信息</text>
+    <view class="info-row" wx:for="{{fields}}" wx:key="key">
+      <text class="info-label">{{item.label}}</text>
+      <text class="info-value {{item.isStatus ? 'status-val' : ''}}" wx:if="{{item.isStatus}}" style="color: {{device.statusColorVal}};">{{item.value}}</text>
+      <text class="info-value" wx:else>{{item.value}}</text>
     </view>
   </view>
+
   <view class="card" wx:if="{{device.tickets && device.tickets.length > 0}}">
-    <text class="card-title">关联工单 ({{device._count && device._count.tickets || 0}})</text>
+    <text class="card-title">关联工单 ({{device._count.tickets || device.tickets.length}})</text>
     <view class="ticket-item" wx:for="{{device.tickets}}" wx:key="id">
       <text class="ticket-no">{{item.ticketNo}}</text>
       <text class="ticket-title">{{item.title}}</text>
     </view>
   </view>
+
   <view class="action-bar">
-    <button class="btn-primary" bindtap="createTicket">创建工单</button>
-    <button wx:if="{{device.latitude}}" class="btn-secondary" bindtap="goMap">查看位置</button>
+    <view class="action-btn btn-edit" bindtap="editDevice">
+      <text>✏️</text><text>编辑</text>
+    </view>
+    <view class="action-btn btn-ticket" bindtap="createTicket">
+      <text>📝</text><text>创建工单</text>
+    </view>
+    <view class="action-btn btn-nav" wx:if="{{device.latitude}}" bindtap="goMap">
+      <text>🧭</text><text>导航</text>
+    </view>
   </view>
 </view>
+
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;"><text>加载中...</text></view>

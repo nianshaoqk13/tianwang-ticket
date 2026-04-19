@@ -56,6 +56,10 @@
         <text>🧭</text>
         <text>导航</text>
       </view>
+      <view class="panel-btn panel-btn-edit" bindtap="onPanelEdit">
+        <text>✏️</text>
+        <text>编辑</text>
+      </view>
       <view class="panel-btn panel-btn-detail" bindtap="onPanelDetail">
         <text>📋</text>
         <text>详情</text>
