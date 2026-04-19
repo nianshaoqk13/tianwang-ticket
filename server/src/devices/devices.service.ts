@@ -228,29 +228,3 @@ export class DevicesService {
   }
 
 }
-
-  // ========== CSV 模板 ==========
-
-  // 坐标格式转换：DMS → 十进制
-  // 支持: "116.397428", "116°23'50.74"", "116°23′50.74″"
-  private parseCoordinate(value: string): number | null {
-    if (!value) return null;
-    const str = value.trim();
-
-    // 纯数字（十进制）
-    const num = parseFloat(str);
-    if (!isNaN(num)) return num;
-
-    // DMS 格式: 116°23'50.74" 或 116°23′50.74″
-    const dmsMatch = str.match(/(\d+)[°]\s*(\d+)['′]\s*([\d.]+)["″]?/);
-    if (dmsMatch) {
-      const d = parseInt(dmsMatch[1]);
-      const m = parseInt(dmsMatch[2]);
-      const s = parseFloat(dmsMatch[3]);
-      return d + m / 60 + s / 3600;
-    }
-
-    return null;
-  }
-
-
