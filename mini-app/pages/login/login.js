@@ -96,17 +96,24 @@ Page({
 
   // 确认绑定
   async handleBind() {
-    const { bindUsername, bindPassword, wxCode } = this.data;
+    const { bindUsername, bindPassword } = this.data;
     if (!bindUsername || !bindPassword) {
       wx.showToast({ title: '请输入系统账号密码', icon: 'none' });
       return;
     }
     this.setData({ loading: true });
     try {
+      // 重新获取微信 code（之前的可能已过期）
+      const loginRes = await wx.login();
+      if (!loginRes.code) {
+        wx.showToast({ title: '微信授权失败', icon: 'none' });
+        this.setData({ loading: false });
+        return;
+      }
       const res = await app.request({
         url: '/auth/bind-wx',
         method: 'POST',
-        data: { code: wxCode, username: bindUsername, password: bindPassword },
+        data: { code: loginRes.code, username: bindUsername, password: bindPassword },
       });
       app.globalData.token = res.data.token;
       app.globalData.userInfo = res.data.user;
