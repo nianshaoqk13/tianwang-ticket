@@ -1,17 +1,16 @@
 <template>
   <div class="map-page">
-    <!-- 顶部浮动工具栏 -->
     <div class="map-toolbar">
       <div class="toolbar-left">
-        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 220px" @input="onSearch" @clear="onClearSearch">
+        <el-input v-model="searchKeyword" placeholder="搜索设备编号/名称..." clearable size="small" style="width: 220px" @input="onSearch" @clear="onClearSearch">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
       </div>
       <div class="toolbar-center">
-        <el-select v-model="filterRegion" placeholder="区域" clearable size="small" style="width: 110px" @change="onRegionChange">
+        <el-select v-model="filterRegion" placeholder="全部区域" clearable size="small" style="width: 120px" @change="onRegionChange">
           <el-option v-for="r in regions" :key="r.id" :label="r.name" :value="r.id" />
         </el-select>
-        <el-select v-model="filterProject" placeholder="项目" clearable size="small" style="width: 130px" @change="loadMarkers">
+        <el-select v-model="filterProject" placeholder="全部项目" clearable size="small" style="width: 140px" @change="loadMarkers">
           <el-option v-for="p in filteredProjects" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
         <el-radio-group v-model="filterStatus" size="small" @change="loadMarkers">
@@ -19,30 +18,26 @@
           <el-radio-button value="ONLINE">在线</el-radio-button>
           <el-radio-button value="OFFLINE">离线</el-radio-button>
           <el-radio-button value="FAULT">故障</el-radio-button>
-          <el-radio-button value="MAINTENANCE">维护中</el-radio-button>
         </el-radio-group>
       </div>
       <div class="toolbar-right">
-        <span class="stat-dot online"></span>{{ onlineCount }}
-        <span class="stat-dot fault"></span>{{ faultCount }}
-        <span class="stat-dot offline"></span>{{ offlineCount }}
+        <span class="stat-item"><span class="dot-online"></span>{{ onlineCount }}</span>
+        <span class="stat-item"><span class="dot-fault"></span>{{ faultCount }}</span>
+        <span class="stat-item"><span class="dot-offline"></span>{{ offlineCount }}</span>
         <el-button size="small" circle @click="refreshMap"><el-icon><Refresh /></el-icon></el-button>
       </div>
     </div>
-
-    <!-- 搜索下拉 -->
     <div v-if="searchResults.length > 0 && searchKeyword" class="search-dropdown">
       <div class="search-item" v-for="item in searchResults" :key="item.id" @click="onSelectDevice(item)">
-        <span class="dot" :style="{ background: statusColor(item.status) }"></span>
-        <b>{{ item.code }}</b>&nbsp;{{ item.name }}
-        <span class="search-loc">{{ item.location }}</span>
+        <span class="search-dot" :style="{ background: statusColor(item.status) }"></span>
+        <div class="search-info">
+          <div class="search-name"><b>{{ item.code }}</b> {{ item.name }}</div>
+          <div class="search-loc">{{ item.location || '' }}</div>
+        </div>
       </div>
     </div>
-
-    <!-- 地图 -->
-    <div id="map-container"></div>
-
-    <!-- 设备详情面板 -->
+    <div ref="mapEl" class="map-container"></div>
+    <div v-if="loading" class="map-loading"><div class="spinner"></div><span>加载中...</span></div>
     <transition name="slide-right">
       <div v-if="selectedDevice" class="device-panel">
         <div class="panel-header">
@@ -51,17 +46,18 @@
             <div class="panel-name">{{ selectedDevice.name }}</div>
             <div class="panel-code">{{ selectedDevice.code }}</div>
           </div>
-          <el-button text @click="closePanel" style="font-size: 18px; padding: 4px">✕</el-button>
+          <el-tag :type="statusTag(selectedDevice.status)" size="small" effect="dark">{{ statusText(selectedDevice.status) }}</el-tag>
+          <el-button text @click="closePanel" style="margin-left:6px">✕</el-button>
         </div>
         <div class="panel-body">
           <div class="panel-field" v-for="f in deviceFields" :key="f.key">
             <span class="field-label">{{ f.label }}</span>
-            <span class="field-value" :class="{ 'status-tag': f.key === 'status' }" :style="f.key === 'status' ? { color: statusColor(selectedDevice.status) } : {}">{{ f.value }}</span>
+            <span class="field-value">{{ f.value }}</span>
           </div>
         </div>
         <div class="panel-actions">
-          <el-button type="primary" plain size="small" @click="openInNewTab('/devices/list')">📋 设备详情</el-button>
-          <el-button type="success" plain size="small" @click="openInNewTab('/tickets/create')">📝 创建工单</el-button>
+          <el-button type="primary" size="small" @click="$router.push('/devices/list')">📋 设备详情</el-button>
+          <el-button type="success" size="small" @click="$router.push('/tickets/create')">📝 创建工单</el-button>
         </div>
       </div>
     </transition>
@@ -69,13 +65,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, nextTick } from 'vue';
 import { deviceApi, categoryApi } from '@/api';
 import { useRouter } from 'vue-router';
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 
 const router = useRouter();
+const mapEl = ref<HTMLElement>();
+const loading = ref(false);
 const searchKeyword = ref('');
 const filterStatus = ref('');
 const filterRegion = ref('');
@@ -83,264 +80,171 @@ const filterProject = ref('');
 const devices = ref<any[]>([]);
 const searchResults = ref<any[]>([]);
 const selectedDevice = ref<any>(null);
-const deviceFields = ref<{ key: string; label: string; value: string }[]>([]);
+const deviceFields = ref<any[]>([]);
 const regions = ref<any[]>([]);
 const allCategories = ref<any[]>([]);
 let map: L.Map | null = null;
-let markers: L.LayerGroup | null = null;
-let singleMarker: L.Marker | null = null;
+let markersLayer: L.LayerGroup | null = null;
+let hlMarker: L.Marker | null = null;
 
 const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLINE').length);
 const faultCount = computed(() => devices.value.filter(d => d.status === 'FAULT').length);
-const offlineCount = computed(() => devices.value.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length);
-
+const offlineCount = computed(() => devices.value.filter(d => ['OFFLINE','MAINTENANCE'].includes(d.status)).length);
 const filteredProjects = computed(() => {
   if (!filterRegion.value) return allCategories.value.filter(c => c.level === 2);
   return allCategories.value.filter(c => c.level === 2 && c.parentId === filterRegion.value);
 });
 
-const statusColor = (s: string) => ({ ONLINE: '#67c23a', OFFLINE: '#909399', FAULT: '#f56c6c', MAINTENANCE: '#e6a23c' }[s] || '#409eff');
-const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
+const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c' }[s] || '#409eff');
+const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'离线', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
+const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
 
-
-
-function transformLat(lng: number, lat: number): number {
-  let ret = -100.0 + 2.0 * lng + 3.0 * lat + 0.2 * lat * lat + 0.1 * lng * lat + 0.2 * Math.sqrt(Math.abs(lng));
-  ret += ((20.0 * Math.sin(6.0 * lng * Math.PI) + 20.0 * Math.sin(2.0 * lng * Math.PI)) * 2.0) / 3.0;
-  ret += ((20.0 * Math.sin(lat * Math.PI) + 40.0 * Math.sin((lat / 3.0) * Math.PI)) * 2.0) / 3.0;
-  ret += ((160.0 * Math.sin((lat / 12.0) * Math.PI) + 320.0 * Math.sin((lat * Math.PI) / 30.0)) * 2.0) / 3.0;
-  return ret;
-}
-function transformLng(lng: number, lat: number): number {
-  let ret = 300.0 + lng + 2.0 * lat + 0.1 * lng * lng + 0.1 * lng * lat + 0.1 * Math.sqrt(Math.abs(lng));
-  ret += ((20.0 * Math.sin(6.0 * lng * Math.PI) + 20.0 * Math.sin(2.0 * lng * Math.PI)) * 2.0) / 3.0;
-  ret += ((20.0 * Math.sin(lng * Math.PI) + 40.0 * Math.sin((lng / 3.0) * Math.PI)) * 2.0) / 3.0;
-  ret += ((150.0 * Math.sin((lng / 12.0) * Math.PI) + 300.0 * Math.sin((lng / 30.0) * Math.PI)) * 2.0) / 3.0;
-  return ret;
-}
-// WGS84 to GCJ-02 坐标转换（GPS → 腾讯/高德）
+function outOfChina(lng: number, lat: number) { return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271; }
 function wgs84ToGcj02(lng: number, lat: number): [number, number] {
   if (outOfChina(lng, lat)) return [lat, lng];
-  const a = 6378245.0;
-  const ee = 0.00669342162296594323;
-  let dLat = transformLat(lng - 105.0, lat - 35.0);
-  let dLng = transformLng(lng - 105.0, lat - 35.0);
-  const radLat = (lat / 180.0) * Math.PI;
-  let magic = Math.sin(radLat);
-  magic = 1 - ee * magic * magic;
-  const sqrtMagic = Math.sqrt(magic);
-  dLat = (dLat * 180.0) / (((a * (1 - ee)) / (magic * sqrtMagic)) * Math.PI);
-  dLng = (dLng * 180.0) / ((a / sqrtMagic) * Math.cos(radLat) * Math.PI);
-  return [lat + dLat, lng + dLng];
-}
-function outOfChina(lng: number, lat: number): boolean {
-  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  let dLat = -100+2*lng+3*lat+0.2*lat*lat+0.1*lng*lat+0.2*Math.sqrt(Math.abs(lng));
+  dLat += (20*Math.sin(6*lng*Math.PI)+20*Math.sin(2*lng*Math.PI))*2/3;
+  dLat += (20*Math.sin(lat*Math.PI)+40*Math.sin(lat/3*Math.PI))*2/3;
+  dLat += (160*Math.sin(lat/12*Math.PI)+320*Math.sin(lat*Math.PI/30))*2/3;
+  let dLng = 300+lng+2*lat+0.1*lng*lng+0.1*lng*lat+0.1*Math.sqrt(Math.abs(lng));
+  dLng += (20*Math.sin(6*lng*Math.PI)+20*Math.sin(2*lng*Math.PI))*2/3;
+  dLng += (20*Math.sin(lng*Math.PI)+40*Math.sin(lng/3*Math.PI))*2/3;
+  dLng += (150*Math.sin(lng/12*Math.PI)+300*Math.sin(lng/30*Math.PI))*2/3;
+  const radLat = lat/180*Math.PI, magic = 1-ee*Math.sin(radLat)**2, sq = Math.sqrt(magic);
+  dLat = dLat*180/((a*(1-ee))/(magic*sq)*Math.PI);
+  dLng = dLng*180/((a/sq)*Math.cos(radLat)*Math.PI);
+  return [lat+dLat, lng+dLng];
 }
 
-const FIELD_MAP: Record<string, string> = {
-  type: '类型', location: '位置', status: '状态', ipAddress: 'IP地址',
-  manufacturer: '品牌', model: '型号', cableMeters: '放线(米)', powerType: '搭电方式',
-  meterNo: '电表号', contactName: '联系人', contactPhone: '联系电话',
-  poleInstalled: '立杆', remark: '备注', installDate: '安装日期',
-  categoryName: '设备分类',
-};
+function mkIcon(status: string, sz = 12) {
+  const c = statusColor(status);
+  const sh = status==='ONLINE'?'0 0 6px rgba(103,194,58,0.5)':status==='FAULT'?'0 0 6px rgba(245,108,108,0.5)':'0 1px 3px rgba(0,0,0,0.3)';
+  return L.divIcon({ className:'mkr', html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:${sh}"></div>`, iconSize:[sz+4,sz+4], iconAnchor:[(sz+4)/2,(sz+4)/2] });
+}
 
-function buildFields(device: any) {
-  const fields: { key: string; label: string; value: string }[] = [];
-  for (const [key, label] of Object.entries(FIELD_MAP)) {
-    let val = device[key];
-    if (val === null || val === undefined || val === '') continue;
-    if (key === 'status') val = statusText(val);
-    else if (key === 'poleInstalled') val = val ? '已立杆' : '未立杆';
-    else if (key === 'installDate' && typeof val === 'string') val = val.split('T')[0];
-    else if (key === 'cableMeters') val = val + 'm';
-    else if (key === 'powerType') {
-      const pt: any = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
-      val = pt[val] || val;
-    }
-    fields.push({ key, label, value: String(val) });
+const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注' };
+function buildFields(d: any) {
+  const r: any[] = [];
+  for (const [k,l] of Object.entries(FM)) {
+    let v = d[k]; if (v==null||v==='') continue;
+    if (k==='poleInstalled') v = v?'已立杆':'未立杆';
+    else if (k==='cableMeters') v = v+'m';
+    else if (k==='powerType') v = {open_meter:'开表',negotiate:'协商',other:'其他'}[v]||v;
+    r.push({key:k, label:l, value:String(v)});
   }
-  return fields;
+  return r;
 }
 
-function createIcon(status: string) {
-  return L.divIcon({
-    className: 'custom-marker',
-    html: `<div style="background:${statusColor(status)};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div>`,
-    iconSize: [14, 14], iconAnchor: [7, 7],
-  });
-}
-
-// 加载区域和分类
 async function loadCategories() {
-  try {
-    const [regionsRes, listRes] = await Promise.all([
-      categoryApi.regions(),
-      categoryApi.list(),
-    ]);
-    regions.value = regionsRes.data || [];
-    allCategories.value = listRes.data || [];
-  } catch (e) {
-    console.error('加载分类失败', e);
-  }
+  try { const [r,l] = await Promise.all([categoryApi.regions(), categoryApi.list()]); regions.value = r.data||[]; allCategories.value = l.data||[]; } catch(e) { console.error(e); }
 }
 
-// 核心：加载 marker 到地图（默认显示全部）
 async function loadMarkers() {
-  if (!map || !markers) return;
-  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
-  markers.clearLayers();
-
-  // 确定筛选的 categoryId
-  let categoryId = filterProject.value || filterRegion.value || undefined;
-
+  if (!map||!markersLayer) return;
+  loading.value = true;
+  markersLayer.clearLayers();
+  if (hlMarker) { map.removeLayer(hlMarker); hlMarker = null; }
+  const catId = filterProject.value||filterRegion.value||undefined;
   try {
-    const res = await deviceApi.mapDevices(undefined, filterStatus.value || undefined, categoryId);
+    const res = await deviceApi.mapDevices(undefined, filterStatus.value||undefined, catId);
     devices.value = res.data;
-
-    const validDevices = res.data.filter((d: any) => d.latitude && d.longitude);
-    validDevices.forEach((device: any) => {
-      const [gcjLat, gcjLng] = wgs84ToGcj02(device.longitude, device.latitude);
-      const marker = L.marker([gcjLat, gcjLng], { icon: createIcon(device.status) });
-      marker.on('click', () => onSelectDevice(device));
-      markers!.addLayer(marker);
+    const valid = res.data.filter((d:any) => d.latitude && d.longitude);
+    valid.forEach((d:any) => {
+      const [la,lo] = wgs84ToGcj02(d.longitude, d.latitude);
+      const m = L.marker([la,lo], { icon: mkIcon(d.status) });
+      m.on('click', () => onSelectDevice(d));
+      markersLayer!.addLayer(m);
     });
-
-    if (validDevices.length > 0) {
-      const bounds = L.latLngBounds(validDevices.map((d: any) => {
-        const [gcjLat, gcjLng] = wgs84ToGcj02(d.longitude, d.latitude);
-        return [gcjLat, gcjLng] as [number, number];
-      }));
-      if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+    if (valid.length > 0) {
+      const b = L.latLngBounds(valid.map((d:any) => { const [la,lo] = wgs84ToGcj02(d.longitude,d.latitude); return [la,lo]; }));
+      if (b.isValid()) map.fitBounds(b, {padding:[50,50], maxZoom:16});
     }
-  } catch (e) {
-    console.error('加载设备失败', e);
-  }
+  } catch(e) { console.error(e); }
+  finally { loading.value = false; }
 }
 
-function onRegionChange() {
-  filterProject.value = '';
-  loadMarkers();
+function onRegionChange() { filterProject.value = ''; loadMarkers(); }
+
+async function onSelectDevice(d: any) {
+  searchResults.value = []; searchKeyword.value = '';
+  try { const r = await deviceApi.detail(d.id); selectedDevice.value = r.data; deviceFields.value = buildFields(r.data); showOnMap(r.data); }
+  catch { selectedDevice.value = d; deviceFields.value = buildFields(d); showOnMap(d); }
 }
 
-function showDeviceOnMap(device: any) {
-  if (!map) return;
-  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
-  if (!device.latitude || !device.longitude) return;
-  const [gcjLat, gcjLng] = wgs84ToGcj02(device.longitude, device.latitude);
-  singleMarker = L.marker([gcjLat, gcjLng], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
-  map.setView([gcjLat, gcjLng], 17);
+function showOnMap(d: any) {
+  if (!map||!d.latitude||!d.longitude) return;
+  if (hlMarker) map.removeLayer(hlMarker);
+  const [la,lo] = wgs84ToGcj02(d.longitude, d.latitude);
+  hlMarker = L.marker([la,lo], { icon: mkIcon(d.status||'ONLINE', 18) }).addTo(map);
+  map.flyTo([la,lo], 17, {duration:0.5});
 }
 
-async function onSelectDevice(device: any) {
-  searchResults.value = [];
-  searchKeyword.value = '';
-  try {
-    const res = await deviceApi.detail(device.id);
-    selectedDevice.value = res.data;
-    deviceFields.value = buildFields(res.data);
-    showDeviceOnMap(res.data);
-  } catch {
-    selectedDevice.value = device;
-    deviceFields.value = buildFields(device);
-    showDeviceOnMap(device);
-  }
-}
-
-function closePanel() {
-  selectedDevice.value = null;
-  deviceFields.value = [];
-  if (singleMarker && map) { map.removeLayer(singleMarker); singleMarker = null; }
-}
+function closePanel() { selectedDevice.value = null; deviceFields.value = []; if (hlMarker&&map) { map.removeLayer(hlMarker); hlMarker = null; } }
 
 async function onSearch() {
-  if (!searchKeyword.value) { searchResults.value = []; return; }
-  const res = await deviceApi.search(searchKeyword.value);
-  searchResults.value = res.data;
+  if (!searchKeyword.value||searchKeyword.value.length<1) { searchResults.value = []; return; }
+  try { const r = await deviceApi.search(searchKeyword.value); searchResults.value = r.data||[]; } catch { searchResults.value = []; }
 }
-
-function onClearSearch() {
-  searchResults.value = [];
-}
-
-function refreshMap() {
-  closePanel();
-  filterStatus.value = '';
-  filterRegion.value = '';
-  filterProject.value = '';
-  loadMarkers();
-}
-
-function openInNewTab(path: string) {
-  const route = router.resolve({ path });
-  window.open(route.href, '_blank');
-}
+function onClearSearch() { searchResults.value = []; }
+function refreshMap() { closePanel(); filterStatus.value=''; filterRegion.value=''; filterProject.value=''; loadMarkers(); }
 
 onMounted(async () => {
-  map = L.map('map-container', { center: [30.46, 106.63], zoom: 13, zoomControl: false });
+  await nextTick();
+  // Fix Leaflet icon paths for Vite
+  delete (L.Icon.Default.prototype as any)._getIconUrl;
+  L.Icon.Default.mergeOptions({
+    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  });
+  map = L.map('map-container', { center: [30.46, 106.63], zoom: 13, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '高德地图' }).addTo(map);
-  markers = L.layerGroup().addTo(map);
+  L.tileLayer('/api/tiles/{z}/{x}/{y}', { maxZoom: 19, minZoom: 5, tileSize: 256 }).addTo(map);
+  markersLayer = L.layerGroup().addTo(map);
   await loadCategories();
-  loadMarkers(); // 默认加载全部
+  loadMarkers();
 });
 
 onUnmounted(() => { map?.remove(); map = null; });
 </script>
 
 <style scoped>
-.map-page { position: relative; height: calc(100vh - 60px); border-radius: 12px; overflow: hidden; }
-#map-container { width: 100%; height: 100%; }
-
-.map-toolbar {
-  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 1000;
-  display: flex; align-items: center; gap: 10px;
-  background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
-  border-radius: 10px; padding: 8px 14px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.6);
-}
+.map-page { position: relative; height: calc(100vh - 100px); border-radius: 16px; overflow: hidden; background: #e8ecef; }
+.map-container { width: 100%; height: 100%; }
+.map-toolbar { position: absolute; top: 12px; left: 12px; right: 12px; z-index: 1000; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-radius: 12px; padding: 10px 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
 .toolbar-left { flex-shrink: 0; }
 .toolbar-center { flex: 1; display: flex; align-items: center; gap: 8px; justify-content: center; }
-.toolbar-right { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; }
-
-.stat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
-.stat-dot.online { background: #67c23a; }
-.stat-dot.fault { background: #f56c6c; }
-.stat-dot.offline { background: #909399; }
-
-.search-dropdown {
-  position: absolute; top: 56px; left: 12px; z-index: 1001;
-  background: #fff; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
-  max-height: 320px; overflow-y: auto; width: 320px; border: 1px solid #ebeef5;
-}
-.search-item { padding: 10px 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 13px; border-bottom: 1px solid #f5f5f5; }
+.toolbar-right { flex-shrink: 0; display: flex; align-items: center; gap: 10px; }
+.stat-item { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #595959; }
+.dot-online, .dot-fault, .dot-offline { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.dot-online { background: #67c23a; box-shadow: 0 0 4px rgba(103,194,58,0.5); }
+.dot-fault { background: #f56c6c; box-shadow: 0 0 4px rgba(245,108,108,0.5); }
+.dot-offline { background: #909399; }
+.search-dropdown { position: absolute; top: 60px; left: 12px; z-index: 1001; background: #fff; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.15); max-height: 360px; overflow-y: auto; width: 340px; }
+.search-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f5f5f5; }
 .search-item:hover { background: #f5f7fa; }
-.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-.search-loc { margin-left: auto; color: #bbb; font-size: 12px; white-space: nowrap; }
-
-.device-panel {
-  position: absolute; top: 68px; right: 12px; z-index: 1000;
-  width: 320px; max-height: calc(100vh - 140px); overflow-y: auto;
-  background: rgba(255,255,255,0.95); backdrop-filter: blur(12px);
-  border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-  border: 1px solid rgba(255,255,255,0.6);
-}
-.panel-header {
-  display: flex; align-items: center; gap: 10px;
-  padding: 14px 16px; border-bottom: 1px solid #f0f0f0;
-}
-.panel-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.search-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.search-info { flex: 1; min-width: 0; }
+.search-name { font-size: 14px; color: #1a1a2e; }
+.search-loc { font-size: 12px; color: #909399; margin-top: 2px; }
+.map-loading { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.95); backdrop-filter: blur(8px); padding: 10px 20px; border-radius: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); font-size: 13px; color: #595959; }
+.spinner { width: 16px; height: 16px; border: 2px solid #e8e8e8; border-top-color: #1890ff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.device-panel { position: absolute; top: 70px; right: 12px; z-index: 1000; width: 340px; max-height: calc(100vh - 160px); overflow-y: auto; background: rgba(255,255,255,0.95); backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.12); }
+.panel-header { display: flex; align-items: center; gap: 10px; padding: 16px; border-bottom: 1px solid #f0f0f0; }
+.panel-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 .panel-title-wrap { flex: 1; min-width: 0; }
-.panel-name { font-size: 15px; font-weight: 600; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.panel-code { font-size: 12px; color: #909399; margin-top: 2px; }
+.panel-name { font-size: 16px; font-weight: 600; color: #1a1a2e; }
+.panel-code { font-size: 12px; color: #909399; margin-top: 2px; font-family: monospace; }
 .panel-body { padding: 8px 16px; }
-.panel-field { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f8f8f8; }
+.panel-field { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f8f8f8; }
 .panel-field:last-child { border-bottom: none; }
-.field-label { font-size: 13px; color: #909399; flex-shrink: 0; }
-.field-value { font-size: 13px; color: #303133; text-align: right; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.field-value.status-tag { font-weight: 600; }
+.field-label { font-size: 13px; color: #909399; }
+.field-value { font-size: 13px; color: #303133; text-align: right; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-actions { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #f0f0f0; }
 .panel-actions .el-button { flex: 1; }
-.slide-right-enter-active, .slide-right-leave-active { transition: all 0.3s ease; }
+.slide-right-enter-active, .slide-right-leave-active { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
 .slide-right-enter-from, .slide-right-leave-to { transform: translateX(100%); opacity: 0; }
+:deep(.mkr) { background: none !important; border: none !important; }
 </style>
