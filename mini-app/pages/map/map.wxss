@@ -93,6 +93,42 @@
   margin-top: 4rpx;
 }
 
+/* ========== 区域/项目筛选栏 ========== */
+.category-bar {
+  position: absolute;
+  top: 100rpx;
+  left: 0;
+  right: 0;
+  z-index: 99;
+  display: flex;
+  gap: 16rpx;
+  padding: 0 24rpx;
+}
+
+.picker-item {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 12rpx 20rpx;
+  background: rgba(255,255,255,0.92);
+  border-radius: 32rpx;
+  font-size: 26rpx;
+  color: #666;
+  box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.08);
+  border: 1rpx solid #eee;
+}
+
+.picker-item.active {
+  background: #409eff;
+  color: #fff;
+  border-color: #409eff;
+}
+
+.picker-arrow {
+  font-size: 18rpx;
+  opacity: 0.6;
+}
+
 /* ========== 设备详情面板 ========== */
 .device-panel {
   position: absolute;

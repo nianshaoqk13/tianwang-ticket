@@ -28,8 +28,8 @@ export class DevicesController {
 
   @Get('map')
   @ApiOperation({ summary: '地图设备数据' })
-  async mapDevices(@Query('keyword') keyword?: string, @Query('status') status?: string) {
-    const data = await this.devicesService.mapDevices(keyword, status);
+  async mapDevices(@Query('keyword') keyword?: string, @Query('status') status?: string, @Query('categoryId') categoryId?: string) {
+    const data = await this.devicesService.mapDevices(keyword, status, categoryId);
     return { code: 0, data };
   }
 

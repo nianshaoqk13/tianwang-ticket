@@ -38,6 +38,13 @@ Page({
     showDevicePanel: false,
     deviceFields: [],
     loading: false,
+    // 区域/项目筛选
+    areaList: [{ id: '', name: '全部区域' }],
+    projectList: [{ id: '', name: '全部项目' }],
+    areaIndex: 0,
+    projectIndex: 0,
+    filterAreaId: '',
+    filterProjectId: '',
   },
 
   // ---------- 生命周期 ----------
@@ -49,6 +56,7 @@ Page({
     this._lastFilterDevices = [];
     this._lastAllDevices = [];
     this._lastSelectedMarkerId = -1;
+    this._allCategories = [];
     this.setData({
       markers: [],
       showDevicePanel: false,
@@ -58,28 +66,97 @@ Page({
       searchKeyword: '',
       searchResults: [],
       showSearchResult: false,
+      areaIndex: 0,
+      projectIndex: 0,
+      filterAreaId: '',
+      filterProjectId: '',
     });
-    this._loadStats();
+    this._init();
   },
 
-  // ---------- 统计 ----------
-  async _loadStats() {
+  // ---------- 初始化：加载分类 + 全部设备 ----------
+  async _init() {
+    await this._loadCategories();
+    this._loadAllMarkers();
+  },
+
+  // ---------- 加载分类（区域+项目） ----------
+  async _loadCategories() {
     try {
-      const res = await app.request({ url: '/devices/map' });
+      const res = await app.request({ url: '/device-categories/regions' });
+      const regions = res.data || [];
+      this._allCategories = regions;
+      const areaList = [{ id: '', name: '全部区域' }].concat(regions.map(r => ({ id: r.id, name: r.name })));
+      this.setData({ areaList });
+    } catch (e) { /* 静默 */ }
+  },
+
+  // ---------- 区域选择 → 更新项目列表 ----------
+  onAreaChange(e) {
+    const idx = Number(e.detail.value);
+    const areaId = this.data.areaList[idx].id;
+    let projectList = [{ id: '', name: '全部项目' }];
+    if (areaId) {
+      const area = this._allCategories.find(r => r.id === areaId);
+      if (area && area.children) {
+        projectList = projectList.concat(area.children.map(c => ({ id: c.id, name: c.name })));
+      }
+    } else {
+      // 全部区域 → 显示所有项目
+      this._allCategories.forEach(r => {
+        if (r.children) {
+          projectList = projectList.concat(r.children.map(c => ({ id: c.id, name: c.name })));
+        }
+      });
+    }
+    this.setData({ areaIndex: idx, projectIndex: 0, filterAreaId: areaId, filterProjectId: '', projectList });
+    this._loadAllMarkers();
+  },
+
+  // ---------- 项目选择 ----------
+  onProjectChange(e) {
+    const idx = Number(e.detail.value);
+    const projectId = this.data.projectList[idx].id;
+    this.setData({ projectIndex: idx, filterProjectId: projectId });
+    this._loadAllMarkers();
+  },
+
+  // ---------- 核心：加载全部 marker ----------
+  async _loadAllMarkers() {
+    this.setData({ loading: true, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
+    this._lastSelectedMarkerId = -1;
+
+    // 构建查询参数
+    const params = {};
+    if (this.data.filterStatus) params.status = this.data.filterStatus;
+    if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
+    else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
+
+    try {
+      const res = await app.request({ url: '/devices/map', data: params });
       const list = res.data || [];
       this._lastAllDevices = list;
-      this.setData({
-        onlineCount: list.filter(d => d.status === 'ONLINE').length,
-        faultCount: list.filter(d => d.status === 'FAULT').length,
-        offlineCount: list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length,
-      });
-      const withCoord = list.filter(d => d.latitude && d.longitude);
-      if (withCoord.length) {
-        const lat = withCoord.reduce((s, d) => s + d.latitude, 0) / withCoord.length;
-        const lng = withCoord.reduce((s, d) => s + d.longitude, 0) / withCoord.length;
+      this._lastFilterDevices = list;
+
+      // 统计
+      const onlineCount = list.filter(d => d.status === 'ONLINE').length;
+      const faultCount = list.filter(d => d.status === 'FAULT').length;
+      const offlineCount = list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
+
+      // 构建 markers
+      const ms = list.filter(d => d.latitude && d.longitude).map((d, i) => this._makeMarker(d, i));
+
+      this.setData({ markers: ms, onlineCount, faultCount, offlineCount, loading: false });
+
+      // 地图居中
+      if (ms.length) {
+        const lat = ms.reduce((s, m) => s + m.latitude, 0) / ms.length;
+        const lng = ms.reduce((s, m) => s + m.longitude, 0) / ms.length;
         this.setData({ latitude: lat, longitude: lng });
       }
-    } catch (e) { /* 静默 */ }
+    } catch (e) {
+      this.setData({ loading: false });
+    }
   },
 
   // ---------- 构建设备字段数组 ----------
@@ -112,11 +189,10 @@ Page({
       title: device.name,
       iconPath: '/static/marker-' + (device.status || 'ONLINE').toLowerCase() + '.png',
       width: 24, height: 32,
-      // 不设 callout，全部去掉
     };
   },
 
-  // ---------- marker 高亮（选中 marker 放大） ----------
+  // ---------- marker 高亮 ----------
   _highlightMarker(markers, selectedIdx) {
     return markers.map((m, i) => {
       if (i === selectedIdx) {
@@ -128,86 +204,61 @@ Page({
 
   // ---------- 打开设备面板 ----------
   async _openPanel(device, markerIdx) {
-    // 先关闭旧面板
     this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
-
-    // 高亮选中的 marker
     const currentMarkers = this.data.markers || [];
     if (markerIdx !== undefined && currentMarkers.length) {
       this.setData({ markers: this._highlightMarker(currentMarkers, markerIdx) });
     }
-
-    // 移动地图中心到设备位置
     if (device.latitude && device.longitude) {
-      this.setData({
-        latitude: device.latitude,
-        longitude: device.longitude,
-        scale: 17,
-      });
+      this.setData({ latitude: device.latitude, longitude: device.longitude, scale: 17 });
     }
-
-    // 拉取完整设备信息
     try {
       const res = await app.request({ url: '/devices/' + device.id });
       const full = res.data;
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
-      this.setData({
-        selectedDevice: full,
-        deviceFields: this._buildFields(full),
-        showDevicePanel: true,
-      });
+      this.setData({ selectedDevice: full, deviceFields: this._buildFields(full), showDevicePanel: true });
     } catch (e) {
       device.statusText = STATUS_TEXT[device.status] || device.status;
       device.statusColor = STATUS_COLOR[device.status] || '#909399';
-      this.setData({
-        selectedDevice: device,
-        deviceFields: this._buildFields(device),
-        showDevicePanel: true,
-      });
+      this.setData({ selectedDevice: device, deviceFields: this._buildFields(device), showDevicePanel: true });
     }
   },
 
-  // ---------- marker 点击（核心交互） ----------
+  // ---------- marker 点击 ----------
   onMarkerTap(e) {
     const markerId = e.markerId;
     const marker = (this.data.markers || []).find(m => m.id === markerId);
     if (!marker) return;
-
-    // 找到 marker 在数组中的索引
     const markerIdx = (this.data.markers || []).findIndex(m => m.id === markerId);
-
-    // 在数据中找设备
     const device = (this._lastFilterDevices || []).find(d => d.id === marker.deviceId)
       || (this._lastAllDevices || []).find(d => d.id === marker.deviceId);
     if (!device) return;
-
-    // 如果已选中同一个 marker → 详情页
     if (this._lastSelectedMarkerId === markerId && this.data.showDevicePanel) {
       wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + device.id });
       return;
     }
-
-    // 否则 → 打开详细面板
     this._lastSelectedMarkerId = markerId;
     this._openPanel(device, markerIdx);
   },
 
-  // ---------- 地图空白区域点击 → 关闭面板 ----------
+  // ---------- 地图空白点击 → 关闭面板 ----------
   onMapTap() {
     if (this.data.showDevicePanel) {
       this._lastSelectedMarkerId = -1;
-      // 恢复所有 marker 大小
       const markers = (this.data.markers || []).map(m => {
         return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
       });
-      this.setData({
-        showDevicePanel: false,
-        selectedDevice: null,
-        deviceFields: [],
-        markers: markers,
-      });
+      this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: markers });
     }
+  },
+
+  // ---------- 状态筛选 ----------
+  onFilterChange(e) {
+    const status = e.currentTarget.dataset.status;
+    const next = this.data.filterStatus === status ? '' : status;
+    this.setData({ filterStatus: next });
+    this._loadAllMarkers();
   },
 
   // ---------- 搜索 ----------
@@ -218,11 +269,7 @@ Page({
       this.setData({ searchResults: [], showSearchResult: false });
       return;
     }
-    this.setData({
-      showDevicePanel: false, selectedDevice: null, deviceFields: [],
-      markers: [], filterStatus: '',
-    });
-    this._lastFilterDevices = [];
+    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], searchResults: [] });
     this._lastSelectedMarkerId = -1;
     app.request({ url: '/devices/search', data: { keyword } }).then(res => {
       this.setData({ searchResults: res.data || [], showSearchResult: true });
@@ -238,41 +285,11 @@ Page({
       wx.showToast({ title: '该设备无坐标', icon: 'none' });
       return;
     }
-    // 只放一个 marker，直接打开面板
     const marker = this._makeMarker(device, 0);
     this._lastFilterDevices = [device];
     this._lastSelectedMarkerId = 0;
     this.setData({ markers: [marker] });
     this._openPanel(device, 0);
-  },
-
-  // ---------- 状态筛选 ----------
-  onFilterChange(e) {
-    const status = e.currentTarget.dataset.status;
-    const next = this.data.filterStatus === status ? '' : status;
-    this.setData({
-      filterStatus: next, showDevicePanel: false, selectedDevice: null, deviceFields: [],
-      markers: [], searchKeyword: '', searchResults: [], showSearchResult: false,
-    });
-    this._lastSelectedMarkerId = -1;
-
-    if (!next) {
-      this._lastFilterDevices = [];
-      return;
-    }
-
-    this.setData({ loading: true });
-    app.request({ url: '/devices/map', data: { status: next } }).then(res => {
-      const devices = res.data || [];
-      this._lastFilterDevices = devices;
-      const ms = devices.filter(d => d.latitude && d.longitude).map((d, i) => this._makeMarker(d, i));
-      this.setData({ markers: ms, loading: false });
-      if (ms.length) {
-        const lat = ms.reduce((s, m) => s + m.latitude, 0) / ms.length;
-        const lng = ms.reduce((s, m) => s + m.longitude, 0) / ms.length;
-        this.setData({ latitude: lat, longitude: lng });
-      }
-    }).catch(() => this.setData({ loading: false }));
   },
 
   // ---------- 面板按钮 ----------
@@ -281,9 +298,7 @@ Page({
     const markers = (this.data.markers || []).map(m => {
       return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
     });
-    this.setData({
-      showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: markers,
-    });
+    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: markers });
   },
   onPanelEdit() {
     if (this.data.selectedDevice) wx.navigateTo({ url: '/pages/device-edit/device-edit?id=' + this.data.selectedDevice.id });

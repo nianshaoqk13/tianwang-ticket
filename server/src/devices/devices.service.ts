@@ -91,7 +91,7 @@ export class DevicesService {
     return { total, online, offline, fault, maintenance };
   }
 
-  async mapDevices(keyword?: string, status?: string) {
+  async mapDevices(keyword?: string, status?: string, categoryId?: string) {
     const where: any = { latitude: { not: null }, longitude: { not: null } };
     if (status) {
       if (status === 'OFFLINE') {
@@ -106,6 +106,15 @@ export class DevicesService {
         { code: { contains: keyword, mode: 'insensitive' } },
         { location: { contains: keyword, mode: 'insensitive' } },
       ];
+    }
+    if (categoryId) {
+      const cat = await this.prisma.deviceCategory.findUnique({ where: { id: categoryId }, select: { level: true } });
+      if (cat && cat.level === 1) {
+        const children = await this.prisma.deviceCategory.findMany({ where: { parentId: categoryId }, select: { id: true } });
+        where.categoryId = { in: [categoryId, ...children.map(c => c.id)] };
+      } else {
+        where.categoryId = categoryId;
+      }
     }
     return this.prisma.device.findMany({
       where,

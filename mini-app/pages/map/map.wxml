@@ -33,6 +33,22 @@
     </view>
   </view>
 
+  <!-- 区域/项目筛选栏 -->
+  <view class="category-bar">
+    <picker mode="selector" range="{{areaList}}" range-key="name" value="{{areaIndex}}" bindchange="onAreaChange">
+      <view class="picker-item {{filterAreaId ? 'active' : ''}}">
+        <text>{{areaList[areaIndex].name}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+    <picker mode="selector" range="{{projectList}}" range-key="name" value="{{projectIndex}}" bindchange="onProjectChange">
+      <view class="picker-item {{filterProjectId ? 'active' : ''}}">
+        <text>{{projectList[projectIndex].name}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
+    </picker>
+  </view>
+
   <!-- 设备详情面板（动态字段） -->
   <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
     <view class="panel-header">
@@ -79,7 +95,7 @@
     scale="{{scale}}"
     markers="{{markers}}"
     show-location="{{true}}"
-    style="width: 100%; height: calc(100vh - 120rpx);"
+    style="width: 100%; height: calc(100vh - 180rpx);"
     bindmarkertap="onMarkerTap"
     bindtap="onMapTap"
   />

@@ -960,6 +960,44 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 ---
 
+
+
+## 📋 2026-04-20 Session 工作汇总（14:42 GMT+8）
+
+**Commit: efa8ae5** — fix: 小程序地图去掉callout气泡+点击marker直接弹详细面板（2 files, +87 -38）
+
+### 做了什么
+
+#### 1. 地图交互重写
+- **去掉所有 callout 气泡** — 之前 marker 带 `callout: { display: 'BYCLICK' }`，微信地图组件 bug 导致全部同时弹出
+- **点击 marker → 弹详细底部面板**（全量设备字段），不再弹小气泡
+- **再次点击同一 marker → 跳转设备详情页**
+- **点击地图空白 → 关闭面板**
+- **选中 marker 高亮放大**（32x42 vs 普通 24x32）
+
+#### 2. 交互流程
+```
+地图打开 → 干净地图，只有 pin 标注
+  → 点击 pin → 地图移到设备位置 + 底部弹出详细面板
+    → 再点同一 pin → 跳转设备详情页
+    → 点空白 → 关闭面板
+  → 搜索选中 → 地图跳转 + 直接弹面板
+  → 筛选 → 显示筛选后 pin，点哪个弹哪个
+```
+
+#### 3. 移除的功能
+- `bindcallouttap="onCalloutTap"` → 改为 `bindmarkertap="onMarkerTap"` + `bindtap="onMapTap"`
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| mini-app/pages/map/map.js | 去掉 callout，新增 onMarkerTap/onMapTap，高亮逻辑 |
+| mini-app/pages/map/map.wxml | bindcallouttap → bindmarkertap + bindtap |
+
+### 小程序打包
+- http://yxtx.setbug.cn/uploads/mini-app-20260420.tar.gz
+
+
 *最后更新: 2026-04-19 13:12 GMT+8*
 *Git HEAD: 7a88497*
 *系统状态: 后端在线，前端已编译，小程序 v1.2.1 体验版，库存盘点双端可用*

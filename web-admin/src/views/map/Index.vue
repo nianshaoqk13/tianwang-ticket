@@ -3,12 +3,18 @@
     <!-- 顶部浮动工具栏 -->
     <div class="map-toolbar">
       <div class="toolbar-left">
-        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 260px" @input="onSearch" @clear="onClearSearch">
+        <el-input v-model="searchKeyword" placeholder="搜索设备..." clearable size="small" style="width: 220px" @input="onSearch" @clear="onClearSearch">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
       </div>
       <div class="toolbar-center">
-        <el-radio-group v-model="filterStatus" size="small" @change="onFilterChange">
+        <el-select v-model="filterRegion" placeholder="区域" clearable size="small" style="width: 110px" @change="onRegionChange">
+          <el-option v-for="r in regions" :key="r.id" :label="r.name" :value="r.id" />
+        </el-select>
+        <el-select v-model="filterProject" placeholder="项目" clearable size="small" style="width: 130px" @change="loadMarkers">
+          <el-option v-for="p in filteredProjects" :key="p.id" :label="p.name" :value="p.id" />
+        </el-select>
+        <el-radio-group v-model="filterStatus" size="small" @change="loadMarkers">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="ONLINE">在线</el-radio-button>
           <el-radio-button value="OFFLINE">离线</el-radio-button>
@@ -64,7 +70,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed } from 'vue';
-import { deviceApi } from '@/api';
+import { deviceApi, categoryApi } from '@/api';
 import { useRouter } from 'vue-router';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -72,10 +78,14 @@ import 'leaflet/dist/leaflet.css';
 const router = useRouter();
 const searchKeyword = ref('');
 const filterStatus = ref('');
+const filterRegion = ref('');
+const filterProject = ref('');
 const devices = ref<any[]>([]);
 const searchResults = ref<any[]>([]);
 const selectedDevice = ref<any>(null);
 const deviceFields = ref<{ key: string; label: string; value: string }[]>([]);
+const regions = ref<any[]>([]);
+const allCategories = ref<any[]>([]);
 let map: L.Map | null = null;
 let markers: L.LayerGroup | null = null;
 let singleMarker: L.Marker | null = null;
@@ -83,6 +93,11 @@ let singleMarker: L.Marker | null = null;
 const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLINE').length);
 const faultCount = computed(() => devices.value.filter(d => d.status === 'FAULT').length);
 const offlineCount = computed(() => devices.value.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length);
+
+const filteredProjects = computed(() => {
+  if (!filterRegion.value) return allCategories.value.filter(c => c.level === 2);
+  return allCategories.value.filter(c => c.level === 2 && c.parentId === filterRegion.value);
+});
 
 const statusColor = (s: string) => ({ ONLINE: '#67c23a', OFFLINE: '#909399', FAULT: '#f56c6c', MAINTENANCE: '#e6a23c' }[s] || '#409eff');
 const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
@@ -92,6 +107,7 @@ const FIELD_MAP: Record<string, string> = {
   manufacturer: '品牌', model: '型号', cableMeters: '放线(米)', powerType: '搭电方式',
   meterNo: '电表号', contactName: '联系人', contactPhone: '联系电话',
   poleInstalled: '立杆', remark: '备注', installDate: '安装日期',
+  categoryName: '设备分类',
 };
 
 function buildFields(device: any) {
@@ -115,55 +131,65 @@ function buildFields(device: any) {
 function createIcon(status: string) {
   return L.divIcon({
     className: 'custom-marker',
-    html: `<div style="background:${statusColor(status)};width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div>`,
-    iconSize: [18, 18], iconAnchor: [9, 9],
+    html: `<div style="background:${statusColor(status)};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35)"></div>`,
+    iconSize: [14, 14], iconAnchor: [7, 7],
   });
 }
 
-async function loadAllDevices() {
-  const res = await deviceApi.mapDevices();
-  devices.value = res.data;
-  if (devices.value.length > 0) {
-    const c = devices.value.filter(d => d.latitude && d.longitude);
-    if (c.length > 0 && map) {
-      const avgLat = c.reduce((s: number, d: any) => s + d.latitude, 0) / c.length;
-      const avgLng = c.reduce((s: number, d: any) => s + d.longitude, 0) / c.length;
-      map.setView([avgLat, avgLng], 13);
-    }
+// 加载区域和分类
+async function loadCategories() {
+  try {
+    const [regionsRes, listRes] = await Promise.all([
+      categoryApi.regions(),
+      categoryApi.list(),
+    ]);
+    regions.value = regionsRes.data || [];
+    allCategories.value = listRes.data || [];
+  } catch (e) {
+    console.error('加载分类失败', e);
   }
 }
 
-function showDeviceOnMap(device: any) {
-  if (!map) return;
-  // 清除之前的单独标记
-  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
-  if (markers) markers.clearLayers();
-
-  if (!device.latitude || !device.longitude) return;
-
-  singleMarker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
-  map.setView([device.latitude, device.longitude], 17);
-}
-
-async function showFilterMarkers() {
+// 核心：加载 marker 到地图（默认显示全部）
+async function loadMarkers() {
   if (!map || !markers) return;
   if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
   markers.clearLayers();
 
-  const res = await deviceApi.mapDevices(undefined, filterStatus.value || undefined);
-  const data = res.data;
+  // 确定筛选的 categoryId
+  let categoryId = filterProject.value || filterRegion.value || undefined;
 
-  data.forEach((device: any) => {
-    if (!device.latitude || !device.longitude) return;
-    const marker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status) });
-    marker.on('click', () => onSelectDevice(device));
-    markers!.addLayer(marker);
-  });
+  try {
+    const res = await deviceApi.mapDevices(undefined, filterStatus.value || undefined, categoryId);
+    devices.value = res.data;
 
-  if (data.length > 0) {
-    const bounds = L.latLngBounds(data.filter((d: any) => d.latitude && d.longitude).map((d: any) => [d.latitude, d.longitude] as [number, number]));
-    if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+    const validDevices = res.data.filter((d: any) => d.latitude && d.longitude);
+    validDevices.forEach((device: any) => {
+      const marker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status) });
+      marker.on('click', () => onSelectDevice(device));
+      markers!.addLayer(marker);
+    });
+
+    if (validDevices.length > 0) {
+      const bounds = L.latLngBounds(validDevices.map((d: any) => [d.latitude, d.longitude] as [number, number]));
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  } catch (e) {
+    console.error('加载设备失败', e);
   }
+}
+
+function onRegionChange() {
+  filterProject.value = '';
+  loadMarkers();
+}
+
+function showDeviceOnMap(device: any) {
+  if (!map) return;
+  if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
+  if (!device.latitude || !device.longitude) return;
+  singleMarker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
+  map.setView([device.latitude, device.longitude], 17);
 }
 
 async function onSelectDevice(device: any) {
@@ -197,20 +223,12 @@ function onClearSearch() {
   searchResults.value = [];
 }
 
-function onFilterChange() {
-  closePanel();
-  if (filterStatus.value) {
-    showFilterMarkers();
-  } else {
-    if (markers) markers.clearLayers();
-  }
-}
-
 function refreshMap() {
   closePanel();
   filterStatus.value = '';
-  if (markers) markers.clearLayers();
-  loadAllDevices();
+  filterRegion.value = '';
+  filterProject.value = '';
+  loadMarkers();
 }
 
 function openInNewTab(path: string) {
@@ -218,12 +236,13 @@ function openInNewTab(path: string) {
   window.open(route.href, '_blank');
 }
 
-onMounted(() => {
+onMounted(async () => {
   map = L.map('map-container', { center: [30.456, 106.63], zoom: 14, zoomControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+  L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '高德地图' }).addTo(map);
   markers = L.layerGroup().addTo(map);
-  loadAllDevices();
+  await loadCategories();
+  loadMarkers(); // 默认加载全部
 });
 
 onUnmounted(() => { map?.remove(); map = null; });
@@ -235,13 +254,13 @@ onUnmounted(() => { map?.remove(); map = null; });
 
 .map-toolbar {
   position: absolute; top: 12px; left: 12px; right: 12px; z-index: 1000;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: center; gap: 10px;
   background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
-  border-radius: 10px; padding: 8px 16px;
+  border-radius: 10px; padding: 8px 14px;
   box-shadow: 0 2px 12px rgba(0,0,0,0.1); border: 1px solid rgba(255,255,255,0.6);
 }
 .toolbar-left { flex-shrink: 0; }
-.toolbar-center { flex: 1; display: flex; justify-content: center; }
+.toolbar-center { flex: 1; display: flex; align-items: center; gap: 8px; justify-content: center; }
 .toolbar-right { flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; color: #666; }
 
 .stat-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-left: 8px; }
@@ -259,7 +278,6 @@ onUnmounted(() => { map?.remove(); map = null; });
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .search-loc { margin-left: auto; color: #bbb; font-size: 12px; white-space: nowrap; }
 
-/* 设备详情面板 */
 .device-panel {
   position: absolute; top: 68px; right: 12px; z-index: 1000;
   width: 320px; max-height: calc(100vh - 140px); overflow-y: auto;
@@ -267,7 +285,6 @@ onUnmounted(() => { map?.remove(); map = null; });
   border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.12);
   border: 1px solid rgba(255,255,255,0.6);
 }
-
 .panel-header {
   display: flex; align-items: center; gap: 10px;
   padding: 14px 16px; border-bottom: 1px solid #f0f0f0;
@@ -276,18 +293,14 @@ onUnmounted(() => { map?.remove(); map = null; });
 .panel-title-wrap { flex: 1; min-width: 0; }
 .panel-name { font-size: 15px; font-weight: 600; color: #303133; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-code { font-size: 12px; color: #909399; margin-top: 2px; }
-
 .panel-body { padding: 8px 16px; }
 .panel-field { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f8f8f8; }
 .panel-field:last-child { border-bottom: none; }
 .field-label { font-size: 13px; color: #909399; flex-shrink: 0; }
 .field-value { font-size: 13px; color: #303133; text-align: right; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field-value.status-tag { font-weight: 600; }
-
 .panel-actions { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #f0f0f0; }
 .panel-actions .el-button { flex: 1; }
-
-/* 滑入动画 */
 .slide-right-enter-active, .slide-right-leave-active { transition: all 0.3s ease; }
 .slide-right-enter-from, .slide-right-leave-to { transform: translateX(100%); opacity: 0; }
 </style>
