@@ -342,3 +342,44 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **修复：** service 直接抛 NestJS 异常（UnauthorizedException/ConflictException/NotFoundException/BadRequestException），controller 移除 try-catch 让异常穿透
 **教训：** NestJS 项目中，service 层应使用标准 HttpException 子类，controller 层不包装异常
 
+
+
+### 坑 35：Leaflet + Vite/Webpack 默认图标路径损坏（04-21新增）
+**症状：** 地图页面蓝屏空白或无标记点，控制台无明显报错
+**根因：** Leaflet 默认 marker 图标（marker-icon.png等）使用相对路径引用，Vite 打包后路径失效
+**修复：** 地图初始化前调用：
+```js
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+```
+**更好的方案：** 使用 `L.divIcon` 自定义内联 SVG marker，完全不依赖图片文件
+**教训：** Leaflet + 任何打包工具都必须修复图标路径，这是最常见的坑
+
+### 坑 36：Vue ref 模板绑定与 L.map 字符串选择器不匹配（04-21新增）
+**症状：** `Error: Map container not found` 控制台报错
+**根因：** 模板 `<div ref="mapEl" class="map-container">` 没有 id，但 JS 中 `L.map('map-container')` 用字符串查找 id
+**修复：** `L.map(mapEl.value)` 直接用 Vue ref 的 DOM 元素，不要用字符串选择器
+**教训：** Vue 3 组件中使用 Leaflet 时，用 ref 获取 DOM 元素而非 document.getElementById
+
+### 坑 37：Element Plus el-radio-group 在 Leaflet 地图容器内报 $el.closest（04-21新增）
+**症状：** 控制台报 `Uncaught TypeError: this.$el.closest is not a function`
+**根因：** el-radio-button 组件在 Leaflet 地图的 z-index 层级内无法正确获取 DOM 元素
+**修复：** 用纯 div + click 事件实现筛选按钮，替换 el-radio-group
+**教训：** 地图工具栏内避免使用 Element Plus 的表单组件，用原生 HTML 元素更稳定
+
+### 坑 38：腾讯地图瓦片 API 反爬（04-21新增）
+**症状：** 所有瓦片请求返回 HTTP 200 但内容完全相同（1712 bytes 纯色图），地图显示蓝色/灰色背景
+**根因：** 腾讯地图检测请求来源，非授权域名返回假瓦片占位图
+**排查方法：** `md5sum` 对比不同 z/x/y 的瓦片文件，hash 一致就是假瓦片
+**修复：** 换用高德瓦片 `webrd0{1-4}.is.autonavi.com/appmaptile`
+**教训：** 国内地图瓦片需要合法接入，腾讯/高德都有反爬；调试时必须用 MD5 验证瓦片真实性
+
+### 坑 39：main.ts 全局 CSS import vs 组件内 import（04-21新增）
+**症状：** CSS 文件在组件内 import 了但样式不生效
+**根因：** Vite 对组件内 import 的 CSS 处理方式与全局 import 不同，某些 CSS（如 Leaflet）需要在 main.ts 中全局导入
+**修复：** `import 'leaflet/dist/leaflet.css'` 放到 main.ts 中
+**教训：** 第三方库的 CSS 文件应该在 main.ts 全局导入，不要在单个组件中导入

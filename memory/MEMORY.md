@@ -758,9 +758,6 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 - ✅ 三个页面均有 wm-canvas + addWatermark + _requestCameraAuth
 
 
-*最后更新: 2026-04-19 10:50 GMT+8*
-*Git HEAD: b1bd0d8*
-*系统状态: 后端在线，小程序水印全面修复，三个页面均有水印+相机权限*
 ---
 
 ## 📋 2026-04-19 Session 工作汇总（12:38 GMT+8）
@@ -1046,9 +1043,6 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 - 下载包：http://yxtx.setbug.cn/uploads/mini-app-2026042007115.tar.gz
 
 
-*最后更新: 2026-04-20 22:05 GMT+8*
-*Git HEAD: 2b956e2*
-*系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
 
 ---
 
@@ -1167,9 +1161,6 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 | 小程序 | profile.js | 工单统计 |
 | 小程序 | app.wxss | 通用样式 |
 
-*最后更新: 2026-04-21 00:25 GMT+8*
-*Git HEAD: dd8e1ad*
-*系统状态: 后端在线，前端已编译，全面优化完成*
 
 
 ---
@@ -1250,3 +1241,55 @@ Web管理端地图页面一直是蓝色空白，无法显示任何地图内容�
 
 ### 教训
 **Leaflet + Vite/Webpack 必须修复图标路径**，这是最常见的坑。打包后 Leaflet 的默认 marker 图片路径会指向不存在的文件，导致地图功能完全失效。解决方案是在 map 初始化前调用  设置正确的远程 URL。
+
+
+---
+
+## 📋 2026-04-21 Session 工作汇总（00:14-00:45 GMT+8 — 全面优化+UI美化+地图修复）
+
+**今日 4 轮 session，共改动 40+ 文件，新增 3000+ 行**
+
+### 第一轮：全面优化（00:14）
+- 后端：auth.service.ts HttpException规范化 + dashboard 增强（完成率/解决时长/技术员统计）+ users.service 方法名修复
+- 前端：Dashboard.vue 全面升级（二级统计行+技术员工作量）+ 所有列表页空状态
+- 小程序：首页问候语+在线率+跨页筛选+profile 统计
+
+### 第二轮：UI 美化（00:28）
+- 小程序 22 个文件重写：完整设计系统（app.wxss）+ 登录页毛玻璃+工单卡片重设计+设备列表+库存页面统一
+- Web 管理端：App.vue 全局 UI 覆盖（圆角/阴影/表格/对话框）+ MainLayout 圆角菜单+高亮效果
+
+### 第三轮：地图页面重写（00:38）
+- 修复 Leaflet + Vite 经典坑：默认图标路径被打包破坏
+- main.ts 添加 leaflet CSS
+- L.map 参数从字符串 'map-container' 改为 ref(mapEl.value)
+- el-radio-group 替换为纯 div（绕过 Element Plus $el.closest bug）
+
+### 第四轮：地图瓦片修复（00:43）
+- **根因：腾讯地图瓦片反爬**，所有请求返回同一张 1.7KB 假蓝色瓦片
+- 解决：tiles.controller.ts 瓦片源从腾讯换为高德（webrd01-04.is.autonavi.com）
+- 验证：代理瓦片 hash 与直连高德一致
+
+### Git 记录
+```
+9a566a5 fix: 地图瓦片从腾讯换为高德 — 腾讯反爬返回假瓦片
+062f4e7 docs: 更新地图修复开发记录
+1f86e68 fix: 地图页面重写 — Leaflet图标修复+瓦片URL+蓝屏修复
+95843ea docs: 更新UI美化开发记录
+7482277 ui: 全面UI美化 — Web管理端+小程序视觉升级（12+文件）
+d1bed31 docs: 更新开发记录+踩坑清单（坑32-34）
+dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常处理统一
+1773b3f feat: 全面优化 — 后端Dashboard增强+前端UI完善+小程序体验优化（15+文件）
+```
+
+### 编译状态
+- ✅ 后端 tsc 无错误，PM2 在线
+- ✅ 前端 npm run build 成功
+- ✅ 小程序 JS 语法全部通过
+- ✅ 健康检查正常
+- ✅ 地图瓦片正常（高德源，4921 bytes/tile）
+
+---
+
+*最后更新: 2026-04-21 00:45 GMT+8*
+*Git HEAD: 见上方 git log*
+*系统状态: 全部正常，地图已修复，UI 全面美化完成*
