@@ -1213,3 +1213,40 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 |------|--------|------|
 | 小程序 | 22 | app.wxss/login/ticket-list/ticket-detail/profile/device-list/device-detail/ticket-create/ticket-steps/device-create/inventory×5 |
 | Web管理端 | 2 | App.vue/MainLayout |
+
+
+---
+
+## 📋 2026-04-21 Session 工作汇总（00:38 GMT+8 — 地图页面重写修复）
+
+**Commit: (pending)** — fix: 地图页面重写 — Leaflet图标修复+瓦片URL+蓝屏修复（2 files）
+
+### 问题
+Web管理端地图页面一直是蓝色空白，无法显示任何地图内容。
+
+### 根因（3个叠加问题）
+1. **Leaflet 默认图标路径损坏** — Vite 打包后，Leaflet 内置 marker 图片（marker-icon.png等）的相对路径失效，导致 Leaflet 尝试加载不存在的图片，整个地图渲染异常
+2. **瓦片 URL 多了 .png 后缀** — 之前写的是 ，但后端控制器同时处理有/无后缀的请求，去掉更简洁
+3. **main.ts 未导入 Leaflet CSS** — leaflet/dist/leaflet.css 只在组件内 import，但未在 main.ts 中全局导入
+
+### 修复
+1. main.ts 添加 
+2. 地图组件添加 Leaflet icon 路径修复：
+   
+3. 使用  自定义 marker（SVG内联圆形标记，不同状态不同颜色+发光效果）
+4. 瓦片 URL 改为 （去掉 .png 后缀）
+5. 地图高度改为  匹配布局
+6. 搜索功能 + 设备面板 + 区域/项目筛选 + 状态筛选全部保留
+
+### 编译验证
+- ✅ 前端 npm run build 成功
+- ✅ 后端健康检查正常
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| web-admin/src/main.ts | 添加 leaflet CSS import |
+| web-admin/src/views/map/Index.vue | 完全重写（395行） |
+
+### 教训
+**Leaflet + Vite/Webpack 必须修复图标路径**，这是最常见的坑。打包后 Leaflet 的默认 marker 图片路径会指向不存在的文件，导致地图功能完全失效。解决方案是在 map 初始化前调用  设置正确的远程 URL。
