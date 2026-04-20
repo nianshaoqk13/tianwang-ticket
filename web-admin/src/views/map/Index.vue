@@ -102,6 +102,41 @@ const filteredProjects = computed(() => {
 const statusColor = (s: string) => ({ ONLINE: '#67c23a', OFFLINE: '#909399', FAULT: '#f56c6c', MAINTENANCE: '#e6a23c' }[s] || '#409eff');
 const statusText = (s: string) => ({ ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中' }[s] || s);
 
+
+
+function transformLat(lng: number, lat: number): number {
+  let ret = -100.0 + 2.0 * lng + 3.0 * lat + 0.2 * lat * lat + 0.1 * lng * lat + 0.2 * Math.sqrt(Math.abs(lng));
+  ret += ((20.0 * Math.sin(6.0 * lng * Math.PI) + 20.0 * Math.sin(2.0 * lng * Math.PI)) * 2.0) / 3.0;
+  ret += ((20.0 * Math.sin(lat * Math.PI) + 40.0 * Math.sin((lat / 3.0) * Math.PI)) * 2.0) / 3.0;
+  ret += ((160.0 * Math.sin((lat / 12.0) * Math.PI) + 320.0 * Math.sin((lat * Math.PI) / 30.0)) * 2.0) / 3.0;
+  return ret;
+}
+function transformLng(lng: number, lat: number): number {
+  let ret = 300.0 + lng + 2.0 * lat + 0.1 * lng * lng + 0.1 * lng * lat + 0.1 * Math.sqrt(Math.abs(lng));
+  ret += ((20.0 * Math.sin(6.0 * lng * Math.PI) + 20.0 * Math.sin(2.0 * lng * Math.PI)) * 2.0) / 3.0;
+  ret += ((20.0 * Math.sin(lng * Math.PI) + 40.0 * Math.sin((lng / 3.0) * Math.PI)) * 2.0) / 3.0;
+  ret += ((150.0 * Math.sin((lng / 12.0) * Math.PI) + 300.0 * Math.sin((lng / 30.0) * Math.PI)) * 2.0) / 3.0;
+  return ret;
+}
+// WGS84 to GCJ-02 坐标转换（GPS → 腾讯/高德）
+function wgs84ToGcj02(lng: number, lat: number): [number, number] {
+  if (outOfChina(lng, lat)) return [lat, lng];
+  const a = 6378245.0;
+  const ee = 0.00669342162296594323;
+  let dLat = transformLat(lng - 105.0, lat - 35.0);
+  let dLng = transformLng(lng - 105.0, lat - 35.0);
+  const radLat = (lat / 180.0) * Math.PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - ee * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / (((a * (1 - ee)) / (magic * sqrtMagic)) * Math.PI);
+  dLng = (dLng * 180.0) / ((a / sqrtMagic) * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lng + dLng];
+}
+function outOfChina(lng: number, lat: number): boolean {
+  return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+}
+
 const FIELD_MAP: Record<string, string> = {
   type: '类型', location: '位置', status: '状态', ipAddress: 'IP地址',
   manufacturer: '品牌', model: '型号', cableMeters: '放线(米)', powerType: '搭电方式',
@@ -165,13 +200,17 @@ async function loadMarkers() {
 
     const validDevices = res.data.filter((d: any) => d.latitude && d.longitude);
     validDevices.forEach((device: any) => {
-      const marker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status) });
+      const [gcjLat, gcjLng] = wgs84ToGcj02(device.longitude, device.latitude);
+      const marker = L.marker([gcjLat, gcjLng], { icon: createIcon(device.status) });
       marker.on('click', () => onSelectDevice(device));
       markers!.addLayer(marker);
     });
 
     if (validDevices.length > 0) {
-      const bounds = L.latLngBounds(validDevices.map((d: any) => [d.latitude, d.longitude] as [number, number]));
+      const bounds = L.latLngBounds(validDevices.map((d: any) => {
+        const [gcjLat, gcjLng] = wgs84ToGcj02(d.longitude, d.latitude);
+        return [gcjLat, gcjLng] as [number, number];
+      }));
       if (bounds.isValid()) map.fitBounds(bounds, { padding: [40, 40] });
     }
   } catch (e) {
@@ -188,8 +227,9 @@ function showDeviceOnMap(device: any) {
   if (!map) return;
   if (singleMarker) { map.removeLayer(singleMarker); singleMarker = null; }
   if (!device.latitude || !device.longitude) return;
-  singleMarker = L.marker([device.latitude, device.longitude], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
-  map.setView([device.latitude, device.longitude], 17);
+  const [gcjLat, gcjLng] = wgs84ToGcj02(device.longitude, device.latitude);
+  singleMarker = L.marker([gcjLat, gcjLng], { icon: createIcon(device.status || 'ONLINE') }).addTo(map!);
+  map.setView([gcjLat, gcjLng], 17);
 }
 
 async function onSelectDevice(device: any) {
@@ -237,7 +277,7 @@ function openInNewTab(path: string) {
 }
 
 onMounted(async () => {
-  map = L.map('map-container', { center: [30.456, 106.63], zoom: 14, zoomControl: false });
+  map = L.map('map-container', { center: [30.46, 106.63], zoom: 13, zoomControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.tileLayer('/api/tiles/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '高德地图' }).addTo(map);
   markers = L.layerGroup().addTo(map);

@@ -95,7 +95,7 @@
     scale="{{scale}}"
     markers="{{markers}}"
     show-location="{{true}}"
-    style="width: 100%; height: calc(100vh - 180rpx);"
+    style="width: 100%; height: 100vh;"
     bindmarkertap="onMarkerTap"
     bindtap="onMapTap"
   />

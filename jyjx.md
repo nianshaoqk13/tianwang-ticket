@@ -310,6 +310,12 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **修复：** JS 中预过滤为 filteredItems 数组，wxml 直接 wx:for="{{filteredItems}}"
 **教训：** 大列表过滤应在 JS 层完成，不要在 wxml 中用 wx:if 逐项判断
 
+### 坑 31：Shell 传递 bcrypt 哈希时 $ 符号被截断（04-20新增）
+**症状：** 通过 SSH exec_command 插入用户后，登录返回 401 用户名或密码错误
+**根因：** bcrypt 哈希格式为 `$2a$10$xxxx...`，通过 shell 执行 SQL 时 `$2a`、`$10` 被解释为 shell 变量（为空），导致哈希值截断只剩 32 字符（正常应 60 字符）
+**修复：** 通过 SFTP 将哈希值和 SQL 写入服务器文件，再用 `psql -f file.sql` 执行，完全绕过 shell 解析
+**教训：** 包含 `$`、`'`、`"`、`\` 等特殊字符的数据绝不能直接拼入 shell 命令，必须通过文件传递
+
 ### 坑 30：微信后台 WeUI 反爬弹窗无法自动化操作（04-19新增）
 **症状：** 自动化工具（Playwright/Puppeteer）无法点击微信后台的确认弹窗按钮
 **根因：** 弹窗使用 z-index: 2147483647 的 SVG 反爬层覆盖，内容不在标准 DOM 树中，elementFromPoint 检测不到，window.confirm 覆盖无效

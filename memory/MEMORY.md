@@ -535,8 +535,8 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 ---
 *Git HEAD: 0440c55*
 *系统状态: 后端在线，前端已编译，水印功能已修复并生效，设备资料关联已实现*
-*Git HEAD: 61fe54a*
-*系统状态: 后端在线，前端已编译，小程序 v1.5.0 体验版已上传*
+*Git HEAD: 8357546*
+*系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
 
 
 
@@ -998,9 +998,57 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 - http://yxtx.setbug.cn/uploads/mini-app-20260420.tar.gz
 
 
-*最后更新: 2026-04-19 13:12 GMT+8*
-*Git HEAD: 7a88497*
-*系统状态: 后端在线，前端已编译，小程序 v1.2.1 体验版，库存盘点双端可用*
+
+
+## 📋 2026-04-20 Session 工作汇总（15:03 GMT+8）
+
+**Commit: (pending)** — feat: 地图默认显示全部+区域/项目筛选（后端+Web+小程序三端联动，6 files）
+
+### 做了什么
+
+#### 1. 后端 API 增强
+- `GET /devices/map` 新增 `categoryId` 查询参数
+- 选区域（level=1）自动包含所有子项目的设备
+- 选项目（level=2）直接按 categoryId 筛选
+
+#### 2. Web 管理端地图重写
+- **默认显示全部设备 marker**（之前「全部」模式下地图空白）
+- 新增「区域」下拉（岳池县/广安区/经开区）
+- 新增「项目」下拉（自动联动：选区域后只显示该区域下的项目）
+- 状态筛选 + 区域/项目筛选可组合使用
+
+#### 3. 小程序地图重写
+- **默认显示全部设备 marker**（之前只显示统计数据不显示 marker）
+- 新增区域 picker（全部区域/岳池县/广安区/经开区）
+- 新增项目 picker（联动：选区域后显示对应项目）
+- 状态筛选 + 区域/项目筛选可组合使用
+- 区域 picker 选中时高亮蓝色
+
+#### 4. 小程序地图交互（本 session 前半部分）
+- 去掉所有 callout 气泡（微信 map BYCLICK bug）
+- 点击 marker → 弹详细底部面板
+- 再点同一 marker → 跳转详情页
+- 点地图空白 → 关闭面板
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/devices/devices.controller.ts | map 端点新增 categoryId 参数 |
+| server/src/devices/devices.service.ts | mapDevices 支持 categoryId 筛选 |
+| web-admin/src/api/index.ts | mapDevices 新增 categoryId 参数 |
+| web-admin/src/views/map/Index.vue | 全部重写：默认显示+区域/项目筛选 |
+| mini-app/pages/map/map.js | 全部重写：默认显示+区域/项目筛选 |
+| mini-app/pages/map/map.wxml | 新增区域/项目 picker |
+| mini-app/pages/map/map.wxss | 新增 category-bar 样式 |
+
+### 小程序打包
+- v1.7.0 体验版：http://yxtx.setbug.cn/uploads/mini-app-trial-1.7.0.png
+- 下载包：http://yxtx.setbug.cn/uploads/mini-app-2026042007115.tar.gz
+
+
+*最后更新: 2026-04-20 22:05 GMT+8*
+*Git HEAD: 8357546*
+*系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
 
 ---
 

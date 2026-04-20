@@ -51,6 +51,7 @@
   max-height: 600rpx;
   overflow-y: auto;
   box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.12);
+  z-index: 101;
 }
 
 .search-item {
@@ -96,7 +97,7 @@
 /* ========== 区域/项目筛选栏 ========== */
 .category-bar {
   position: absolute;
-  top: 100rpx;
+  top: calc(100rpx + env(safe-area-inset-top));
   left: 0;
   right: 0;
   z-index: 99;

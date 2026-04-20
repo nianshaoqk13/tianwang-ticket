@@ -186,7 +186,6 @@ Page({
       deviceId: device.id,
       latitude: device.latitude,
       longitude: device.longitude,
-      title: device.name,
       iconPath: '/static/marker-' + (device.status || 'ONLINE').toLowerCase() + '.png',
       width: 24, height: 32,
     };
