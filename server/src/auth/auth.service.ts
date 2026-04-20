@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../common/prisma.service';
@@ -48,7 +48,7 @@ export class AuthService {
   async wxLogin(code: string, realName?: string, phone?: string) {
     const appId = process.env.WX_APPID;
     const secret = process.env.WX_SECRET;
-    if (!appId || !secret) throw new UnauthorizedException('微信登录未配置');
+    if (!appId || !secret) throw new BadRequestException('微信登录未配置');
 
     const res = await fetch(
       `https://api.weixin.qq.com/sns/jscode2session?appid=${appId}&secret=${secret}&js_code=${code}&grant_type=authorization_code`,
@@ -79,10 +79,9 @@ export class AuthService {
       select: {
         id: true, username: true, realName: true, role: true,
         avatar: true, phone: true, department: true, createdAt: true,
-        _count: { select: { createdTickets: true, assignedTickets: true } },
       },
     });
-    if (!user) throw new UnauthorizedException('用户不存在');
+    if (!user) throw new NotFoundException('用户不存在');
     return user;
   }
 
@@ -94,34 +93,36 @@ export class AuthService {
     });
   }
 
-  async changePassword(userId: string, oldPassword: string, newPassword: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    if (!user) throw new UnauthorizedException('用户不存在');
-
-    const valid = await bcrypt.compare(oldPassword, user.password);
-    if (!valid) throw new UnauthorizedException('原密码错误');
-
-    const hashed = await bcrypt.hash(newPassword, 10);
-    await this.prisma.user.update({ where: { id: userId }, data: { password: hashed } });
-    return { message: '密码修改成功' };
-  }
-
-  async bindWxAccount(userId: string, code: string) {
+  async bindWxAccount(code: string, username: string, password: string) {
     const appId = process.env.WX_APPID;
     const secret = process.env.WX_SECRET;
-    if (!appId || !secret) throw new UnauthorizedException('微信登录未配置');
+    if (!appId || !secret) throw new BadRequestException('微信登录未配置');
 
+    // Verify system account credentials
+    const user = await this.prisma.user.findUnique({ where: { username } });
+    if (!user || !user.isActive) throw new UnauthorizedException('用户名或密码错误');
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) throw new UnauthorizedException('用户名或密码错误');
+
+    // Get WeChat openid
     const res = await fetch(
       `https://api.weixin.qq.com/sns/jscode2session?appid=${appId}&secret=${secret}&js_code=${code}&grant_type=authorization_code`,
     );
     const wxData: any = await res.json();
     if (!wxData.openid) throw new UnauthorizedException('微信授权失败');
 
-    // Check if this openid is already bound to another user
+    // Check if already bound
     const existing = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid } });
-    if (existing && existing.id !== userId) throw new ConflictException('该微信已绑定其他账号');
+    if (existing && existing.id !== user.id) throw new ConflictException('该微信已绑定其他账号');
 
-    await this.prisma.user.update({ where: { id: userId }, data: { wxOpenId: wxData.openid } });
-    return { message: '绑定成功' };
+    await this.prisma.user.update({ where: { id: user.id }, data: { wxOpenId: wxData.openid } });
+
+    return {
+      token: this.generateToken(user.id, user.role),
+      user: {
+        id: user.id, username: user.username, realName: user.realName,
+        role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+      },
+    };
   }
 }
