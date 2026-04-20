@@ -80,7 +80,8 @@
     markers="{{markers}}"
     show-location="{{true}}"
     style="width: 100%; height: calc(100vh - 120rpx);"
-    bindcallouttap="onCalloutTap"
+    bindmarkertap="onMarkerTap"
+    bindtap="onMapTap"
   />
 
   <!-- 状态筛选栏 -->

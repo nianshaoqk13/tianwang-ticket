@@ -46,9 +46,9 @@ Page({
       wx.redirectTo({ url: '/pages/login/login' });
       return;
     }
-    // 每次进入：地图干干净净
     this._lastFilterDevices = [];
     this._lastAllDevices = [];
+    this._lastSelectedMarkerId = -1;
     this.setData({
       markers: [],
       showDevicePanel: false,
@@ -62,18 +62,18 @@ Page({
     this._loadStats();
   },
 
-  // ---------- 统计（只取数字，不放标记） ----------
+  // ---------- 统计 ----------
   async _loadStats() {
     try {
       const res = await app.request({ url: '/devices/map' });
       const list = res.data || [];
-      const withCoord = list.filter(d => d.latitude && d.longitude);
       this._lastAllDevices = list;
       this.setData({
         onlineCount: list.filter(d => d.status === 'ONLINE').length,
         faultCount: list.filter(d => d.status === 'FAULT').length,
         offlineCount: list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length,
       });
+      const withCoord = list.filter(d => d.latitude && d.longitude);
       if (withCoord.length) {
         const lat = withCoord.reduce((s, d) => s + d.latitude, 0) / withCoord.length;
         const lng = withCoord.reduce((s, d) => s + d.longitude, 0) / withCoord.length;
@@ -102,7 +102,7 @@ Page({
     return fields;
   },
 
-  // ---------- 根据设备对象生成一个 marker ----------
+  // ---------- 生成 marker（不带 callout！） ----------
   _makeMarker(device, idx) {
     return {
       id: idx,
@@ -112,50 +112,100 @@ Page({
       title: device.name,
       iconPath: '/static/marker-' + (device.status || 'ONLINE').toLowerCase() + '.png',
       width: 24, height: 32,
-      callout: {
-        content: device.name + '\n' + (device.code || ''),
-        color: '#333', fontSize: 12, borderRadius: 10,
-        bgColor: '#fff', padding: 10, display: 'BYCLICK', textAlign: 'left',
-      },
+      // 不设 callout，全部去掉
     };
   },
 
-  // ---------- 打开设备面板（统一入口，先清旧再显示） ----------
-  async _openPanel(device) {
-    // 第一步：立即关闭旧面板 + 清除旧标记
-    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: [] });
+  // ---------- marker 高亮（选中 marker 放大） ----------
+  _highlightMarker(markers, selectedIdx) {
+    return markers.map((m, i) => {
+      if (i === selectedIdx) {
+        return Object.assign({}, m, { width: 32, height: 42, zIndex: 99 });
+      }
+      return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
+    });
+  },
 
-    // 第二步：用搜索到的基本信息先创建临时标记
+  // ---------- 打开设备面板 ----------
+  async _openPanel(device, markerIdx) {
+    // 先关闭旧面板
+    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
+
+    // 高亮选中的 marker
+    const currentMarkers = this.data.markers || [];
+    if (markerIdx !== undefined && currentMarkers.length) {
+      this.setData({ markers: this._highlightMarker(currentMarkers, markerIdx) });
+    }
+
+    // 移动地图中心到设备位置
     if (device.latitude && device.longitude) {
       this.setData({
-        markers: [this._makeMarker(device, 0)],
         latitude: device.latitude,
         longitude: device.longitude,
         scale: 17,
       });
     }
 
-    // 第三步：拉取完整设备信息
+    // 拉取完整设备信息
     try {
       const res = await app.request({ url: '/devices/' + device.id });
       const full = res.data;
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
-      const fields = this._buildFields(full);
       this.setData({
         selectedDevice: full,
-        deviceFields: fields,
+        deviceFields: this._buildFields(full),
         showDevicePanel: true,
-        markers: [this._makeMarker(full, 0)],
       });
     } catch (e) {
-      // API失败也用已有数据打开面板
       device.statusText = STATUS_TEXT[device.status] || device.status;
       device.statusColor = STATUS_COLOR[device.status] || '#909399';
       this.setData({
         selectedDevice: device,
         deviceFields: this._buildFields(device),
         showDevicePanel: true,
+      });
+    }
+  },
+
+  // ---------- marker 点击（核心交互） ----------
+  onMarkerTap(e) {
+    const markerId = e.markerId;
+    const marker = (this.data.markers || []).find(m => m.id === markerId);
+    if (!marker) return;
+
+    // 找到 marker 在数组中的索引
+    const markerIdx = (this.data.markers || []).findIndex(m => m.id === markerId);
+
+    // 在数据中找设备
+    const device = (this._lastFilterDevices || []).find(d => d.id === marker.deviceId)
+      || (this._lastAllDevices || []).find(d => d.id === marker.deviceId);
+    if (!device) return;
+
+    // 如果已选中同一个 marker → 详情页
+    if (this._lastSelectedMarkerId === markerId && this.data.showDevicePanel) {
+      wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + device.id });
+      return;
+    }
+
+    // 否则 → 打开详细面板
+    this._lastSelectedMarkerId = markerId;
+    this._openPanel(device, markerIdx);
+  },
+
+  // ---------- 地图空白区域点击 → 关闭面板 ----------
+  onMapTap() {
+    if (this.data.showDevicePanel) {
+      this._lastSelectedMarkerId = -1;
+      // 恢复所有 marker 大小
+      const markers = (this.data.markers || []).map(m => {
+        return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
+      });
+      this.setData({
+        showDevicePanel: false,
+        selectedDevice: null,
+        deviceFields: [],
+        markers: markers,
       });
     }
   },
@@ -168,12 +218,12 @@ Page({
       this.setData({ searchResults: [], showSearchResult: false });
       return;
     }
-    // 搜索时：关闭面板、清筛选标记、关闭筛选
     this.setData({
       showDevicePanel: false, selectedDevice: null, deviceFields: [],
       markers: [], filterStatus: '',
     });
     this._lastFilterDevices = [];
+    this._lastSelectedMarkerId = -1;
     app.request({ url: '/devices/search', data: { keyword } }).then(res => {
       this.setData({ searchResults: res.data || [], showSearchResult: true });
     }).catch(() => {});
@@ -188,37 +238,29 @@ Page({
       wx.showToast({ title: '该设备无坐标', icon: 'none' });
       return;
     }
-    this._openPanel(device);
-  },
-
-  // ---------- 地图 callout 点击 ----------
-  onCalloutTap(e) {
-    const marker = (this.data.markers || []).find(m => m.id === e.markerId);
-    if (!marker) return;
-    // 在筛选结果里找，或在历史数据里找
-    const device = (this._lastFilterDevices || []).find(d => d.id === marker.deviceId)
-      || (this._lastAllDevices || []).find(d => d.id === marker.deviceId);
-    if (!device) return;
-    this._openPanel(device);
+    // 只放一个 marker，直接打开面板
+    const marker = this._makeMarker(device, 0);
+    this._lastFilterDevices = [device];
+    this._lastSelectedMarkerId = 0;
+    this.setData({ markers: [marker] });
+    this._openPanel(device, 0);
   },
 
   // ---------- 状态筛选 ----------
   onFilterChange(e) {
     const status = e.currentTarget.dataset.status;
     const next = this.data.filterStatus === status ? '' : status;
-    // 先关面板、清搜索
     this.setData({
       filterStatus: next, showDevicePanel: false, selectedDevice: null, deviceFields: [],
       markers: [], searchKeyword: '', searchResults: [], showSearchResult: false,
     });
+    this._lastSelectedMarkerId = -1;
 
     if (!next) {
-      // 取消筛选 → 地图清空
       this._lastFilterDevices = [];
       return;
     }
 
-    // 加载筛选后的设备
     this.setData({ loading: true });
     app.request({ url: '/devices/map', data: { status: next } }).then(res => {
       const devices = res.data || [];
@@ -235,7 +277,13 @@ Page({
 
   // ---------- 面板按钮 ----------
   onClosePanel() {
-    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: [] });
+    this._lastSelectedMarkerId = -1;
+    const markers = (this.data.markers || []).map(m => {
+      return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
+    });
+    this.setData({
+      showDevicePanel: false, selectedDevice: null, deviceFields: [], markers: markers,
+    });
   },
   onPanelEdit() {
     if (this.data.selectedDevice) wx.navigateTo({ url: '/pages/device-edit/device-edit?id=' + this.data.selectedDevice.id });
