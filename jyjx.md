@@ -383,3 +383,22 @@ L.Icon.Default.mergeOptions({
 **根因：** Vite 对组件内 import 的 CSS 处理方式与全局 import 不同，某些 CSS（如 Leaflet）需要在 main.ts 中全局导入
 **修复：** `import 'leaflet/dist/leaflet.css'` 放到 main.ts 中
 **教训：** 第三方库的 CSS 文件应该在 main.ts 全局导入，不要在单个组件中导入
+
+
+### 坑 40：小程序版本号显示位置（04-21新增）
+**症状：** project.config.json 版本号改了，但用户看到的版本号还是旧的
+**根因：** 版本号在 profile.wxml 中硬编码（`<text>天网运维系统 v1.8.0</text>`），与 project.config.json 无关
+**修复：** 两处都要改：project.config.json + profile.wxml（或 profile.js 中动态读取）
+**教训：** 小程序的用户可见版本号必须与打包版本号同步更新
+
+### 坑 41：upload-miniapp.sh 传参时不更新版本号（04-21新增）
+**症状：** `bash upload-miniapp.sh 1.9.0 "描述"` 上传成功但 project.config.json 仍是旧版本
+**根因：** 脚本逻辑：有参数时跳过 `sed -i` 更新 project.config.json 的步骤
+**修复：** 上传前手动 `sed -i 's/"version": "旧"/"version": "新"/' mini-app/project.config.json`
+**教训：** 传版本号参数时也要确保 project.config.json 同步更新
+
+### 坑 42：小程序体验版缓存（04-21新增）
+**症状：** 重新上传体验版后扫码，看到的还是旧版本
+**根因：** 微信客户端会缓存小程序代码，即使服务端更新了也不会立即刷新
+**修复：** 删除小程序重新扫码打开；或在开发者工具中「清缓存」
+**教训：** 告诉用户测试新版本时先删小程序再扫码，不要直接扫码覆盖

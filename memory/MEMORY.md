@@ -1290,6 +1290,60 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ---
 
-*最后更新: 2026-04-21 00:45 GMT+8*
-*Git HEAD: 见上方 git log*
-*系统状态: 全部正常，地图已修复，UI 全面美化完成*
+
+
+---
+
+## 📋 2026-04-21 Session 工作汇总（00:46-01:03 GMT+8 — 小程序体验版+深度UI优化）
+
+**Commit: c6d3154** — ui: 小程序UI深度优化（hero卡片+紧凑地图+状态灯+登录页美化）
+
+### 做了什么
+
+#### 1. 小程序体验版上传
+- 发现 project.config.json 版本仍为 1.5.0，上传脚本传参时未更新配置文件
+- 修复：手动更新 version 为 1.9.0，重新上传
+
+#### 2. 用户反馈修复
+- **个人中心版本号** — 硬编码 v1.8.0 → 改为 v1.9.0
+- **地图搜索栏太高** — 搜索栏高度从 80rpx 降到 56rpx，更紧凑
+- **可接单功能** — 验证后端逻辑正确（PENDING 状态 + 无 assigneeId），API 返回数据正常
+
+#### 3. 深度 UI 优化（6 文件）
+- **登录页** — 三色光球背景（蓝/青/紫）+ 更精致的毛玻璃输入框 + 88rpx 登录按钮 + 阴影
+- **首页** — 渐变 hero 卡片（头像+角色+创建按钮一体）+ 四格统计条（分隔线）+ 分区 section
+- **地图** — 紧凑搜索栏 + 底部弹出设备面板（取代侧边面板）+ emoji 状态筛选
+- **设备列表** — emoji 状态筛选（🟢在线 ⚫离线 🔴故障 🟡维护）+ 发光状态灯 + 更小的搜索栏
+- **个人中心** — 版本号修正 1.8.0 → 1.9.0
+- **app.wxss** — 新增状态标签颜色类（pending/assigned/in-progress/pending-review/closed/reopened）
+
+#### 4. 小程序上传
+- v1.9.0 体验版已上传（2次：第一次版本号问题，第二次修复后重传）
+- 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-1.9.0.png
+
+### 踩坑
+- upload-miniapp.sh 传版本号参数时不会更新 project.config.json，需手动 sed 替换
+- 小程序版本号显示取决于 WXML 中的硬编码文本，与 project.config.json 无关
+
+### 编译验证
+- ✅ 小程序 JS 语法全部通过
+- ✅ WXML 标签平衡
+- ✅ CRLF 已清理
+- ✅ 体验版上传成功
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| mini-app/pages/login/ | 三色光球+精致输入框 |
+| mini-app/pages/index/ | hero卡片+统计条+section |
+| mini-app/pages/map/ | 紧凑搜索+底部面板 |
+| mini-app/pages/device-list/ | emoji筛选+发光灯 |
+| mini-app/pages/profile/ | 版本号修正 |
+| mini-app/app.wxss | 状态标签颜色类 |
+| mini-app/project.config.json | 版本号 1.5.0→1.9.0 |
+
+---
+
+*最后更新: 2026-04-21 01:03 GMT+8*
+*Git HEAD: c6d3154*
+*系统状态: 后端在线，前端已编译，小程序 v1.9.0 体验版已上传，地图瓦片正常*
