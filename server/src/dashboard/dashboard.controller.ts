@@ -37,4 +37,11 @@ export class DashboardController {
     const data = await this.dashboardService.recentTickets(Number(limit) || 10);
     return { code: 0, data };
   }
+
+  @Get('technicians')
+  @ApiOperation({ summary: '技术员工作量统计' })
+  async technicianStats() {
+    const data = await this.dashboardService.technicianStats();
+    return { code: 0, data };
+  }
 }

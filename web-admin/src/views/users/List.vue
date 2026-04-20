@@ -32,7 +32,7 @@
 
     <!-- 员工表格 -->
     <el-card class="card-container">
-      <el-table :data="users" v-loading="loading" stripe>
+      <el-table :data="users" v-loading="loading" empty-text="暂无用户数据" stripe>
         <el-table-column label="用户名" prop="username" width="140">
           <template #default="{ row }">
             <div style="display: flex; align-items: center; gap: 8px">

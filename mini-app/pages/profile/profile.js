@@ -8,11 +8,29 @@ Page({
     bindUsername: '',
     bindPassword: '',
     showBindModal: false,
+    myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 },
     loading: false,
+  },
+
+  async _loadMyStats() {
+    try {
+      const res = await app.request({ url: '/dashboard/stats' });
+      if (res.data) {
+        this.setData({
+          myStats: {
+            pending: res.data.tickets.pending || 0,
+            inProgress: res.data.tickets.inProgress || 0,
+            pendingReview: res.data.tickets.pendingReview || 0,
+            total: res.data.tickets.total || 0,
+          }
+        });
+      }
+    } catch (err) { /* ignore */ }
   },
 
   onShow() {
     this.setData({ userInfo: app.globalData.userInfo });
+    this._loadMyStats();
     this.loadMyStats();
   },
 
@@ -114,7 +132,8 @@ Page({
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
-      this.setData({ showBindModal: false, userInfo: res.data.user });
+      this.setData({ showBindModal: false,
+    myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 }, userInfo: res.data.user });
       wx.showToast({ title: '绑定成功！', icon: 'success' });
     } catch(e) {
       wx.showToast({ title: e.message || '绑定失败', icon: 'none' });

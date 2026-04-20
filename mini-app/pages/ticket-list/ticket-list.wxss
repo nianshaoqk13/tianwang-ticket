@@ -71,3 +71,14 @@
   justify-content: space-between;
   align-items: center;
 }
+
+.empty-icon {
+  font-size: 72rpx;
+  margin-bottom: 16rpx;
+  display: block;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #8c8c8c;
+}

@@ -22,7 +22,8 @@
 
   <!-- 工单列表 -->
   <view wx:if="{{tickets.length === 0 && !loading}}" class="empty-state">
-    <text>暂无工单</text>
+    <text class="empty-icon">📋</text>
+    <text class="empty-text">暂无工单</text>
   </view>
 
   <view class="ticket-card" wx:for="{{tickets}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
@@ -42,7 +43,7 @@
     </view>
 
     <view class="ticket-footer">
-      <text class="text-muted">{{item.creator ? item.creator.realName : ''}} 创建</text>
+      <text class="text-muted">{{item.creator ? item.creator.realName : '未知'}} 创建</text>
       <text class="priority-{{item.priority.toLowerCase()}}">
         {{item.priority === 'URGENT' ? '🔥 紧急' : item.priority === 'HIGH' ? '⚠️ 高' : ''}}
       </text>

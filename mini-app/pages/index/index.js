@@ -4,10 +4,11 @@ const app = getApp();
 Page({
   data: {
     userInfo: null,
-    stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0 },
-    deviceStats: { total: 0, online: 0, fault: 0 },
+    stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0, active: 0 },
+    deviceStats: { total: 0, online: 0, fault: 0, onlineRate: 0 },
     recentTickets: [],
     loading: false,
+    greeting: '',
   },
 
   onShow() {
@@ -16,7 +17,19 @@ Page({
       return;
     }
     this.setData({ userInfo: app.globalData.userInfo });
+    this._setGreeting();
     this.loadData();
+  },
+
+  _setGreeting() {
+    const h = new Date().getHours();
+    let greeting = '晚上好';
+    if (h < 6) greeting = '夜深了';
+    else if (h < 9) greeting = '早上好';
+    else if (h < 12) greeting = '上午好';
+    else if (h < 14) greeting = '中午好';
+    else if (h < 18) greeting = '下午好';
+    this.setData({ greeting });
   },
 
   async loadData() {
@@ -27,51 +40,57 @@ Page({
         app.request({ url: '/tickets', data: { pageSize: 5 } }),
       ]);
 
+      const d = statsRes.data;
+      const deviceTotal = d.devices.total || 1;
       this.setData({
         stats: {
-          pending: statsRes.data.tickets.pending,
-          inProgress: statsRes.data.tickets.inProgress,
-          urgent: statsRes.data.tickets.urgent,
-          pendingReview: statsRes.data.tickets.pendingReview || 0,
+          pending: d.tickets.pending,
+          inProgress: d.tickets.inProgress,
+          urgent: d.tickets.urgent,
+          pendingReview: d.tickets.pendingReview || 0,
+          active: d.tickets.active || 0,
           myTickets: recentRes.data.total,
         },
-        recentTickets: recentRes.data.list,
+        recentTickets: recentRes.data.list.map(t => ({
+          ...t,
+          statusText: { PENDING: '待处理', ASSIGNED: '已指派', IN_PROGRESS: '处理中', PENDING_REVIEW: '待审核', CLOSED: '已关闭', REOPENED: '已重开' }[t.status] || t.status,
+          priorityIcon: t.priority === 'URGENT' ? '🔥' : '',
+        })),
         deviceStats: {
-          total: statsRes.data.devices.total,
-          online: statsRes.data.devices.online,
-          fault: statsRes.data.devices.fault,
+          total: d.devices.total,
+          online: d.devices.online,
+          fault: d.devices.fault,
+          onlineRate: d.devices.onlineRate || Math.round(d.devices.online / deviceTotal * 100),
         },
       });
     } catch (err) {
-      // handled
+      wx.showToast({ title: '加载失败', icon: 'none' });
     } finally {
       this.setData({ loading: false });
     }
   },
 
-  // 跳转工单列表（带筛选）
   goToTicketList(e) {
     const status = e.currentTarget.dataset.status;
-    wx.navigateTo({ url: `/pages/ticket-list/ticket-list?status=${status || ''}` });
+    wx.switchTab({ url: '/pages/ticket-list/ticket-list' });
+    if (status) {
+      // Store filter for ticket-list page to pick up
+      app.globalData._ticketFilter = status;
+    }
   },
 
-  // 跳转工单详情
-  goToDetail(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: `/pages/ticket-detail/ticket-detail?id=${id}` });
-  },
-
-  // 跳转设备列表
-  goToDeviceList() {
-    wx.switchTab({ url: '/pages/device-list/device-list' });
-  },
-
-  // 创建工单
   goToCreate() {
     wx.navigateTo({ url: '/pages/ticket-create/ticket-create' });
   },
 
-  // 下拉刷新
+  goToDetail(e) {
+    wx.navigateTo({ url: '/pages/ticket-detail/ticket-detail?id=' + e.currentTarget.dataset.id });
+  },
+
+  goToDeviceList() {
+    wx.navigateTo({ url: '/pages/device-list/device-list' });
+  },
+
   onPullDownRefresh() {
     this.loadData().then(() => wx.stopPullDownRefresh());
   },

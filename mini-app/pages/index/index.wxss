@@ -56,6 +56,11 @@
   display: block;
 }
 
+.stat-num-orange { color: #fa8c16; }
+.stat-num-blue { color: #1890ff; }
+.stat-num-red { color: #f5222d; }
+.stat-num-purple { color: #722ed1; }
+
 .stat-label {
   font-size: 22rpx;
   color: #8c8c8c;
@@ -86,18 +91,47 @@
   overflow: hidden;
 }
 
+.priority-icon {
+  font-size: 24rpx;
+}
+
 .device-stats-row {
   display: flex;
   justify-content: space-around;
   align-items: center;
   padding: 10rpx 0;
 }
+
 .device-stat {
   text-align: center;
 }
+
 .device-stat-num {
   font-size: 40rpx;
   font-weight: bold;
   display: block;
   margin-bottom: 4rpx;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60rpx 0;
+}
+
+.empty-icon {
+  font-size: 72rpx;
+  margin-bottom: 16rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: #8c8c8c;
+}
+
+.empty-hint {
+  font-size: 24rpx;
+  color: #1890ff;
+  margin-top: 12rpx;
 }

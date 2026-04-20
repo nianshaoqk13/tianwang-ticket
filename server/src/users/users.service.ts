@@ -6,74 +6,88 @@ import * as bcrypt from 'bcryptjs';
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async list(query: any) {
-    const { page = 1, pageSize = 20, keyword, role } = query;
+  async findAll(query: { page?: number; pageSize?: number; role?: string; keyword?: string }) {
+    const page = query.page || 1;
+    const pageSize = query.pageSize || 20;
     const where: any = {};
-    if (role) where.role = role;
-    if (keyword) {
+    if (query.role) where.role = query.role;
+    if (query.keyword) {
       where.OR = [
-        { realName: { contains: keyword, mode: 'insensitive' } },
-        { username: { contains: keyword, mode: 'insensitive' } },
-        { phone: { contains: keyword, mode: 'insensitive' } },
+        { username: { contains: query.keyword, mode: 'insensitive' } },
+        { realName: { contains: query.keyword, mode: 'insensitive' } },
+        { phone: { contains: query.keyword, mode: 'insensitive' } },
       ];
     }
-    const skip = (Number(page) - 1) * Number(pageSize);
+
     const [list, total] = await Promise.all([
       this.prisma.user.findMany({
-        where, skip, take: Number(pageSize), orderBy: { createdAt: 'desc' },
+        where,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        orderBy: { createdAt: 'desc' },
         select: {
           id: true, username: true, realName: true, role: true, phone: true,
           department: true, avatar: true, isActive: true, createdAt: true,
-          _count: { select: { assignedTickets: true, createdTickets: true } },
+          _count: { select: { assignedTickets: true } },
         },
       }),
       this.prisma.user.count({ where }),
     ]);
-    return { list, total, page: Number(page), pageSize: Number(pageSize) };
+
+    // Get active ticket counts for each user
+    const usersWithStats = await Promise.all(
+      list.map(async (u) => {
+        const activeTickets = await this.prisma.ticket.count({
+          where: { assigneeId: u.id, status: { in: ['IN_PROGRESS', 'ASSIGNED', 'PENDING_REVIEW'] } },
+        });
+        return { ...u, activeTickets, totalAssigned: u._count.assignedTickets };
+      }),
+    );
+
+    return { list: usersWithStats, total, page, pageSize };
   }
 
-  async detail(id: string) {
+  async findOne(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
       select: {
         id: true, username: true, realName: true, role: true, phone: true,
         department: true, avatar: true, isActive: true, createdAt: true,
-        _count: { select: { assignedTickets: true, createdTickets: true } },
       },
     });
   }
 
-  async create(data: any) {
+  async create(data: { username: string; password: string; realName: string; role: string; phone?: string; department?: string }) {
     const exists = await this.prisma.user.findUnique({ where: { username: data.username } });
     if (exists) throw new Error('用户名已存在');
+
     const hashed = await bcrypt.hash(data.password, 10);
     return this.prisma.user.create({
-      data: {
-        username: data.username,
-        password: hashed,
-        realName: data.realName,
-        phone: data.phone || null,
-        role: data.role || 'TECHNICIAN',
-        department: data.department || null,
-      },
+      data: { ...data, password: hashed },
+      select: { id: true, username: true, realName: true, role: true },
     });
   }
 
-  async update(id: string, data: any) {
-    const update: any = { realName: data.realName, phone: data.phone, role: data.role, department: data.department, isActive: data.isActive };
-    if (data.password) update.password = await bcrypt.hash(data.password, 10);
-    return this.prisma.user.update({ where: { id }, data: update });
+  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean }) {
+    return this.prisma.user.update({
+      where: { id },
+      data,
+      select: { id: true, username: true, realName: true, role: true },
+    });
   }
 
-  async delete(id: string) {
-    return this.prisma.user.update({ where: { id }, data: { isActive: false } });
+  async resetPassword(id: string, newPassword: string) {
+    const hashed = await bcrypt.hash(newPassword, 10);
+    await this.prisma.user.update({ where: { id }, data: { password: hashed } });
+    return { message: '密码重置成功' };
   }
 
-  async technicians() {
-    return this.prisma.user.findMany({
-      where: { role: 'TECHNICIAN', isActive: true },
-      select: { id: true, realName: true, phone: true, avatar: true, department: true },
-      orderBy: { realName: 'asc' },
+  async remove(id: string) {
+    // Soft delete - set isActive to false
+    return this.prisma.user.update({
+      where: { id },
+      data: { isActive: false },
+      select: { id: true, username: true, realName: true },
     });
   }
 }

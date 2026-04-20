@@ -25,7 +25,7 @@
     </el-card>
 
     <el-card class="card-container">
-      <el-table :data="devices" v-loading="loading">
+      <el-table :data="devices" v-loading="loading" empty-text="暂无设备数据">
         <el-table-column label="编号" prop="code" width="120"><template #default="{ row }"><b>{{ row.code }}</b></template></el-table-column>
         <el-table-column label="名称" prop="name" />
         <el-table-column label="分类" width="120"><template #default="{ row }">{{ row.category?.name || '-' }}</template></el-table-column>

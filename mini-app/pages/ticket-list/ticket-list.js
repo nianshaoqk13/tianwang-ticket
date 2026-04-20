@@ -40,6 +40,11 @@ Page({
   },
 
   onShow() {
+    // Pick up filter from home page
+    if (app.globalData._ticketFilter) {
+      this.setData({ 'filters.status': app.globalData._ticketFilter });
+      delete app.globalData._ticketFilter;
+    }
     this.loadData(true);
   },
 

@@ -535,7 +535,7 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 ---
 *Git HEAD: 0440c55*
 *系统状态: 后端在线，前端已编译，水印功能已修复并生效，设备资料关联已实现*
-*Git HEAD: 8357546*
+*Git HEAD: 2b956e2*
 *系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
 
 
@@ -1047,7 +1047,7 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 
 
 *最后更新: 2026-04-20 22:05 GMT+8*
-*Git HEAD: 8357546*
+*Git HEAD: 2b956e2*
 *系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
 
 ---

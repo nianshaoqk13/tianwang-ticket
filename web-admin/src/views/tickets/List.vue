@@ -13,7 +13,7 @@
     </el-card>
 
     <el-card class="card-container">
-      <el-table :data="tickets" v-loading="loading" @row-click="(row: any) => $router.push(`/tickets/${row.id}`)" style="cursor: pointer">
+      <el-table :data="tickets" v-loading="loading" empty-text="暂无工单数据" @row-click="(row: any) => $router.push(`/tickets/${row.id}`)" style="cursor: pointer">
         <el-table-column label="工单号" prop="ticketNo" width="140" />
         <el-table-column label="标题" prop="title" show-overflow-tooltip />
         <el-table-column label="类型" prop="type" width="90"><template #default="{ row }">{{ typeText(row.type) }}

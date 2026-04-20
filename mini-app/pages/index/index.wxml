@@ -6,7 +6,7 @@
       <view class="flex" style="align-items: center; gap: 20rpx;">
         <view class="avatar">{{userInfo.realName ? userInfo.realName[0] : '?'}}</view>
         <view class="flex flex-column">
-          <text class="user-name">{{userInfo.realName}}</text>
+          <text class="user-name">{{greeting}}，{{userInfo.realName}}</text>
           <text class="text-muted">{{userInfo.role === 'TECHNICIAN' ? '维护人员' : userInfo.role === 'MANAGER' ? '运维主管' : '管理员'}}</text>
         </view>
       </view>
@@ -15,21 +15,21 @@
   </view>
 
   <!-- 统计卡片 -->
-  <view class="stats-grid" style="grid-template-columns: repeat(4, 1fr);">
+  <view class="stats-grid">
     <view class="stat-item" bindtap="goToTicketList" data-status="PENDING">
-      <text class="stat-num" style="color: #fa8c16;">{{stats.pending}}</text>
+      <text class="stat-num stat-num-orange">{{stats.pending}}</text>
       <text class="stat-label">待处理</text>
     </view>
     <view class="stat-item" bindtap="goToTicketList" data-status="IN_PROGRESS">
-      <text class="stat-num" style="color: #1890ff;">{{stats.inProgress}}</text>
+      <text class="stat-num stat-num-blue">{{stats.inProgress}}</text>
       <text class="stat-label">处理中</text>
     </view>
     <view class="stat-item" bindtap="goToTicketList" data-status="URGENT">
-      <text class="stat-num" style="color: #f5222d;">{{stats.urgent}}</text>
+      <text class="stat-num stat-num-red">{{stats.urgent}}</text>
       <text class="stat-label">紧急</text>
     </view>
     <view class="stat-item" bindtap="goToTicketList" data-status="PENDING_REVIEW">
-      <text class="stat-num" style="color: #e6a23c;">{{stats.pendingReview}}</text>
+      <text class="stat-num stat-num-purple">{{stats.pendingReview}}</text>
       <text class="stat-label">待审核</text>
     </view>
   </view>
@@ -53,6 +53,10 @@
         <text class="device-stat-num" style="color: #f5222d;">{{deviceStats.fault}}</text>
         <text class="text-muted">故障</text>
       </view>
+      <view class="device-stat">
+        <text class="device-stat-num" style="color: #1890ff;">{{deviceStats.onlineRate}}%</text>
+        <text class="text-muted">在线率</text>
+      </view>
     </view>
   </view>
 
@@ -68,19 +72,24 @@
     </view>
 
     <view wx:elif="{{recentTickets.length === 0}}" class="empty-state">
-      <text>暂无工单</text>
+      <text class="empty-icon">📋</text>
+      <text class="empty-text">暂无工单</text>
+      <text class="empty-hint" bindtap="goToCreate">点击右上角 + 创建第一个工单</text>
     </view>
 
     <view wx:else>
       <view class="ticket-item" wx:for="{{recentTickets}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
         <view class="flex flex-between" style="margin-bottom: 10rpx;">
-          <text class="ticket-no">{{item.ticketNo}}</text>
+          <view class="flex" style="align-items: center; gap: 12rpx;">
+            <text class="ticket-no">{{item.ticketNo}}</text>
+            <text wx:if="{{item.priorityIcon}}" class="priority-icon">{{item.priorityIcon}}</text>
+          </view>
           <view class="status-tag status-{{item.status.toLowerCase().replace('_', '-')}}">{{item.statusText}}</view>
         </view>
         <text class="ticket-title-text">{{item.title}}</text>
         <view class="flex flex-between" style="margin-top: 10rpx;">
           <text class="text-muted">{{item.creator ? item.creator.realName : ''}}</text>
-          <text class="text-muted priority-{{item.priority ? item.priority.toLowerCase() : 'normal'}}">{{item.priority === 'URGENT' ? '🔥 紧急' : ''}}</text>
+          <text class="text-muted">{{item.createdAt ? item.createdAt.substring(5, 16) : ''}}</text>
         </view>
       </view>
     </view>
