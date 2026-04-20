@@ -1,54 +1,47 @@
 <!--pages/login/login.wxml-->
 <view class="login-page">
-  <!-- 背景 -->
   <view class="login-bg">
-    <view class="bg-circle bg-circle-1"></view>
-    <view class="bg-circle bg-circle-2"></view>
+    <view class="bg-orb bg-orb-1"></view>
+    <view class="bg-orb bg-orb-2"></view>
+    <view class="bg-orb bg-orb-3"></view>
   </view>
 
-  <!-- Logo -->
   <view class="login-header">
-    <view class="logo-box">
-      <text class="logo-icon">📹</text>
+    <view class="logo-ring">
+      <view class="logo-inner">📹</view>
     </view>
-    <text class="app-name">天网运维系统</text>
-    <text class="app-desc">智慧运维管理平台</text>
+    <text class="app-title">天网运维系统</text>
+    <text class="app-sub">SMART OMS · 智慧运维管理平台</text>
   </view>
 
-  <!-- 登录卡片 -->
   <view class="login-card">
-    <text class="card-heading">欢迎登录</text>
+    <text class="card-title">欢迎回来</text>
 
-    <view class="form-group">
-      <text class="form-label">用户名</text>
-      <input class="form-input" placeholder="请输入用户名" value="{{username}}" bindinput="onInput" data-field="username" />
+    <view class="input-group">
+      <text class="input-icon">👤</text>
+      <input class="input-field" placeholder="用户名" value="{{username}}" bindinput="onInput" data-field="username" />
     </view>
 
-    <view class="form-group">
-      <text class="form-label">密码</text>
-      <input class="form-input" placeholder="请输入密码" password="{{!showPassword}}" value="{{password}}" bindinput="onInput" data-field="password" />
-      <view class="pwd-toggle" bindtap="togglePassword">
-        <text>{{showPassword ? '🙈' : '👁️'}}</text>
-      </view>
+    <view class="input-group">
+      <text class="input-icon">🔒</text>
+      <input class="input-field" placeholder="密码" password="{{!showPassword}}" value="{{password}}" bindinput="onInput" data-field="password" />
+      <text class="input-eye" bindtap="togglePassword">{{showPassword ? '🙈' : '👁️'}}</text>
     </view>
 
-    <button class="btn-primary login-btn" bindtap="handleLogin" loading="{{loading}}" disabled="{{loading}}">
-      {{loading ? '登录中...' : '登 录'}}
+    <button class="login-btn" bindtap="handleLogin" loading="{{loading}}">
+      {{loading ? '验证中...' : '登 录'}}
     </button>
 
-    <view class="login-divider">
+    <view class="divider">
       <view class="divider-line"></view>
-      <text class="divider-text">其他方式</text>
+      <text class="divider-text">或</text>
       <view class="divider-line"></view>
     </view>
 
-    <button class="btn-wechat" bindtap="handleWxLogin">
-      <text class="wechat-icon">💬</text>
-      微信快捷登录
+    <button class="wx-btn" bindtap="handleWxLogin">
+      💬 微信一键登录
     </button>
 
-    <view class="login-footer">
-      <text class="text-muted text-sm">默认账号：admin / admin123</text>
-    </view>
+    <text class="hint">默认账号：admin / admin123</text>
   </view>
 </view>

@@ -308,3 +308,13 @@ page {
 .safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
+
+
+/* ===== 状态标签颜色 ===== */
+.status-tag.status-pending { background: #fffbe6; color: #d48806; }
+.status-tag.status-assigned { background: #e6f7ff; color: #096dd9; }
+.status-tag.status-in-progress { background: #e6fffb; color: #08979c; }
+.status-tag.status-pending-review { background: #f9f0ff; color: #531dab; }
+.status-tag.status-completed { background: #f5f5f5; color: #8c8c8c; }
+.status-tag.status-closed { background: #f5f5f5; color: #8c8c8c; }
+.status-tag.status-reopened { background: #fff2f0; color: #cf1322; }

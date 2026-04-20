@@ -1,41 +1,37 @@
 <!--pages/device-list/device-list.wxml-->
 <view class="container">
-  <!-- 搜索 -->
   <view class="search-bar">
     <view class="search-box">
-      <text class="search-icon">🔍</text>
+      <text class="sb-icon">🔍</text>
       <input class="search-input" placeholder="搜索设备编号/名称" confirm-type="search" bindconfirm="onSearch" />
     </view>
   </view>
 
-  <!-- 筛选 -->
   <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
     <view class="filter-list">
-      <view class="filter-chip {{filterStatus === '' ? 'active' : ''}}" bindtap="onFilter" data-status="">全部</view>
-      <view class="filter-chip {{filterStatus === 'ONLINE' ? 'active' : ''}}" bindtap="onFilter" data-status="ONLINE">在线</view>
-      <view class="filter-chip {{filterStatus === 'OFFLINE' ? 'active' : ''}}" bindtap="onFilter" data-status="OFFLINE">离线</view>
-      <view class="filter-chip {{filterStatus === 'FAULT' ? 'active' : ''}}" bindtap="onFilter" data-status="FAULT">故障</view>
+      <view class="fc {{filterStatus===''?'fc-active':''}}" bindtap="onFilter" data-status="">全部</view>
+      <view class="fc {{filterStatus==='ONLINE'?'fc-active':''}}" bindtap="onFilter" data-status="ONLINE">🟢 在线</view>
+      <view class="fc {{filterStatus==='OFFLINE'?'fc-active':''}}" bindtap="onFilter" data-status="OFFLINE">⚫ 离线</view>
+      <view class="fc {{filterStatus==='FAULT'?'fc-active':''}}" bindtap="onFilter" data-status="FAULT">🔴 故障</view>
+      <view class="fc {{filterStatus==='MAINTENANCE'?'fc-active':''}}" bindtap="onFilter" data-status="MAINTENANCE">🟡 维护</view>
     </view>
   </scroll-view>
 
-  <!-- 设备列表 -->
   <view wx:if="{{devices.length === 0 && !loading}}" class="empty-state">
     <text class="empty-icon">📹</text>
     <text class="empty-text">暂无设备</text>
   </view>
 
-  <view class="device-card" wx:for="{{devices}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
-    <view class="device-header">
-      <view class="device-status-dot dot-{{item.status.toLowerCase()}}"></view>
-      <text class="device-code">{{item.code}}</text>
-      <view class="status-tag status-{{item.status.toLowerCase()}}">
-        {{item.status === 'ONLINE' ? '在线' : item.status === 'OFFLINE' ? '离线' : item.status === 'FAULT' ? '故障' : item.status === 'MAINTENANCE' ? '维护中' : item.status}}
-      </view>
+  <view class="dc" wx:for="{{devices}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+    <view class="dc-header">
+      <view class="status-light sl-{{item.status.toLowerCase()}}"></view>
+      <text class="dc-code">{{item.code}}</text>
+      <view class="st st-{{item.status.toLowerCase()}}">{{item.status === 'ONLINE' ? '在线' : item.status === 'OFFLINE' ? '离线' : item.status === 'FAULT' ? '故障' : item.status === 'MAINTENANCE' ? '维护中' : item.status}}</view>
     </view>
-    <text class="device-name">{{item.name}}</text>
-    <view class="device-meta">
-      <text class="meta-text" wx:if="{{item.location}}">📍 {{item.location}}</text>
-      <text class="meta-text" wx:if="{{item.category}}">📂 {{item.category.name}}</text>
+    <text class="dc-name">{{item.name}}</text>
+    <view class="dc-meta">
+      <text wx:if="{{item.location}}" class="dc-loc">📍 {{item.location}}</text>
+      <text wx:if="{{item.category}}" class="dc-cat">📂 {{item.category.name}}</text>
     </view>
   </view>
 </view>
