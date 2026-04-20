@@ -1,108 +1,96 @@
 <!--pages/profile/profile.wxml-->
-<view class="container" wx:if="{{userInfo}}">
-  <view class="card user-card">
-    <view class="flex" style="align-items: center; gap: 24rpx;">
+<view class="profile-page">
+  <!-- 用户头部 -->
+  <view class="profile-header" wx:if="{{userInfo}}">
+    <view class="header-bg">
+      <view class="bg-wave"></view>
+    </view>
+    <view class="header-content">
       <view class="avatar-large">{{userInfo.realName ? userInfo.realName[0] : '?'}}</view>
-      <view class="flex flex-column">
-        <text class="user-name">{{userInfo.realName}}</text>
-        <text class="text-muted">{{userInfo.role === 'TECHNICIAN' ? '维护人员' : userInfo.role === 'MANAGER' ? '运维主管' : '管理员'}}</text>
-        <text class="text-muted" wx:if="{{userInfo.phone}}">{{userInfo.phone}}</text>
+      <text class="profile-name">{{userInfo.realName}}</text>
+      <view class="role-badge">
+        <text>{{userInfo.role === 'TECHNICIAN' ? '🔧 维护人员' : userInfo.role === 'MANAGER' ? '👨‍💼 运维主管' : '👑 管理员'}}</text>
+      </view>
+      <text class="profile-username">@{{userInfo.username}}</text>
+    </view>
+  </view>
+
+  <!-- 统计卡片 -->
+  <view class="stats-section">
+    <view class="stat-card">
+      <text class="stat-num">{{myStats.total || 0}}</text>
+      <text class="stat-label">总工单</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-num text-warning">{{myStats.pending || 0}}</text>
+      <text class="stat-label">待处理</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-num text-primary">{{myStats.inProgress || 0}}</text>
+      <text class="stat-label">处理中</text>
+    </view>
+    <view class="stat-card">
+      <text class="stat-num text-purple">{{myStats.pendingReview || 0}}</text>
+      <text class="stat-label">待审核</text>
+    </view>
+  </view>
+
+  <!-- 菜单 -->
+  <view class="menu-section">
+    <view class="menu-card">
+      <view class="menu-item" bindtap="goToTicketList">
+        <view class="menu-icon menu-icon-blue">📋</view>
+        <text class="menu-text">我的工单</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" bindtap="goToMyStock">
+        <view class="menu-icon menu-icon-green">📦</view>
+        <text class="menu-text">我的库存</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" bindtap="goToMap">
+        <view class="menu-icon menu-icon-orange">🗺️</view>
+        <text class="menu-text">设备地图</text>
+        <text class="menu-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="menu-card">
+      <view class="menu-item" bindtap="showBindModal">
+        <view class="menu-icon menu-icon-purple">🔗</view>
+        <text class="menu-text">绑定系统账号</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" bindtap="onLogout">
+        <view class="menu-icon menu-icon-red">🚪</view>
+        <text class="menu-text text-danger">退出登录</text>
+        <text class="menu-arrow">›</text>
       </view>
     </view>
   </view>
 
-  <!-- 我的统计 -->
-  <view class="card">
-    <text class="card-title">我的统计</text>
-    <view class="my-stats-row">
-      <view class="my-stat">
-        <text class="my-stat-num" style="color: #fa8c16;">{{myStats.pending || 0}}</text>
-        <text class="text-muted">待处理</text>
-      </view>
-      <view class="my-stat">
-        <text class="my-stat-num" style="color: #1890ff;">{{myStats.inProgress || 0}}</text>
-        <text class="text-muted">处理中</text>
-      </view>
-      <view class="my-stat">
-        <text class="my-stat-num">{{myStats.assigned}}</text>
-        <text class="text-muted">关联工单</text>
-      </view>
-    </view>
+  <!-- 版本信息 -->
+  <view class="version-info">
+    <text class="text-muted text-sm">天网运维系统 v1.8.0</text>
   </view>
+</view>
 
-  <view class="menu-card card">
-    <view class="menu-item" bindtap="goMyTickets">
-      <text class="menu-icon">📋</text>
-      <text class="menu-text">我的工单</text>
-      <text class="menu-arrow">›</text>
+<!-- 绑定弹窗 -->
+<view class="modal-overlay" wx:if="{{showBindModal}}" bindtap="hideBindModal">
+  <view class="modal-card" catchtap="">
+    <text class="modal-title">绑定系统账号</text>
+    <text class="modal-desc">输入系统账号密码，将微信与系统账号关联</text>
+    <view class="form-group">
+      <text class="form-label">用户名</text>
+      <input class="form-input" placeholder="请输入用户名" value="{{bindUsername}}" bindinput="onBindInput" data-field="bindUsername" />
     </view>
-    <view class="menu-item" bindtap="goMyDevices">
-      <text class="menu-icon">📹</text>
-      <text class="menu-text">设备管理</text>
-      <text class="menu-arrow">›</text>
+    <view class="form-group">
+      <text class="form-label">密码</text>
+      <input class="form-input" placeholder="请输入密码" password value="{{bindPassword}}" bindinput="onBindInput" data-field="bindPassword" />
     </view>
-    <view class="menu-item" bindtap="goInventory">
-      <text class="menu-icon">📦</text>
-      <text class="menu-text">备件领用</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item" bindtap="goMyStock">
-      <text class="menu-icon">🎒</text>
-      <text class="menu-text">我的备件</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view wx:if="{{userInfo.role !== 'TECHNICIAN'}}" class="menu-item" bindtap="goApprove">
-      <text class="menu-icon">✅</text>
-      <text class="menu-text">领用审批</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view wx:if="{{userInfo.role !== 'TECHNICIAN'}}" class="menu-item" bindtap="goInvOps">
-      <text class="menu-icon">📥</text>
-      <text class="menu-text">入库出库</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view wx:if="{{userInfo.role !== 'TECHNICIAN'}}" class="menu-item" bindtap="goCheck">
-      <text class="menu-icon">📋</text>
-      <text class="menu-text">库存盘点</text>
-      <text class="menu-arrow">›</text>
-    </view>
-  </view>
-
-  <view class="menu-card card">
-    <view class="menu-item" bindtap="callPhone">
-      <text class="menu-icon">📞</text>
-      <text class="menu-text">联系客服</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item" bindtap="bindWxAccount">
-      <text class="menu-icon">🔗</text>
-      <text class="menu-text">绑定系统账号</text>
-      <text class="menu-arrow">›</text>
-    </view>
-    <view class="menu-item">
-      <text class="menu-icon">ℹ️</text>
-      <text class="menu-text">版本信息</text>
-      <text class="text-muted">v1.5.0</text>
-    </view>
-  </view>
-
-  <button class="btn-logout" bindtap="handleLogout">退出登录</button>
-
-  <!-- 绑定弹窗 -->
-  <view wx:if="{{showBindModal}}" class="modal-mask" bindtap="cancelBind">
-    <view class="modal-box" catchtap="">
-      <view class="modal-title">绑定系统账号</view>
-      <view class="modal-desc">输入系统用户名和密码，绑定后可用微信直接登录</view>
-      <view class="bind-input-group" style="margin-top: 30rpx;">
-        <input class="bind-input" placeholder="系统用户名" value="{{bindUsername}}" bindinput="onBindUsernameInput" />
-      </view>
-      <view class="bind-input-group" style="margin-top: 20rpx;">
-        <input class="bind-input" placeholder="系统密码" password="{{true}}" value="{{bindPassword}}" bindinput="onBindPasswordInput" />
-      </view>
-      <view class="modal-btns" style="margin-top: 36rpx;">
-        <button class="btn-cancel" bindtap="cancelBind">取消</button>
-        <button class="btn-bind-confirm" loading="{{loading}}" bindtap="handleBind">确认绑定</button>
-      </view>
+    <view class="modal-actions">
+      <button class="btn-outline" bindtap="hideBindModal" style="flex:1;">取消</button>
+      <button class="btn-primary" bindtap="handleBind" style="flex:1;">确认绑定</button>
     </view>
   </view>
 </view>

@@ -1,167 +1,155 @@
 <!--pages/ticket-detail/ticket-detail.wxml-->
 <view class="container" wx:if="{{ticket}}">
+  <!-- 顶部状态卡片 -->
+  <view class="status-card status-bg-{{ticket.status.toLowerCase().replace('_', '-')}}">
+    <view class="status-row">
+      <text class="status-no">{{ticket.ticketNo}}</text>
+      <view class="status-tag-white">{{ticket.statusText}}</view>
+    </view>
+    <text class="status-title">{{ticket.title}}</text>
+  </view>
+
   <!-- 基本信息 -->
   <view class="card">
-    <view class="flex flex-between" style="margin-bottom: 16rpx;">
-      <text class="ticket-no">{{ticket.ticketNo}}</text>
-      <view class="status-tag status-{{ticket.status.toLowerCase().replace('_', '-')}}">
-        {{ticket.statusText}}
-      </view>
-    </view>
-    <text class="detail-title">{{ticket.title}}</text>
-
+    <text class="section-title">📋 基本信息</text>
     <view class="info-grid">
-      <view class="info-item">
+      <view class="info-row">
         <text class="info-label">类型</text>
         <text class="info-value">{{ticket.typeText}}</text>
       </view>
-      <view class="info-item">
+      <view class="info-row">
         <text class="info-label">优先级</text>
-        <text class="info-value priority-{{ticket.priority.toLowerCase()}}">{{ticket.priority}}</text>
+        <text class="info-value priority-{{ticket.priority ? ticket.priority.toLowerCase() : 'normal'}}">
+          {{ticket.priority === 'URGENT' ? '🔥 紧急' : ticket.priority === 'HIGH' ? '⚠️ 高' : ticket.priority}}
+        </text>
       </view>
-      <view class="info-item">
+      <view class="info-row">
         <text class="info-label">创建人</text>
         <text class="info-value">{{ticket.creator ? ticket.creator.realName : '未知'}}</text>
       </view>
-      <view class="info-item">
+      <view class="info-row">
         <text class="info-label">指派人</text>
         <text class="info-value">{{ticket.assignee ? ticket.assignee.realName : '未指派'}}</text>
       </view>
-      <view class="info-item" wx:if="{{ticket.device}}">
+      <view class="info-row" wx:if="{{ticket.device}}">
         <text class="info-label">关联设备</text>
         <text class="info-value">{{ticket.device.code}} {{ticket.device.name}}</text>
+      </view>
+      <view class="info-row">
+        <text class="info-label">创建时间</text>
+        <text class="info-value">{{ticket.createdAt ? ticket.createdAt.substring(0, 16) : ''}}</text>
       </view>
     </view>
   </view>
 
   <!-- 问题描述 -->
-  <view class="card">
-    <text class="card-title">问题描述</text>
-    <text class="description">{{ticket.description}}</text>
+  <view class="card" wx:if="{{ticket.description}}">
+    <text class="section-title">📝 问题描述</text>
+    <text class="desc-text">{{ticket.description}}</text>
   </view>
 
-  <!-- 处理方案 -->
-  <view class="card" wx:if="{{ticket.solution}}">
-    <text class="card-title">处理方案</text>
-    <text class="description">{{ticket.solution}}</text>
-  </view>
-
-  <!-- 评论列表 -->
-  <view class="card">
-    <text class="card-title">处理记录 ({{ticket.comments.length}})</text>
-    <view wx:if="{{ticket.comments.length === 0}}" class="text-muted" style="padding: 20rpx 0;">暂无记录</view>
-    <view class="comment-item" wx:for="{{ticket.comments}}" wx:key="id">
-      <view class="flex flex-between">
-        <text class="comment-author">{{item.user.realName}}</text>
-        <text class="text-muted">{{item.createdAt}}</text>
+  <!-- 设备信息 -->
+  <view class="card" wx:if="{{ticket.device}}">
+    <text class="section-title">📹 关联设备</text>
+    <view class="device-info-card">
+      <view class="info-row">
+        <text class="info-label">编号</text>
+        <text class="info-value">{{ticket.device.code}}</text>
       </view>
-      <text class="comment-content">{{item.content}}</text>
+      <view class="info-row">
+        <text class="info-label">名称</text>
+        <text class="info-value">{{ticket.device.name}}</text>
+      </view>
+      <view class="info-row" wx:if="{{ticket.device.location}}">
+        <text class="info-label">位置</text>
+        <text class="info-value">{{ticket.device.location}}</text>
+      </view>
+      <view class="info-row" wx:if="{{ticket.device.ipAddress}}">
+        <text class="info-label">IP</text>
+        <text class="info-value">{{ticket.device.ipAddress}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 建设步骤 -->
+  <view class="card" wx:if="{{ticket.type === 'NEW_BUILD' && ticket.currentStep}}">
+    <text class="section-title">🏗️ 建设进度</text>
+    <view class="steps-vertical">
+      <view class="step-item {{ticket.currentStep > 1 ? 'done' : ticket.currentStep === 1 ? 'current' : ''}}" wx:for="{{['基础施工', '放线', '立杆', '安装调试']}}" wx:key="index">
+        <view class="step-dot">{{ticket.currentStep > index + 1 ? '✓' : index + 1}}</view>
+        <text class="step-text">{{item}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 照片 -->
+  <view class="card" wx:if="{{ticket.photos && ticket.photos.length > 0}}">
+    <text class="section-title">📷 现场照片</text>
+    <view class="photo-grid">
+      <image
+        wx:for="{{ticket.photos}}"
+        wx:key="index"
+        src="{{item}}"
+        mode="aspectFill"
+        class="photo-item"
+        bindtap="previewImage"
+        data-urls="{{ticket.photos}}"
+        data-current="{{index}}"
+      />
+    </view>
+  </view>
+
+  <!-- 评论 -->
+  <view class="card">
+    <text class="section-title">💬 评论 ({{ticket.comments ? ticket.comments.length : 0}})</text>
+
+    <view wx:if="{{ticket.comments && ticket.comments.length > 0}}">
+      <view class="comment-item" wx:for="{{ticket.comments}}" wx:key="id">
+        <view class="avatar-circle avatar-sm">{{item.user ? item.user.realName[0] : '?'}}</view>
+        <view class="comment-body">
+          <view class="comment-header">
+            <text class="comment-author">{{item.user ? item.user.realName : '未知'}}</text>
+            <text class="comment-time">{{item.createdAt ? item.createdAt.substring(5, 16) : ''}}</text>
+          </view>
+          <text class="comment-text">{{item.content}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="text-center text-muted p-24">暂无评论</view>
+
+    <!-- 添加评论 -->
+    <view class="comment-input-row">
+      <input class="form-input comment-input" placeholder="添加评论..." value="{{commentText}}" bindinput="onCommentInput" />
+      <view class="comment-send {{commentText ? 'active' : ''}}" bindtap="submitComment">发送</view>
     </view>
   </view>
 
   <!-- 操作按钮 -->
-  <view class="action-bar">
-    <!-- 自主接单：技术员看到待处理且未指派的工单 -->
-    <button
-      wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}"
-      class="btn-claim"
-      bindtap="handleClaim"
-    >抢单接单</button>
+  <view class="action-bar safe-bottom">
+    <!-- 技术员：接单 -->
+    <button wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}" class="btn-primary" bindtap="claimTicket">接 单</button>
 
-    <button
-      wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}"
-      class="btn-primary"
-      bindtap="handleStart"
-    >开始处理</button>
+    <!-- 管理员：指派 -->
+    <button wx:if="{{ticket.status === 'PENDING' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="btn-primary" bindtap="showAssign">指派工单</button>
 
-    <!-- 审批关闭：管理员/主管看到待审核工单 -->
-    <button
-      wx:if="{{ticket.status === 'PENDING_REVIEW' && (userInfo.role === 'ADMIN' || userInfo.role === 'MANAGER')}}"
-      class="btn-primary"
-      bindtap="handleApprove"
-    >审批通过</button>
-  </view>
+    <!-- 指派人：开始处理 -->
+    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="startTicket">开始处理</button>
 
-  <!-- 评论输入 -->
-  <view class="comment-input-bar">
-    <input class="comment-input" placeholder="添加评论..." value="{{commentText}}" bindinput="onCommentInput" />
-    <button class="comment-send" size="mini" type="primary" bindtap="submitComment" disabled="{{!commentText}}">发送</button>
-  </view>
+    <!-- 指派人：继续处理步骤 -->
+    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="goToSteps">继续处理步骤</button>
 
-  <!-- 提交完成区域（处理中状态显示） -->
-  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-top: 20rpx; margin-bottom: 120rpx;">
-    <text class="card-title">提交完成</text>
+    <!-- 指派人：提交完成 -->
+    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="showComplete">提交完成</button>
 
-    <!-- 处理方案选择 -->
-    <view class="form-item" style="margin-top: 16rpx;">
-      <text class="form-label required">处理方案 *</text>
-      <picker mode="selector" range="{{solutionOptions}}" bindchange="onSolutionChange">
-        <view class="picker-field">
-          {{solutionIndex >= 0 ? solutionOptions[solutionIndex] : '请选择处理方案'}}
-          <text class="picker-arrow">▼</text>
-        </view>
-      </picker>
-    </view>
-
-    <!-- 自定义方案输入 -->
-    <view wx:if="{{showCustomSolution}}" class="form-item">
-      <textarea
-        class="input-field"
-        placeholder="请填写自定义处理方案 *"
-        value="{{customSolution}}"
-        bindinput="onCustomSolutionInput"
-        style="height: 150rpx; width: 100%;"
-      />
-    </view>
-
-    <view class="form-item" style="margin-top: 16rpx;">
-      <text class="form-label">现场照片（必拍）</text>
-      <view class="photo-list">
-        <view wx:for="{{completePhotos}}" wx:key="*this" class="photo-item">
-          <image src="{{item}}" mode="aspectFill" bindtap="previewCompletePhoto" data-src="{{item}}" />
-          <text class="photo-del" data-idx="{{index}}" bindtap="removeCompletePhoto">✕</text>
-        </view>
-        <view wx:if="{{completePhotos.length < 9}}" class="photo-btn" bindtap="takeCompletePhoto">
-          <text class="photo-btn-icon">📷</text>
-          <text class="photo-btn-text">拍照</text>
-        </view>
-      </view>
-    </view>
-    <button class="btn-primary" style="margin-top: 20rpx;" loading="{{completing}}" bindtap="handleComplete">提交完成</button>
-  </view>
-
-  <!-- 建设工单步骤进度 -->
-  <view wx:if="{{ticket.type == 'NEW_BUILD'}}" class="section">
-    <view class="section-title">建设进度</view>
-    <view class="build-steps">
-      <view class="build-step {{ticket.step1Status ? 'done' : (ticket.currentStep == 1 ? 'active' : '')}}">
-        <text class="bs-num">1</text>
-        <text class="bs-label">基础</text>
-        <text class="bs-status">{{ticket.step1Status == 'completed' ? '✓' : ticket.step1Status == 'skipped' ? '跳过' : ''}}</text>
-      </view>
-      <view class="build-step {{ticket.step2Status ? 'done' : (ticket.currentStep == 2 ? 'active' : '')}}">
-        <text class="bs-num">2</text>
-        <text class="bs-label">放线</text>
-        <text class="bs-status">{{ticket.step2Status ? '✓' : ''}}</text>
-      </view>
-      <view class="build-step {{ticket.step3Status ? 'done' : (ticket.currentStep == 3 ? 'active' : '')}}">
-        <text class="bs-num">3</text>
-        <text class="bs-label">立杆</text>
-        <text class="bs-status">{{ticket.step3Status == 'completed' ? '✓' : ticket.step3Status == 'skipped' ? '跳过' : ''}}</text>
-      </view>
-      <view class="build-step {{ticket.step4Status ? 'done' : (ticket.currentStep == 4 ? 'active' : '')}}">
-        <text class="bs-num">4</text>
-        <text class="bs-label">安装调试</text>
-        <text class="bs-status">{{ticket.step4Status ? '✓' : ''}}</text>
-      </view>
-    </view>
-    <button wx:if="{{ticket.currentStep > 0 && ticket.assigneeId == myId}}" class="btn-step" bindtap="goToSteps">继续处理步骤 →</button>
+    <!-- 管理员/主管：审批关闭 -->
+    <button wx:if="{{ticket.status === 'PENDING_REVIEW' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="btn-primary" bindtap="closeTicket">审批通过</button>
   </view>
 </view>
 
-<view wx:if="{{loading}}" class="flex-center" style="height: 100vh;">
+<!-- 加载中 -->
+<view wx:if="{{!ticket && loading}}" class="flex-center" style="min-height: 60vh;">
   <text class="text-muted">加载中...</text>
 </view>
 
-<!-- 隐藏的Canvas用于水印 -->
-<canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />
+<!-- 隐藏 Canvas 用于水印 -->
+<canvas type="2d" id="wm-canvas" style="position:fixed;left:-9999px;width:200px;height:200px;"></canvas>

@@ -1,147 +1,158 @@
 /* pages/ticket-create/ticket-create.wxss */
-.container {
-  padding: 20rpx;
-  background: #f5f5f5;
-  min-height: 100vh;
-}
-.card {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 30rpx;
-  margin-bottom: 20rpx;
-}
-.form-item {
-  margin-bottom: 30rpx;
-}
-.form-label {
+.page-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin-bottom: 24rpx;
   display: block;
-  font-size: 28rpx;
-  color: #333;
-  margin-bottom: 12rpx;
-  font-weight: 500;
-}
-.input-field {
-  width: 100%;
-  border: 1rpx solid #dcdfe6;
-  border-radius: 8rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
-  box-sizing: border-box;
-}
-.desc-field {
-  height: 200rpx;
-}
-.picker-field {
-  border: 1rpx solid #dcdfe6;
-  border-radius: 8rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.picker-arrow {
-  font-size: 24rpx;
-  color: #909399;
-}
-.btn-primary {
-  background: #409eff;
-  color: #fff;
-  border-radius: 8rpx;
-  font-size: 32rpx;
-  padding: 24rpx 0;
-}
-.submit-btn {
-  margin-top: 20rpx;
-}
-.search-wrap {
-  position: relative;
-}
-.search-panel {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  background: #fff;
-  border: 1rpx solid #dcdfe6;
-  border-radius: 8rpx;
-  box-shadow: 0 4rpx 12rpx rgba(0,0,0,0.1);
-  z-index: 100;
-  max-height: 400rpx;
-  overflow-y: auto;
-}
-.search-item {
-  padding: 20rpx;
-  border-bottom: 1rpx solid #f0f0f0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.search-item:active {
-  background: #f5f7fa;
-}
-.search-name {
-  font-size: 28rpx;
-  color: #333;
-}
-.search-code {
-  font-size: 24rpx;
-  color: #909399;
-}
-.selected-device {
-  margin-top: 8rpx;
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-.device-tag {
-  background: #f0f9eb;
-  color: #67c23a;
-  padding: 8rpx 16rpx;
-  border-radius: 6rpx;
-  font-size: 24rpx;
-}
-.clear-btn {
-  color: #f56c6c;
-  font-size: 28rpx;
-  padding: 8rpx;
-}
-.tip-box {
-  background: #f4f4f5;
-  border-radius: 8rpx;
-  padding: 20rpx;
-  margin-bottom: 30rpx;
-}
-.tip-box text {
-  font-size: 24rpx;
-  color: #909399;
 }
 
+.form-group {
+  margin-bottom: 32rpx;
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: #595959;
+  font-weight: 500;
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.form-input {
+  background: #fafafa;
+  border: 2rpx solid #f0f0f0;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  color: #1a1a2e;
+  width: 100%;
+  box-sizing: border-box;
+  transition: all 0.2s;
+}
+
+.form-input:focus {
+  border-color: #1890ff;
+  background: #fff;
+  box-shadow: 0 0 0 4rpx rgba(24, 144, 255, 0.1);
+}
+
+.form-textarea {
+  min-height: 200rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.picker-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  background: #fafafa;
+  border: 2rpx solid #f0f0f0;
+  border-radius: 12rpx;
+}
+
+.picker-label {
+  font-size: 28rpx;
+  color: #1a1a2e;
+}
+
+.picker-value {
+  font-size: 28rpx;
+  color: #8c8c8c;
+}
+
+/* 设备选择 */
+.device-picker-list {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.device-picker-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx;
+  border-bottom: 1rpx solid #f5f5f5;
+}
+
+.device-picker-item:active {
+  background: #f5f6fa;
+}
+
+.device-picker-name {
+  font-size: 28rpx;
+  color: #1a1a2e;
+  font-weight: 500;
+}
+
+.device-picker-code {
+  font-size: 22rpx;
+  color: #8c8c8c;
+}
 
 /* 设备信息卡片 */
 .device-info-card {
-  margin-top: 12rpx;
-  background: #f6f8fb;
-  border-radius: 12rpx;
-  padding: 16rpx 20rpx;
+  background: linear-gradient(135deg, #e6f7ff, #f0f5ff);
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-top: 16rpx;
 }
-.device-info-row {
+
+.device-info-card .info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8rpx 0;
+  font-size: 26rpx;
+}
+
+.device-info-card .info-label {
+  color: #595959;
+}
+
+.device-info-card .info-value {
+  color: #1a1a2e;
+  font-weight: 500;
+}
+
+/* 照片 */
+.photo-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+
+.photo-thumb {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 12rpx;
+  position: relative;
+}
+
+.photo-add {
+  width: 160rpx;
+  height: 160rpx;
+  border: 2rpx dashed #d9d9d9;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
-  padding: 6rpx 0;
+  justify-content: center;
+  font-size: 48rpx;
+  color: #bfbfbf;
 }
-.device-info-label {
-  width: 80rpx;
-  font-size: 24rpx;
-  color: #999;
-  flex-shrink: 0;
+
+.photo-remove {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  background: #ff4d4f;
+  color: #fff;
+  font-size: 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.device-info-value {
-  font-size: 26rpx;
-  color: #333;
-  flex: 1;
-}
-.device-status-ONLINE { color: #52c41a; }
-.device-status-OFFLINE { color: #999; }
-.device-status-FAULT { color: #ff4d4f; }
-.device-status-MAINTENANCE { color: #faad14; }

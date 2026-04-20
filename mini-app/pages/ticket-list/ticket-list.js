@@ -108,6 +108,10 @@ Page({
   },
 
   // 加载更多
+  loadMore() {
+    if (this.data.hasMore && !this.data.loading) this.loadData();
+  },
+
   onReachBottom() {
     if (this.data.hasMore && !this.data.loading) {
       this.loadData();

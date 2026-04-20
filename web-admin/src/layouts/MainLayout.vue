@@ -2,17 +2,17 @@
   <el-container style="height: 100vh">
     <el-aside :width="collapsed ? '64px' : '220px'" class="sidebar">
       <div class="logo">
-        <el-icon size="24"><VideoCamera /></el-icon>
+        <div class="logo-icon">
+          <el-icon size="20"><VideoCamera /></el-icon>
+        </div>
         <span v-show="!collapsed" class="logo-text">天网工单系统</span>
       </div>
-      <el-menu :default-active="activeMenu" router background-color="#1d1e2c" text-color="#a0a3bd" active-text-color="#409eff" :collapse="collapsed">
+      <el-menu :default-active="activeMenu" router background-color="transparent" text-color="rgba(255,255,255,0.6)" active-text-color="#fff" :collapse="collapsed">
         <template v-for="item in menuItems" :key="item.path">
-          <!-- 单页菜单 -->
-          <el-menu-item v-if="!item.children" :index="item.path">
+          <el-menu-item v-if="!item.children" :index="item.path" class="menu-item-custom">
             <el-icon><component :is="item.icon" /></el-icon>
             <template #title>{{ item.title }}</template>
           </el-menu-item>
-          <!-- 子菜单 -->
           <el-sub-menu v-else :index="item.path">
             <template #title><el-icon><component :is="item.icon" /></el-icon><span>{{ item.title }}</span></template>
             <el-menu-item v-for="child in item.children" :key="child.path" :index="child.path">
@@ -34,13 +34,18 @@
         <div class="header-right">
           <el-dropdown>
             <div class="user-info">
-              <el-avatar :size="32">{{ userStore.userInfo?.realName?.charAt(0) }}</el-avatar>
-              <span class="username">{{ userStore.userInfo?.realName }}</span>
-              <el-tag size="small" :type="roleType" style="margin-left: 4px">{{ roleLabel }}</el-tag>
+              <div class="user-avatar">{{ userStore.userInfo?.realName?.charAt(0) }}</div>
+              <div class="user-meta">
+                <span class="username">{{ userStore.userInfo?.realName }}</span>
+                <el-tag size="small" :type="roleType" effect="plain">{{ roleLabel }}</el-tag>
+              </div>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="handleLogout">退出登录</el-dropdown-item>
+                <el-dropdown-item @click="handleLogout">
+                  <el-icon><SwitchButton /></el-icon>
+                  退出登录
+                </el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -61,23 +66,20 @@ import { useUserStore } from '@/stores/user';
 import { ElMessageBox } from 'element-plus';
 import {
   DataLine, Document, VideoCamera, MapLocation, TrendCharts, User,
-  Box, DocumentCopy, Setting,
+  Box, DocumentCopy, Setting, SwitchButton,
 } from '@element-plus/icons-vue';
 
 const router = useRouter();
 const route = useRoute();
 const userStore = useUserStore();
 const collapsed = ref(false);
-
 const activeMenu = computed(() => route.path);
 
-// Permission check helper
 function hasPermission(roles?: string[]) {
   if (!roles || roles.length === 0) return true;
   return roles.includes(userStore.userInfo?.role);
 }
 
-// Menu configuration - add new menus here!
 const allMenuItems = [
   { path: '/dashboard', title: '数据看板', icon: 'DataLine' },
   {
@@ -126,7 +128,6 @@ const iconMap: Record<string, any> = {
   Box, DocumentCopy, Setting,
 };
 
-// Filter menu items by permission
 const menuItems = computed(() => {
   return allMenuItems
     .filter(item => hasPermission(item.roles))
@@ -156,16 +157,155 @@ function handleLogout() {
 </script>
 
 <style scoped>
-.sidebar { background: linear-gradient(180deg, #1a1a2e 0%, #0f0f1e 100%); transition: width 0.3s; overflow: hidden; border-right: 1px solid rgba(255,255,255,0.05); }
-.logo { height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; color: #fff; font-size: 16px; font-weight: 700; background: rgba(255,255,255,0.03); border-bottom: 1px solid rgba(255,255,255,0.06); letter-spacing: 1px; }
-.logo-text { white-space: nowrap; }
-.header { background: #fff; display: flex; align-items: center; gap: 16px; box-shadow: 0 1px 8px rgba(0,0,0,0.04); padding: 0 24px; border-bottom: 1px solid #f0f0f0; }
-.collapse-btn { cursor: pointer; }
-.collapse-btn:hover { color: #409eff; }
-.breadcrumb { flex: 1; }
-.header-right { display: flex; align-items: center; gap: 16px; }
-.user-info { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.username { font-size: 14px; }
-.main-content { padding: 20px; background: #f5f7fa; }
-.el-menu { border-right: none; }
+.sidebar {
+  background: linear-gradient(180deg, #1a1a2e 0%, #12121f 100%);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  border-right: none;
+  box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+}
+
+.logo {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  letter-spacing: 1px;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-text {
+  white-space: nowrap;
+}
+
+.el-menu {
+  border-right: none;
+  padding: 8px;
+}
+
+.el-menu-item {
+  border-radius: 10px !important;
+  margin: 2px 0;
+  height: 44px !important;
+  line-height: 44px !important;
+  transition: all 0.2s;
+}
+
+.el-menu-item:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+.el-menu-item.is-active {
+  background: linear-gradient(135deg, rgba(24, 144, 255, 0.3), rgba(54, 207, 201, 0.2)) !important;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+}
+
+:deep(.el-sub-menu__title) {
+  border-radius: 10px !important;
+  height: 44px !important;
+  line-height: 44px !important;
+}
+
+:deep(.el-sub-menu__title:hover) {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+
+:deep(.el-menu--inline .el-menu-item) {
+  padding-left: 52px !important;
+}
+
+.header {
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  padding: 0 24px;
+  border-bottom: 1px solid #f0f0f0;
+  height: 56px;
+}
+
+.collapse-btn {
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.collapse-btn:hover {
+  background: #f5f7fa;
+  color: #1890ff;
+}
+
+.breadcrumb {
+  flex: 1;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+
+.user-info:hover {
+  background: #f5f7fa;
+}
+
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.username {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1a2e;
+  line-height: 1;
+}
+
+.main-content {
+  padding: 20px;
+  background: #f5f7fa;
+}
 </style>
