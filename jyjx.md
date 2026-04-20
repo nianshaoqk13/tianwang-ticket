@@ -322,3 +322,23 @@ cd /opt/tianwang-ticket && tar czf server/uploads/mini-app-0419.tar.gz mini-app/
 **修复：** 无自动化解决方案，需用户在真实浏览器中手动操作
 **教训：** 微信公众平台有反爬保护，关键操作需用户手动确认
 
+
+
+### 坑 32：Service 方法名必须与 Controller 调用匹配（04-21新增）
+**症状：** 编译报 `Property 'xxx' does not exist on type 'ServiceClass'`
+**根因：** 重写 service 时方法名用了 `findAll`/`findOne`/`remove`，但 controller 调用的是 `list`/`detail`/`delete`
+**修复：** 检查 controller 中所有 `this.xxxService.yyy()` 调用，确保 service 中方法名完全一致
+**教训：** 重写 service 文件前，必须先读 controller 确认所有调用的方法名
+
+### 坑 33：Prisma create/update data 类型严格匹配（04-21新增）
+**症状：** 编译报 `Type '{...}' is not assignable to type 'UserUncheckedCreateInput'`，提示 `Type 'string' is not assignable to type 'UserRole'`
+**根因：** Prisma schema 中 role 是 enum 类型 UserRole，TypeScript 要求精确类型，直接传 `{...data}` 时 role 字段类型为 string
+**修复：** create 时显式传值并做类型断言 `(data.role as any)`，update 时逐字段赋值而非传整个对象
+**教训：** Prisma 的 create/update data 必须精确匹配 schema 类型，enum 字段需要类型断言
+
+### 坑 34：Service 层应该抛 HttpException 而非 throw new Error（04-21新增）
+**症状：** 错误响应格式不统一，controller 中需要手动包装 `new HttpException(e.message, statusCode)` 导致状态码硬编码
+**根因：** service 层用 `throw new Error('xxx')`，controller 需要 catch 后重新包装，容易丢失原始意图
+**修复：** service 直接抛 NestJS 异常（UnauthorizedException/ConflictException/NotFoundException/BadRequestException），controller 移除 try-catch 让异常穿透
+**教训：** NestJS 项目中，service 层应使用标准 HttpException 子类，controller 层不包装异常
+

@@ -1090,3 +1090,83 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 - 小程序提审 → 全量发布
 - 微信认证未完成
 - 小程序备案未完成
+
+
+---
+
+## 📋 2026-04-21 Session 工作汇总（00:14 GMT+8 — 全面优化）
+
+**Commit: dd8e1ad** — feat: 全面优化 — 后端Dashboard增强+前端UI完善+小程序体验优化（18+ files）
+
+### 做了什么
+
+#### 🔧 后端优化
+1. **auth.service.ts** — 从 `throw new Error` 改为正规 NestJS `HttpException`（UnauthorizedException/ConflictException/BadRequestException/NotFoundException）
+2. **auth.controller.ts** — 简化错误处理，移除冗余 try-catch 包装，让 service 层异常直接穿透
+3. **dashboard.service.ts** — 大幅增强：
+   - stats 接口新增 assigned/reopened/closed/active 计数
+   - 新增 completionRate（完成率）和 avgResolveHours（平均解决时长）
+   - 新增 deviceStats.onlineRate（设备在线率）
+   - trend 接口新增已关闭工单完成趋势
+   - 新增 technicianStats() 方法（技术员工作量统计）
+4. **dashboard.controller.ts** — 新增 `GET /dashboard/technicians` 技术员统计接口
+5. **users.service.ts** — 修复方法名与 controller 匹配（list/technicians/detail/delete）
+6. **tickets.controller.ts** — 统一错误处理，保留原始 HttpException 状态码
+
+#### 🖥️ Web 管理端优化
+1. **Dashboard.vue** — 全面升级：
+   - 新增「活跃工单」卡片 + 二级统计行（紧急/已重开/今日/本月/在线率）
+   - 顶部新增「完成率」和「平均解决时长」标签
+   - 新增「技术员工作量」卡片（头像+进行中/已完成统计）
+   - 工单表格新增「指派人」列
+   - 设备饼图新增「维护中」显示
+2. **tickets/List.vue** — 空状态文案 + 修复 == 松散比较
+3. **devices/List.vue** — 空状态文案
+4. **users/List.vue** — 空状态文案
+5. **api/index.ts** — 新增 `dashboardApi.technicianStats()`
+
+#### 📱 小程序优化
+1. **首页 (index)** — 全面升级：
+   - 新增时段问候语（早上好/中午好/下午好/晚上好）
+   - 设备概览新增「在线率」显示
+   - 统计数字使用独立颜色类（不再 inline style）
+   - 空状态增加图标和引导文案
+   - 工单列表显示创建时间
+   - 错误处理增加 toast 提示
+2. **工单列表 (ticket-list)** — 
+   - 首页点击统计数字可跳转到对应状态筛选（通过 globalData 传递）
+   - 空状态增加图标
+   - 创建人显示兜底（'未知'替代空白）
+   - 修复 `==` 松散比较为 `===`
+3. **个人中心 (profile)** — 新增工单统计加载
+4. **app.wxss** — 新增通用空状态样式、工具类（text-center/mt-16 等）、card-title 样式
+
+### 编译验证
+- ✅ 后端 tsc 无错误
+- ✅ PM2 restart 在线
+- ✅ 前端 npm run build 成功
+- ✅ 小程序 JS 语法检查全部通过
+- ✅ 健康检查正常
+
+### 涉及文件
+| 类别 | 文件 | 改动 |
+|------|------|------|
+| 后端 | auth.service.ts | HttpException 替代 Error |
+| 后端 | auth.controller.ts | 简化错误处理 |
+| 后端 | dashboard.service.ts | 完成率/解决时长/技术员统计 |
+| 后端 | dashboard.controller.ts | 新增 technicians 接口 |
+| 后端 | users.service.ts | 方法名匹配 controller |
+| 后端 | tickets.controller.ts | 统一错误处理 |
+| 前端 | Dashboard.vue | 全面升级 |
+| 前端 | tickets/List.vue | 空状态 + 修复比较 |
+| 前端 | devices/List.vue | 空状态 |
+| 前端 | users/List.vue | 空状态 |
+| 前端 | api/index.ts | 新增 technicianStats |
+| 小程序 | index.js/wxml/wxss | 全面优化 |
+| 小程序 | ticket-list.js/wxml/wxss | 跨页筛选+空状态 |
+| 小程序 | profile.js | 工单统计 |
+| 小程序 | app.wxss | 通用样式 |
+
+*最后更新: 2026-04-21 00:25 GMT+8*
+*Git HEAD: dd8e1ad*
+*系统状态: 后端在线，前端已编译，全面优化完成*
