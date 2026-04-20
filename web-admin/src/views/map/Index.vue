@@ -13,12 +13,12 @@
         <el-select v-model="filterProject" placeholder="全部项目" clearable size="small" style="width: 140px" @change="loadMarkers">
           <el-option v-for="p in filteredProjects" :key="p.id" :label="p.name" :value="p.id" />
         </el-select>
-        <el-radio-group v-model="filterStatus" size="small" @change="loadMarkers">
-          <el-radio-button value="">全部</el-radio-button>
-          <el-radio-button value="ONLINE">在线</el-radio-button>
-          <el-radio-button value="OFFLINE">离线</el-radio-button>
-          <el-radio-button value="FAULT">故障</el-radio-button>
-        </el-radio-group>
+        <div class="status-filters">
+          <span class="sf-item {{filterStatus===''?'sf-active':''}}" @click="filterStatus='';loadMarkers()">全部</span>
+          <span class="sf-item {{filterStatus==='ONLINE'?'sf-active':''}}" @click="filterStatus='ONLINE';loadMarkers()">在线</span>
+          <span class="sf-item {{filterStatus==='OFFLINE'?'sf-active':''}}" @click="filterStatus='OFFLINE';loadMarkers()">离线</span>
+          <span class="sf-item {{filterStatus==='FAULT'?'sf-active':''}}" @click="filterStatus='FAULT';loadMarkers()">故障</span>
+        </div>
       </div>
       <div class="toolbar-right">
         <span class="stat-item"><span class="dot-online"></span>{{ onlineCount }}</span>
@@ -198,7 +198,7 @@ onMounted(async () => {
     iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
     shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
   });
-  map = L.map('map-container', { center: [30.46, 106.63], zoom: 13, zoomControl: false, attributionControl: false });
+  map = L.map(mapEl.value!, { center: [30.46, 106.63], zoom: 13, zoomControl: false, attributionControl: false });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
   L.tileLayer('/api/tiles/{z}/{x}/{y}', { maxZoom: 19, minZoom: 5, tileSize: 256 }).addTo(map);
   markersLayer = L.layerGroup().addTo(map);
@@ -247,4 +247,9 @@ onUnmounted(() => { map?.remove(); map = null; });
 .slide-right-enter-active, .slide-right-leave-active { transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
 .slide-right-enter-from, .slide-right-leave-to { transform: translateX(100%); opacity: 0; }
 :deep(.mkr) { background: none !important; border: none !important; }
+:deep(.leaflet-marker-pane) { z-index: 600 !important; }
+:deep(.leaflet-pane) { z-index: auto; }
+.status-filters { display: flex; gap: 4px; }
+.sf-item { padding: 4px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; color: #595959; background: #f5f5f5; transition: all 0.2s; }
+.sf-item.sf-active { background: #1890ff; color: #fff; }
 </style>
