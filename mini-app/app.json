@@ -76,7 +76,5 @@
   },
   "requiredPrivateInfos": [
     "getLocation",
-    "openLocation",
-    "openLocation"
   ]
 }
