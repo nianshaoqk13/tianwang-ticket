@@ -1,57 +1,135 @@
 <!--pages/map/map.wxml-->
 <view class="map-page">
+  <!-- 搜索栏 -->
   <view class="search-bar">
     <view class="search-input-wrap">
-      <text class="si">🔍</text>
-      <input class="search-input" placeholder="搜索设备" value="{{searchKeyword}}" bindinput="onSearchInput" confirm-type="search" />
-      <text class="locate-btn" bindtap="onLocate">📍</text>
+      <input
+        class="search-input"
+        placeholder="搜索设备名称、编号"
+        value="{{searchKeyword}}"
+        bindinput="onSearchInput"
+        confirm-type="search"
+      />
+      <view class="locate-btn" bindtap="onLocate">
+        <text>📍</text>
+      </view>
     </view>
+
+    <!-- 搜索联想结果 -->
     <view class="search-results" wx:if="{{showSearchResult && searchResults.length > 0}}">
-      <view class="search-item" wx:for="{{searchResults}}" wx:key="id" bindtap="onResultTap" data-device="{{item}}">
-        <view class="dot-{{item.status ? item.status.toLowerCase() : 'online'}}"></view>
-        <view class="si-info">
-          <text class="si-name">{{item.code}} {{item.name}}</text>
-          <text class="si-loc">{{item.location}}</text>
+      <view
+        class="search-item"
+        wx:for="{{searchResults}}"
+        wx:key="id"
+        bindtap="onResultTap"
+        data-device="{{item}}"
+      >
+        <view class="search-item-status status-{{item.status.toLowerCase()}}"></view>
+        <view class="search-item-info">
+          <text class="search-item-name">{{item.code}} {{item.name}}</text>
+          <text class="search-item-location">{{item.location}}</text>
         </view>
       </view>
     </view>
   </view>
 
+  <!-- 区域/项目筛选栏 -->
   <view class="category-bar">
     <picker mode="selector" range="{{areaList}}" range-key="name" value="{{areaIndex}}" bindchange="onAreaChange">
-      <view class="pk {{filterAreaId ? 'pk-active' : ''}}">
+      <view class="picker-item {{filterAreaId ? 'active' : ''}}">
         <text>{{areaList[areaIndex].name}}</text>
-        <text class="pk-arrow">▾</text>
+        <text class="picker-arrow">▼</text>
       </view>
     </picker>
     <picker mode="selector" range="{{projectList}}" range-key="name" value="{{projectIndex}}" bindchange="onProjectChange">
-      <view class="pk {{filterProjectId ? 'pk-active' : ''}}">
+      <view class="picker-item {{filterProjectId ? 'active' : ''}}">
         <text>{{projectList[projectIndex].name}}</text>
-        <text class="pk-arrow">▾</text>
+        <text class="picker-arrow">▼</text>
       </view>
     </picker>
   </view>
 
+  <!-- 设备详情面板（动态字段） -->
   <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
-    <view class="dp-header">
-      <view class="dp-dot" style="background:{{selectedDevice.statusColor}};"></view>
-      <view class="dp-title">
-        <text class="dp-name">{{selectedDevice.name}}</text>
-        <text class="dp-code">{{selectedDevice.code}}</text>
+    <view class="panel-header">
+      <view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></view>
+      <view class="panel-title-wrap">
+        <text class="panel-title">{{selectedDevice.name}}</text>
+        <text class="panel-subtitle">{{selectedDevice.code}}</text>
       </view>
-      <text class="dp-close" bindtap="closePanel">✕</text>
+      <view class="panel-close" bindtap="onClosePanel">✕</view>
     </view>
-    <view class="dp-body">
-      <view class="dp-field" wx:for="{{selectedDevice.fields}}" wx:key="key">
-        <text class="dp-label">{{item.label}}</text>
-        <text class="dp-value">{{item.value}}</text>
+    <view class="panel-body">
+      <view class="panel-row" wx:for="{{deviceFields}}" wx:key="key">
+        <text class="panel-label">{{item.label}}</text>
+        <text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}" style="color: {{selectedDevice.statusColor}};">{{item.value}}</text>
+        <text class="panel-value" wx:else>{{item.value}}</text>
       </view>
     </view>
-    <view class="dp-actions">
-      <view class="dp-btn" bindtap="navToDevice">📋 详情</view>
-      <view class="dp-btn dp-btn-primary" bindtap="navToTicket">📝 工单</view>
+    <view class="panel-actions">
+      <view class="panel-btn panel-btn-nav" bindtap="onNavigate"
+        data-lat="{{selectedDevice.latitude}}" data-lng="{{selectedDevice.longitude}}" data-name="{{selectedDevice.name}}">
+        <text>🧭</text>
+        <text>导航</text>
+      </view>
+      <view class="panel-btn panel-btn-edit" bindtap="onPanelEdit">
+        <text>✏️</text>
+        <text>编辑</text>
+      </view>
+      <view class="panel-btn panel-btn-detail" bindtap="onPanelDetail">
+        <text>📋</text>
+        <text>详情</text>
+      </view>
+      <view class="panel-btn panel-btn-ticket" bindtap="onPanelTicket">
+        <text>📝</text>
+        <text>工单</text>
+      </view>
     </view>
   </view>
 
-  <view id="map-container" class="map-container"></view>
+  <!-- 地图 -->
+  <map
+    id="deviceMap"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location="{{true}}"
+    style="width: 100%; height: 100vh;"
+    bindmarkertap="onMarkerTap"
+    bindtap="onMapTap"
+  />
+
+  <!-- 状态筛选栏 -->
+  <view class="filter-bar">
+    <view
+      class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="ONLINE"
+    >
+      <view class="filter-dot" style="background: #67c23a;"></view>
+      <text>在线 {{onlineCount}}</text>
+    </view>
+    <view
+      class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="FAULT"
+    >
+      <view class="filter-dot" style="background: #f56c6c;"></view>
+      <text>故障 {{faultCount}}</text>
+    </view>
+    <view
+      class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}"
+      bindtap="onFilterChange"
+      data-status="OFFLINE"
+    >
+      <view class="filter-dot" style="background: #909399;"></view>
+      <text>离线 {{offlineCount}}</text>
+    </view>
+  </view>
+
+  <!-- 加载中 -->
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-text">加载中...</view>
+  </view>
 </view>
