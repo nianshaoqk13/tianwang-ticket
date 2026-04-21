@@ -1,21 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <!-- 主渐变：月光银到深蓝 -->
     <linearGradient id="mainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" style="stop-color:#a78bfa;stop-opacity:1" />
       <stop offset="100%" style="stop-color:#6d28d9;stop-opacity:1" />
     </linearGradient>
-    <!-- 背景渐变 -->
-    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#0f0a1e;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#1a1033;stop-opacity:1" />
-    </linearGradient>
-    <!-- 馨字星光渐变 -->
-    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" style="stop-color:#c4b5fd;stop-opacity:0.6" />
-      <stop offset="100%" style="stop-color:#c4b5fd;stop-opacity:0" />
-    </radialGradient>
-    <!-- 月亮光晕 -->
     <filter id="moonGlow" x="-50%" y="-50%" width="200%" height="200%">
       <feGaussianBlur stdDeviation="8" result="blur"/>
       <feMerge>
@@ -23,7 +11,6 @@
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
-    <!-- 星光效果 -->
     <filter id="starGlow" x="-100%" y="-100%" width="300%" height="300%">
       <feGaussianBlur stdDeviation="3" result="blur"/>
       <feMerge>
@@ -33,75 +20,21 @@
     </filter>
   </defs>
 
-  <!-- 深色背景 -->
-  <rect width="512" height="512" rx="48" fill="url(#bgGrad)"/>
+  <!-- 透明背景，无rect -->
 
-  <!-- 微妙的背景网格 -->
-  <g opacity="0.03" stroke="#c4b5fd" stroke-width="0.5">
-    <line x1="0" y1="64" x2="512" y2="64"/>
-    <line x1="0" y1="128" x2="512" y2="128"/>
-    <line x1="0" y1="192" x2="512" y2="192"/>
-    <line x1="0" y1="256" x2="512" y2="256"/>
-    <line x1="0" y1="320" x2="512" y2="320"/>
-    <line x1="0" y1="384" x2="512" y2="384"/>
-    <line x1="0" y1="448" x2="512" y2="448"/>
-    <line x1="64" y1="0" x2="64" y2="512"/>
-    <line x1="128" y1="0" x2="128" y2="512"/>
-    <line x1="192" y1="0" x2="192" y2="512"/>
-    <line x1="256" y1="0" x2="256" y2="512"/>
-    <line x1="320" y1="0" x2="320" y2="512"/>
-    <line x1="384" y1="0" x2="384" y2="512"/>
-    <line x1="448" y1="0" x2="448" y2="512"/>
+  <!-- 月亮居中 -->
+  <g filter="url(#moonGlow)" transform="translate(120, 80)">
+    <circle cx="100" cy="100" r="90" fill="url(#mainGrad)" opacity="0.95"/>
+    <circle cx="140" cy="80" r="75" fill="white"/>
+    <circle cx="70" cy="70" r="25" fill="#c4b5fd" opacity="0.08"/>
   </g>
 
-  <!-- 装饰性小星星 -->
-  <g fill="#c4b5fd" filter="url(#starGlow)">
-    <circle cx="80" cy="90" r="2" opacity="0.8"/>
-    <circle cx="420" cy="120" r="1.5" opacity="0.6"/>
-    <circle cx="150" cy="60" r="1" opacity="0.5"/>
-    <circle cx="380" cy="70" r="2.5" opacity="0.7"/>
-    <circle cx="450" cy="200" r="1.5" opacity="0.4"/>
-    <circle cx="60" cy="180" r="1" opacity="0.5"/>
-    <circle cx="100" cy="400" r="1.5" opacity="0.3"/>
-    <circle cx="430" cy="380" r="1" opacity="0.4"/>
+  <!-- 星光（右侧） -->
+  <g transform="translate(350, 130)" filter="url(#starGlow)">
+    <line x1="0" y1="-22" x2="0" y2="22" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="-22" y1="0" x2="22" y2="0" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="-16" y1="-16" x2="16" y2="16" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+    <line x1="16" y1="-16" x2="-16" y2="16" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>
+    <circle cx="0" cy="0" r="4" fill="#c4b5fd"/>
   </g>
-
-  <!-- === 月亮图标 === -->
-  <!-- 主月亮（新月造型） -->
-  <g filter="url(#moonGlow)" transform="translate(128, 100)">
-    <!-- 大圆（完整的月亮） -->
-    <circle cx="80" cy="80" r="72" fill="url(#mainGrad)" opacity="0.95"/>
-    <!-- 遮挡圆（制造新月） -->
-    <circle cx="115" cy="65" r="60" fill="url(#bgGrad)"/>
-    <!-- 月光内辉 -->
-    <circle cx="55" cy="55" r="20" fill="#c4b5fd" opacity="0.08"/>
-  </g>
-
-  <!-- 馨字的"香"部上方装饰 — 星光散发 -->
-  <g transform="translate(330, 120)" filter="url(#starGlow)">
-    <line x1="0" y1="-18" x2="0" y2="18" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
-    <line x1="-18" y1="0" x2="18" y2="0" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
-    <line x1="-13" y1="-13" x2="13" y2="13" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-    <line x1="13" y1="-13" x2="-13" y2="13" stroke="#c4b5fd" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/>
-    <circle cx="0" cy="0" r="3" fill="#e0d4ff"/>
-  </g>
-
-  <!-- === 文字部分 === -->
-  <!-- 「月馨科技」主标题 -->
-  <text x="256" y="340" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Hiragino Sans GB', sans-serif" font-size="72" font-weight="700" fill="#f0eaff" letter-spacing="8">
-    月馨科技
-  </text>
-
-  <!-- 英文副标 -->
-  <text x="256" y="385" text-anchor="middle" font-family="'Inter', 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="300" fill="#a78bfa" letter-spacing="6" opacity="0.9">
-    YUEXIN TECH
-  </text>
-
-  <!-- 底部装饰线 -->
-  <line x1="156" y1="408" x2="356" y2="408" stroke="url(#mainGrad)" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
-
-  <!-- 底部标语 -->
-  <text x="256" y="445" text-anchor="middle" font-family="'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="16" font-weight="300" fill="#7c6aad" letter-spacing="4" opacity="0.7">
-    创新 · 科技 · 未来
-  </text>
 </svg>

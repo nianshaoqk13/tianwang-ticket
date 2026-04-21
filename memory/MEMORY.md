@@ -1433,3 +1433,29 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 *最后更新: 2026-04-21 14:08 GMT+8*
 *Git HEAD: b065260*
 *系统状态: 后端在线，1032台设备，前端已编译*
+
+## 📋 2026-04-21 Session 工作汇总（23:17 GMT+8 — 品牌更新）
+
+**Commit: d0edcd8** — 品牌更新：天网→月馨科技（Web管理端+小程序logo/标题/品牌文字替换）
+
+### 做了什么
+- 创建月馨科技 logo（SVG矢量版 + PNG位图版）
+- Web管理端：index.html标题、MainLayout侧边栏logo+文字、Login页品牌+副标题全部替换
+- 小程序：登录页logo图片替换emoji、app-title改为月馨科技、个人中心版本号、首页导航栏标题
+- 前端重新编译通过
+
+### 替换清单
+| 位置 | 旧 | 新 |
+|------|----|----|
+| index.html title | 天网维护工单系统 | 月馨科技工单系统 |
+| MainLayout sidebar | VideoCamera图标 + 天网工单系统 | logo.svg图片 + 月馨科技 |
+| Login page | VideoCamera图标 + 天网运维工单系统 | logo.svg图片 + 月馨科技 |
+| Login subtitle | TIANWANG OMS | YUEXIN TECH |
+| 小程序login | 📹 emoji + 天网运维系统 | logo.png图片 + 月馨科技 |
+| 小程序profile | 天网运维系统 v2.0.0 | 月馨科技 v2.0.0 |
+| 小程序首页导航栏 | 天网工单 | 月馨工单 |
+
+### 新增文件
+- web-admin/public/logo.svg — 月馨科技logo（SVG矢量）
+- mini-app/static/logo.png — 月馨科技logo（PNG位图，256x256）
+
