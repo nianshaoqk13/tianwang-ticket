@@ -25,7 +25,6 @@
     "navigationBarBackgroundColor": "#1a1a2e",
     "navigationBarTitleText": "天网工单",
     "navigationBarTextStyle": "white",
-    "__usePrivacyCheck__": true,
     "__usePrivacyCheck__": true
   },
   "tabBar": {
@@ -75,6 +74,6 @@
     }
   },
   "requiredPrivateInfos": [
-    "getLocation",
+    "getLocation"
   ]
 }
