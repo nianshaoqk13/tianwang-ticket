@@ -260,12 +260,14 @@ function toggleActive(row: any) {
   });
 }
 
-function handleDelete(row: any) {
-  ElMessageBox.confirm(`确认删除员工「${row.realName}」？删除后不可恢复`, '警告', { type: 'error' }).then(async () => {
+async function handleDelete(row: any) {
+  try {
     await userApi.delete(row.id);
     ElMessage.success('已删除');
     loadData();
-  });
+  } catch (e: any) {
+    ElMessage.error(e?.response?.data?.message || '删除失败');
+  }
 }
 
 onMounted(loadData);
