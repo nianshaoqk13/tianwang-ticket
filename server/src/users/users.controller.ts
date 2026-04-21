@@ -59,6 +59,6 @@ export class UsersController {
     if (req.user.role !== 'ADMIN') throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     if (id === req.user.userId) throw new HttpException('不能禁用自己的账号', HttpStatus.BAD_REQUEST);
     await this.usersService.delete(id);
-    return { code: 0, message: '已禁用' };
+    return { code: 0, message: '已删除' };
   }
 }

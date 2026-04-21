@@ -87,11 +87,28 @@ export class UsersService {
   }
 
   async delete(id: string) {
-    // Soft delete - set isActive to false
-    return this.prisma.user.update({
-      where: { id },
-      data: { isActive: false },
-      select: { id: true, username: true, realName: true },
-    });
+    // Hard delete - clean up related records first, then delete user
+    await this.prisma.$transaction([
+      // 工单：解绑创建人和指派人
+      this.prisma.ticket.updateMany({ where: { creatorId: id }, data: { creatorId: null } }),
+      this.prisma.ticket.updateMany({ where: { assigneeId: id }, data: { assigneeId: null } }),
+      // 评论
+      this.prisma.ticketComment.deleteMany({ where: { userId: id } }),
+      // 操作日志
+      this.prisma.operationLog.deleteMany({ where: { userId: id } }),
+      // 库存相关
+      this.prisma.inventoryTransaction.deleteMany({ where: { operatorId: id } }),
+      this.prisma.inventoryTransaction.deleteMany({ where: { technicianId: id } }),
+      this.prisma.inventoryTransfer.deleteMany({ where: { toUserId: id } }),
+      this.prisma.inventoryTransfer.deleteMany({ where: { requesterId: id } }),
+      this.prisma.inventoryTransfer.updateMany({ where: { approverId: id }, data: { approverId: null } }),
+      this.prisma.technicianInventory.deleteMany({ where: { userId: id } }),
+      // 采购申请
+      this.prisma.requisition.deleteMany({ where: { requesterId: id } }),
+      this.prisma.requisition.updateMany({ where: { approverId: id }, data: { approverId: null } }),
+      // 最后删除用户
+      this.prisma.user.delete({ where: { id } }),
+    ]);
+    return { id };
   }
 }
