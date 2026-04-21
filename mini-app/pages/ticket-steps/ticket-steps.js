@@ -27,6 +27,12 @@ Page({
     ],
 
     step3Status: 'completed',
+    poleType: 'completed',
+    poleTypeOptions: ['立杆完成', '抱杆', '壁挂'],
+    poleTypeLabel: '立杆完成',
+    step3PoleCircumference: '',
+    step3ArmLength: '',
+    step3Remark: '',
     step3Photos: [],
 
     step4IpAddress: '',
@@ -118,6 +124,11 @@ Page({
         step2Remark: t.step2Remark || '',
         step2Photos: t.step2Photos ? JSON.parse(t.step2Photos) : [],
         step3Status: t.step3Status || 'completed',
+        poleType: t.step3Status === 'completed' ? 'completed' : (t.step3Status || 'completed'),
+        poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
+        step3PoleCircumference: t.step3PoleCircumference || '',
+        step3ArmLength: t.step3ArmLength || '',
+        step3Remark: t.step3Remark || '',
         step3Photos: t.step3Photos ? JSON.parse(t.step3Photos) : [],
         step4IpAddress: t.step4IpAddress || '',
         step4Photos: t.step4Photos ? JSON.parse(t.step4Photos) : [],
@@ -329,9 +340,16 @@ Page({
     this.setData({ step1Status: options[e.detail.value] });
   },
 
-  onStep3StatusChange(e) {
-    const options = ['completed', 'skipped'];
-    this.setData({ step3Status: options[e.detail.value] });
+  onPoleTypeChange(e) {
+    const idx = Number(e.detail.value);
+    const labels = this.data.poleTypeOptions;
+    const types = ['completed', 'baogan', 'bigua'];
+    const statusMap = { 'completed': 'completed', 'baogan': 'completed', 'bigua': 'completed' };
+    this.setData({
+      poleType: types[idx],
+      poleTypeLabel: labels[idx],
+      step3Status: statusMap[types[idx]],
+    });
   },
 
   // ========== 上传照片 ==========
@@ -411,7 +429,14 @@ Page({
           if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
           u3 = await this.uploadPhotos(this.data.step3Photos);
         }
-        data = { status: this.data.step3Status, photos: u3 };
+        data = {
+          status: this.data.step3Status,
+          photos: u3,
+          poleType: this.data.poleType,
+          poleCircumference: this.data.step3PoleCircumference || null,
+          armLength: this.data.step3ArmLength || null,
+          remark: this.data.step3Remark || '',
+        };
         break;
       }
       case 4: {

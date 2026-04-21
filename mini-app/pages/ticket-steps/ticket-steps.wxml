@@ -137,13 +137,30 @@
       <view class="step-title">第3步：立杆</view>
 
       <view class="form-item">
-        <text class="form-label">完成状态</text>
-        <picker mode="selector" range="{{['立杆完成', '无需立杆']}}" bindchange="onStep3StatusChange">
+        <text class="form-label">立杆类型</text>
+        <picker mode="selector" range="{{poleTypeOptions}}" bindchange="onPoleTypeChange">
           <view class="picker-field">
-            {{step3Status == 'completed' ? '立杆完成' : '无需立杆'}}
+            {{poleTypeLabel}}
             <text class="picker-arrow">▼</text>
           </view>
         </picker>
+      </view>
+
+      <!-- 抱杆/壁挂 时显示的字段 -->
+      <view wx:if="{{poleType == 'baogan' || poleType == 'bigua'}}">
+        <view class="form-item">
+          <text class="form-label">抱杆周长 (cm)</text>
+          <input class="input-field" placeholder="请输入抱杆周长" data-field="step3PoleCircumference" value="{{step3PoleCircumference}}" bindinput="onInput" type="digit" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">支臂长度 (m)</text>
+          <input class="input-field" placeholder="请输入支臂长度" data-field="step3ArmLength" value="{{step3ArmLength}}" bindinput="onInput" type="digit" />
+        </view>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">备注</text>
+        <textarea class="textarea-field" placeholder="备注信息（选填）" data-field="step3Remark" value="{{step3Remark}}" bindinput="onInput" />
       </view>
 
       <view class="form-item">
@@ -156,7 +173,8 @@
           <view class="photo-btn" data-field="step3Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
-          </view>        </view>
+          </view>
+        </view>
       </view>
 
       <button class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>

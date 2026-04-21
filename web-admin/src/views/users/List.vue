@@ -231,12 +231,17 @@ async function handleSave() {
   saving.value = true;
   try {
     if (isEdit.value) {
-      const data: any = { realName: form.realName, phone: form.phone, role: form.role, department: form.department };
+      const data: any = { realName: form.realName, role: form.role };
+      if (form.phone) data.phone = form.phone;
+      if (form.department) data.department = form.department;
       if (form.password) data.password = form.password;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
-      await userApi.create(form);
+      const data: any = { username: form.username, password: form.password, realName: form.realName, role: form.role };
+      if (form.phone) data.phone = form.phone;
+      if (form.department) data.department = form.department;
+      await userApi.create(data);
       ElMessage.success('创建成功');
     }
     modalVisible.value = false;

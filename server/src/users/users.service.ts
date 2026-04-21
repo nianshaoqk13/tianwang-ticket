@@ -65,8 +65,8 @@ export class UsersService {
         password: hashed,
         realName: data.realName,
         role: (data.role as any) || 'TECHNICIAN',
-        phone: data.phone,
-        department: data.department,
+        phone: data.phone || null,
+        department: data.department || null,
       },
       select: { id: true, username: true, realName: true, role: true },
     });
