@@ -91,7 +91,7 @@ export class DevicesService {
     return { total, online, offline, fault, maintenance };
   }
 
-  async mapDevices(keyword?: string, status?: string, categoryId?: string) {
+  async mapDevices(keyword?: string, status?: string, categoryId?: string, lightweight?: string) {
     const where: any = { latitude: { not: null }, longitude: { not: null } };
     if (status) {
       if (status === 'OFFLINE') {
@@ -116,6 +116,19 @@ export class DevicesService {
         where.categoryId = categoryId;
       }
     }
+
+    // Lightweight mode: only return marker-essential fields, no tickets join
+    if (lightweight === '1') {
+      return this.prisma.device.findMany({
+        where,
+        select: {
+          id: true, code: true, name: true, type: true, status: true,
+          longitude: true, latitude: true, location: true,
+          category: { select: { name: true } },
+        },
+      });
+    }
+
     return this.prisma.device.findMany({
       where,
       select: {
@@ -125,6 +138,7 @@ export class DevicesService {
         cableMeters: true, powerType: true, meterNo: true,
         contactName: true, contactPhone: true, poleInstalled: true,
         installDate: true, createdAt: true,
+        category: { select: { name: true } },
         tickets: {
           where: { status: { in: ['PENDING', 'ASSIGNED', 'IN_PROGRESS', 'PENDING_REVIEW', 'REOPENED'] } },
           orderBy: { createdAt: 'desc' },
