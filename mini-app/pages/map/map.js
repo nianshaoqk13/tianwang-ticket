@@ -116,7 +116,7 @@ Page({
     this.setData({ loading: true, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
     this._lastSelectedMarkerId = -1;
 
-    const params: any = { lightweight: '1' };
+    const params = { lightweight: '1' };
     if (this.data.filterStatus) params.status = this.data.filterStatus;
     if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
     else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
