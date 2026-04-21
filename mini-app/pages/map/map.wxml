@@ -49,7 +49,13 @@
     </picker>
   </view>
 
-  <!-- 设备详情面板（动态字段） -->
+  <!-- 数量提示 -->
+  <view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}">
+    <text wx:if="{{showAllWarning}}">显示 {{displayCount}}/{{totalCount}}，请选择区域筛选</text>
+    <text wx:else>共 {{totalCount}} 台设备</text>
+  </view>
+
+  <!-- 设备详情面板 -->
   <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
     <view class="panel-header">
       <view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></view>

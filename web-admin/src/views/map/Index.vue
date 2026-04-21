@@ -99,23 +99,7 @@ const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#909399', FAULT
 const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'离线', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
 const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
 
-function outOfChina(lng: number, lat: number) { return lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271; }
-function wgs84ToGcj02(lng: number, lat: number): [number, number] {
-  if (outOfChina(lng, lat)) return [lat, lng];
-  const a = 6378245.0, ee = 0.00669342162296594323;
-  let dLat = -100+2*lng+3*lat+0.2*lat*lat+0.1*lng*lat+0.2*Math.sqrt(Math.abs(lng));
-  dLat += (20*Math.sin(6*lng*Math.PI)+20*Math.sin(2*lng*Math.PI))*2/3;
-  dLat += (20*Math.sin(lat*Math.PI)+40*Math.sin(lat/3*Math.PI))*2/3;
-  dLat += (160*Math.sin(lat/12*Math.PI)+320*Math.sin(lat*Math.PI/30))*2/3;
-  let dLng = 300+lng+2*lat+0.1*lng*lng+0.1*lng*lat+0.1*Math.sqrt(Math.abs(lng));
-  dLng += (20*Math.sin(6*lng*Math.PI)+20*Math.sin(2*lng*Math.PI))*2/3;
-  dLng += (20*Math.sin(lng*Math.PI)+40*Math.sin(lng/3*Math.PI))*2/3;
-  dLng += (150*Math.sin(lng/12*Math.PI)+300*Math.sin(lng/30*Math.PI))*2/3;
-  const radLat = lat/180*Math.PI, magic = 1-ee*Math.sin(radLat)**2, sq = Math.sqrt(magic);
-  dLat = dLat*180/((a*(1-ee))/(magic*sq)*Math.PI);
-  dLng = dLng*180/((a/sq)*Math.cos(radLat)*Math.PI);
-  return [lat+dLat, lng+dLng];
-}
+
 
 function mkIcon(status: string, sz = 12) {
   const c = statusColor(status);
@@ -151,13 +135,13 @@ async function loadMarkers() {
     devices.value = res.data;
     const valid = res.data.filter((d:any) => d.latitude && d.longitude);
     valid.forEach((d:any) => {
-      const [la,lo] = wgs84ToGcj02(d.longitude, d.latitude);
+      const [la,lo] = [d.latitude, d.longitude];
       const m = L.marker([la,lo], { icon: mkIcon(d.status) });
       m.on('click', () => onSelectDevice(d));
       markersLayer!.addLayer(m);
     });
     if (valid.length > 0) {
-      const b = L.latLngBounds(valid.map((d:any) => { const [la,lo] = wgs84ToGcj02(d.longitude,d.latitude); return [la,lo]; }));
+      const b = L.latLngBounds(valid.map((d:any) => { const [la,lo] = [d.latitude, d.longitude]; return [la,lo]; }));
       if (b.isValid()) map.fitBounds(b, {padding:[50,50], maxZoom:16});
     }
   } catch(e) { console.error(e); }
@@ -175,7 +159,7 @@ async function onSelectDevice(d: any) {
 function showOnMap(d: any) {
   if (!map||!d.latitude||!d.longitude) return;
   if (hlMarker) map.removeLayer(hlMarker);
-  const [la,lo] = wgs84ToGcj02(d.longitude, d.latitude);
+  const [la,lo] = [d.latitude, d.longitude];
   hlMarker = L.marker([la,lo], { icon: mkIcon(d.status||'ONLINE', 18) }).addTo(map);
   map.flyTo([la,lo], 17, {duration:0.5});
 }

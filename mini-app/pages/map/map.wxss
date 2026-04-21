@@ -326,3 +326,18 @@
 .status-text {
   font-weight: 600;
 }
+
+/* 数量提示 */
+.count-hint {
+  position: absolute;
+  bottom: 120rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  padding: 12rpx 28rpx;
+  border-radius: 40rpx;
+  font-size: 24rpx;
+  z-index: 99;
+  white-space: nowrap;
+}

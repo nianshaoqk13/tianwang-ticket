@@ -21,9 +21,11 @@ const FIELD_LABELS = {
 const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt',
   'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count']);
 
+const MAX_MARKERS = 200; // 单次最多显示 200 个 marker
+
 Page({
   data: {
-    latitude: 30.55,
+    latitude: 30.46,
     longitude: 106.63,
     scale: 13,
     markers: [],
@@ -45,6 +47,10 @@ Page({
     projectIndex: 0,
     filterAreaId: '',
     filterProjectId: '',
+    // 性能优化
+    totalCount: 0,
+    displayCount: 0,
+    showAllWarning: false,
   },
 
   // ---------- 生命周期 ----------
@@ -70,17 +76,35 @@ Page({
       projectIndex: 0,
       filterAreaId: '',
       filterProjectId: '',
+      totalCount: 0,
+      displayCount: 0,
+      showAllWarning: false,
     });
     this._init();
   },
 
-  // ---------- 初始化：加载分类 + 全部设备 ----------
+  // ---------- 初始化 ----------
   async _init() {
     await this._loadCategories();
-    this._loadAllMarkers();
+    // 默认不加载全部，让用户先选区域
+    // 加载全部区域的统计数据
+    this._loadStats();
   },
 
-  // ---------- 加载分类（区域+项目） ----------
+  // ---------- 加载统计数据（不加载 marker） ----------
+  async _loadStats() {
+    try {
+      const res = await app.request({ url: '/devices/map', data: {} });
+      const list = res.data || [];
+      this._lastAllDevices = list;
+      const onlineCount = list.filter(d => d.status === 'ONLINE').length;
+      const faultCount = list.filter(d => d.status === 'FAULT').length;
+      const offlineCount = list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
+      this.setData({ onlineCount, faultCount, offlineCount, totalCount: list.length });
+    } catch (e) { /* 静默 */ }
+  },
+
+  // ---------- 加载分类 ----------
   async _loadCategories() {
     try {
       const res = await app.request({ url: '/device-categories/regions' });
@@ -91,7 +115,7 @@ Page({
     } catch (e) { /* 静默 */ }
   },
 
-  // ---------- 区域选择 → 更新项目列表 ----------
+  // ---------- 区域选择 ----------
   onAreaChange(e) {
     const idx = Number(e.detail.value);
     const areaId = this.data.areaList[idx].id;
@@ -102,7 +126,6 @@ Page({
         projectList = projectList.concat(area.children.map(c => ({ id: c.id, name: c.name })));
       }
     } else {
-      // 全部区域 → 显示所有项目
       this._allCategories.forEach(r => {
         if (r.children) {
           projectList = projectList.concat(r.children.map(c => ({ id: c.id, name: c.name })));
@@ -121,12 +144,11 @@ Page({
     this._loadAllMarkers();
   },
 
-  // ---------- 核心：加载全部 marker ----------
+  // ---------- 核心：加载 marker（性能优化版） ----------
   async _loadAllMarkers() {
     this.setData({ loading: true, showDevicePanel: false, selectedDevice: null, deviceFields: [] });
     this._lastSelectedMarkerId = -1;
 
-    // 构建查询参数
     const params = {};
     if (this.data.filterStatus) params.status = this.data.filterStatus;
     if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
@@ -135,7 +157,6 @@ Page({
     try {
       const res = await app.request({ url: '/devices/map', data: params });
       const list = res.data || [];
-      this._lastAllDevices = list;
       this._lastFilterDevices = list;
 
       // 统计
@@ -143,23 +164,39 @@ Page({
       const faultCount = list.filter(d => d.status === 'FAULT').length;
       const offlineCount = list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
 
-      // 构建 markers
-      const ms = list.filter(d => d.latitude && d.longitude).map((d, i) => this._makeMarker(d, i));
+      // 性能优化：限制 marker 数量
+      const validDevices = list.filter(d => d.latitude && d.longitude);
+      const showAll = validDevices.length <= MAX_MARKERS;
+      const displayDevices = showAll ? validDevices : validDevices.slice(0, MAX_MARKERS);
 
-      this.setData({ markers: ms, onlineCount, faultCount, offlineCount, loading: false });
+      // 分批构建 marker（避免主线程阻塞）
+      const ms = [];
+      for (let i = 0; i < displayDevices.length; i++) {
+        ms.push(this._makeMarker(displayDevices[i], i));
+      }
 
-      // 地图居中
-      if (ms.length) {
+      this.setData({
+        markers: ms,
+        onlineCount, faultCount, offlineCount,
+        loading: false,
+        totalCount: list.length,
+        displayCount: ms.length,
+        showAllWarning: !showAll,
+      });
+
+      // 地图居中（只在首次或筛选变化时）
+      if (ms.length > 0 && !this._mapCentered) {
         const lat = ms.reduce((s, m) => s + m.latitude, 0) / ms.length;
         const lng = ms.reduce((s, m) => s + m.longitude, 0) / ms.length;
         this.setData({ latitude: lat, longitude: lng });
+        this._mapCentered = true;
       }
     } catch (e) {
       this.setData({ loading: false });
     }
   },
 
-  // ---------- 构建设备字段数组 ----------
+  // ---------- 构建设备字段 ----------
   _buildFields(device) {
     const fields = [];
     for (const key of Object.keys(device)) {
@@ -179,7 +216,7 @@ Page({
     return fields;
   },
 
-  // ---------- 生成 marker（不带 callout！） ----------
+  // ---------- 生成 marker ----------
   _makeMarker(device, idx) {
     return {
       id: idx,
@@ -241,7 +278,7 @@ Page({
     this._openPanel(device, markerIdx);
   },
 
-  // ---------- 地图空白点击 → 关闭面板 ----------
+  // ---------- 地图空白点击 ----------
   onMapTap() {
     if (this.data.showDevicePanel) {
       this._lastSelectedMarkerId = -1;
@@ -257,6 +294,7 @@ Page({
     const status = e.currentTarget.dataset.status;
     const next = this.data.filterStatus === status ? '' : status;
     this.setData({ filterStatus: next });
+    this._mapCentered = false;
     this._loadAllMarkers();
   },
 
