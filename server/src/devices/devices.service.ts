@@ -117,16 +117,56 @@ export class DevicesService {
       }
     }
 
-    // Lightweight mode: only return marker-essential fields, no tickets join
+    // Lightweight mode: server-side grid clustering for performance
     if (lightweight === '1') {
-      return this.prisma.device.findMany({
+      const rawDevices = await this.prisma.device.findMany({
         where,
         select: {
           id: true, code: true, name: true, type: true, status: true,
           longitude: true, latitude: true, location: true,
-          category: { select: { name: true } },
         },
       });
+
+      // Grid clustering: ~500m grid
+      const GRID_SIZE = 0.005;
+      const MAX_MARKERS = 150;
+      if (rawDevices.length <= MAX_MARKERS) {
+        return rawDevices;
+      }
+
+      // Build grid
+      const grid = new Map<string, any[]>();
+      for (const d of rawDevices) {
+        const lat = Number(d.latitude);
+        const lng = Number(d.longitude);
+        if (!lat || !lng) continue;
+        const key = Math.floor(lat / GRID_SIZE) + '_' + Math.floor(lng / GRID_SIZE);
+        if (!grid.has(key)) grid.set(key, []);
+        grid.get(key)!.push(d);
+      }
+
+      const result: any[] = [];
+      for (const [key, items] of grid) {
+        if (items.length === 1) {
+          result.push(items[0]);
+        } else {
+          const avgLat = items.reduce((s: number, d: any) => s + Number(d.latitude), 0) / items.length;
+          const avgLng = items.reduce((s: number, d: any) => s + Number(d.longitude), 0) / items.length;
+          const hasFault = items.some((d: any) => d.status === 'FAULT');
+          const allOffline = items.every((d: any) => d.status === 'OFFLINE' || d.status === 'MAINTENANCE');
+          result.push({
+            _cluster: true,
+            _count: items.length,
+            _devices: items,
+            id: 'cluster_' + key,
+            name: items[0].location || items[0].name,
+            status: hasFault ? 'CLUSTER_FAULT' : allOffline ? 'CLUSTER_OFFLINE' : 'CLUSTER',
+            latitude: avgLat,
+            longitude: avgLng,
+          });
+        }
+      }
+      return result;
     }
 
     return this.prisma.device.findMany({
