@@ -8,10 +8,10 @@
 
   <view class="login-header">
     <view class="logo-ring">
-      <view class="logo-inner">📹</view>
+      <image class="logo-img" src="/static/logo.png" mode="aspectFit"></image>
     </view>
-    <text class="app-title">天网运维系统</text>
-    <text class="app-sub">SMART OMS · 智慧运维管理平台</text>
+    <text class="app-title">月馨科技</text>
+    <text class="app-sub">YUEXIN TECH · 智慧运维管理平台</text>
   </view>
 
   <view class="login-card">

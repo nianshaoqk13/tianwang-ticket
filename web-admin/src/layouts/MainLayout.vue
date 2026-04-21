@@ -3,9 +3,9 @@
     <el-aside :width="collapsed ? '64px' : '220px'" class="sidebar">
       <div class="logo">
         <div class="logo-icon">
-          <el-icon size="20"><VideoCamera /></el-icon>
+          <img src="/logo.svg" style="width:28px;height:28px;" />
         </div>
-        <span v-show="!collapsed" class="logo-text">天网工单系统</span>
+        <span v-show="!collapsed" class="logo-text">月馨科技</span>
       </div>
       <el-menu :default-active="activeMenu" router background-color="transparent" text-color="rgba(255,255,255,0.6)" active-text-color="#fff" :collapse="collapsed">
         <template v-for="item in menuItems" :key="item.path">
