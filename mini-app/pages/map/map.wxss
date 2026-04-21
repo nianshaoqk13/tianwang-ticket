@@ -321,3 +321,8 @@
   border-radius: 12rpx;
   font-size: 28rpx;
 }
+
+/* 状态文字（面板字段） */
+.status-text {
+  font-weight: 600;
+}
