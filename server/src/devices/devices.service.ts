@@ -129,7 +129,7 @@ export class DevicesService {
 
       // Grid clustering: ~500m grid
       const GRID_SIZE = 0.0005;  // ~50m grid，仅极近距离聚合
-      const MAX_MARKERS = 1000;  // 1000个以上才聚合
+      const MAX_MARKERS = 5000;  // 基本关闭聚合
       if (rawDevices.length <= MAX_MARKERS) {
         return rawDevices;
       }
