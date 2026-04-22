@@ -1493,3 +1493,19 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 | server/src/users/users.service.ts | delete 改为硬删除+级联清理 |
 | server/src/users/users.controller.ts | 返回消息改为「已删除」 |
 
+
+
+## 📋 2026-04-22 Session 工作汇总（15:50）
+
+**Commit: 68262d1** — fix: 小程序工单流程修复（7 files, +244 -1）
+
+### 做了什么
+- 小程序：ticket-steps.json 补全缺失的页面配置
+- 小程序：ticket-detail.wxml 添加完成工单操作面板（方案选择+拍照+提交）
+- 小程序：ticket-detail.js 修复 showComplete 逻辑（显示面板而非直接提交）
+- 小程序：ticket-detail.wxss 添加完成面板样式
+- 小程序：全部文件清理 CRLF
+
+### 版本 v2.1.2
+- 下载: http://yxtx.setbug.cn/uploads/mini-app-20260422155423.tar.gz
+
