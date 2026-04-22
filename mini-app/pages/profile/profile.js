@@ -105,6 +105,7 @@ Page({
   onBindUsernameInput(e) { this.setData({ bindUsername: e.detail.value }); },
   onBindPasswordInput(e) { this.setData({ bindPassword: e.detail.value }); },
   hideBindModal() { this.setData({ showBindModal: false }); },
+  onModalTap() {},
 
   // 确认绑定
   async handleBind() {

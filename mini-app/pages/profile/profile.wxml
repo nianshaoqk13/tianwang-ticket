@@ -71,22 +71,22 @@
 
   <!-- 版本信息 -->
   <view class="version-info">
-    <text class="text-muted text-sm">月馨科技 v2.0.0</text>
+    <text class="text-muted text-sm">月馨科技 v2.0.8</text>
   </view>
 </view>
 
 <!-- 绑定弹窗 -->
 <view class="modal-overlay" wx:if="{{showBindModal}}" bindtap="hideBindModal">
-  <view class="modal-card" catchtap="">
+  <view class="modal-card" catchtap="onModalTap">
     <text class="modal-title">绑定系统账号</text>
     <text class="modal-desc">输入系统账号密码，将微信与系统账号关联</text>
     <view class="form-group">
       <text class="form-label">用户名</text>
-      <input class="form-input" placeholder="请输入用户名" value="{{bindUsername}}" bindinput="onBindInput" data-field="bindUsername" />
+      <input class="form-input" placeholder="请输入用户名" value="{{bindUsername}}" bindinput="onBindUsernameInput" />
     </view>
     <view class="form-group">
       <text class="form-label">密码</text>
-      <input class="form-input" placeholder="请输入密码" password value="{{bindPassword}}" bindinput="onBindInput" data-field="bindPassword" />
+      <input class="form-input" placeholder="请输入密码" password value="{{bindPassword}}" bindinput="onBindPasswordInput" />
     </view>
     <view class="modal-actions">
       <button class="btn-outline" bindtap="hideBindModal" style="flex:1;">取消</button>

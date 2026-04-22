@@ -1,231 +1,108 @@
 /* pages/ticket-steps/ticket-steps.wxss */
-.step-header {
+.container { padding: 24rpx; min-height: 100vh; background: #f5f6fa; padding-bottom: 100rpx; }
+.loading { text-align: center; padding: 100rpx 0; color: #8c8c8c; font-size: 28rpx; }
+
+/* 工单头部 */
+.ticket-header {
   background: linear-gradient(135deg, #1890ff, #36cfc9);
-  border-radius: 20rpx;
-  padding: 32rpx;
-  color: #fff;
-  margin-bottom: 24rpx;
+  border-radius: 20rpx; padding: 32rpx; color: #fff; margin-bottom: 24rpx;
 }
-
-.step-header-title {
-  font-size: 32rpx;
-  font-weight: 700;
-  margin-bottom: 8rpx;
-  display: block;
-}
-
-.step-header-desc {
-  font-size: 24rpx;
-  opacity: 0.8;
-  display: block;
-}
+.ticket-no { font-size: 24rpx; opacity: 0.8; display: block; margin-bottom: 8rpx; }
+.ticket-title { font-size: 34rpx; font-weight: 700; display: block; }
 
 /* 步骤进度条 */
-.step-progress {
-  display: flex;
-  gap: 8rpx;
-  margin-top: 20rpx;
+.step-bar { display: flex; align-items: center; justify-content: center; padding: 20rpx 0; margin-bottom: 24rpx; }
+.step-item { display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.step-num {
+  width: 56rpx; height: 56rpx; border-radius: 50%;
+  background: #f0f0f0; color: #8c8c8c;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24rpx; font-weight: 700;
+}
+.step-item.active .step-num { background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; }
+.step-item.done .step-num { background: #52c41a; color: #fff; }
+.step-label { font-size: 22rpx; color: #8c8c8c; }
+.step-item.active .step-label { color: #1890ff; font-weight: 600; }
+.step-item.done .step-label { color: #52c41a; }
+.step-line { flex: 1; height: 4rpx; background: #f0f0f0; margin: 0 8rpx; max-width: 60rpx; }
+.step-line.done { background: #52c41a; }
+
+/* 完成卡片 */
+.done-card {
+  background: #fff; border-radius: 16rpx; padding: 60rpx; text-align: center;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); margin-bottom: 24rpx;
+}
+.done-icon { font-size: 80rpx; display: block; margin-bottom: 16rpx; }
+.done-text { font-size: 32rpx; font-weight: 600; color: #52c41a; }
+
+/* 步骤卡片 */
+.step-card {
+  background: #fff; border-radius: 16rpx; padding: 28rpx;
+  margin-bottom: 20rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+.step-title { font-size: 30rpx; font-weight: 600; color: #1a1a2e; margin-bottom: 20rpx; display: block; }
+.step-title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
+.step-done-tag {
+  font-size: 22rpx; color: #52c41a; background: #f6ffed;
+  padding: 4rpx 16rpx; border-radius: 8rpx;
 }
 
-.step-dot {
-  flex: 1;
-  height: 8rpx;
-  border-radius: 4rpx;
-  background: rgba(255, 255, 255, 0.3);
+/* 查看卡片 */
+.view-card { border: 2rpx solid #f0f0f0; }
+.view-info { margin-bottom: 16rpx; }
+.view-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12rpx 0; border-bottom: 1rpx solid #f5f5f5;
 }
-
-.step-dot.done {
-  background: #fff;
-}
-
-.step-dot.current {
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.step-content {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 28rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
-}
-
-.step-content-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #1a1a2e;
-  margin-bottom: 20rpx;
-  display: block;
-}
+.view-row:last-child { border-bottom: none; }
+.view-label { font-size: 26rpx; color: #8c8c8c; }
+.view-value { font-size: 26rpx; color: #1a1a2e; font-weight: 500; }
+.view-photos { display: flex; flex-wrap: wrap; gap: 12rpx; margin-bottom: 16rpx; }
 
 /* 表单 */
-.form-group {
-  margin-bottom: 28rpx;
+.form-item { margin-bottom: 28rpx; }
+.form-label { font-size: 26rpx; color: #595959; font-weight: 500; margin-bottom: 12rpx; display: block; }
+.form-label.required { color: #ff4d4f; }
+.photo-count { color: #8c8c8c; font-weight: 400; }
+.input-field {
+  background: #fafafa; border: 2rpx solid #f0f0f0; border-radius: 12rpx;
+  padding: 20rpx 24rpx; font-size: 28rpx; color: #1a1a2e; width: 100%; box-sizing: border-box;
 }
-
-.form-label {
-  font-size: 26rpx;
-  color: #595959;
-  font-weight: 500;
-  margin-bottom: 12rpx;
-  display: block;
+.picker-field {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #fafafa; border: 2rpx solid #f0f0f0; border-radius: 12rpx; padding: 20rpx 24rpx;
+  font-size: 28rpx; color: #1a1a2e;
 }
-
-.form-input {
-  background: #fafafa;
-  border: 2rpx solid #f0f0f0;
-  border-radius: 12rpx;
-  padding: 20rpx 24rpx;
-  font-size: 28rpx;
-  color: #1a1a2e;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.form-input:focus {
-  border-color: #1890ff;
-  background: #fff;
-}
+.picker-arrow { font-size: 22rpx; color: #bfbfbf; }
 
 /* 照片 */
-.photo-area {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-}
-
-.photo-thumb {
-  width: 180rpx;
-  height: 180rpx;
-  border-radius: 12rpx;
-  position: relative;
-}
-
-.photo-add {
-  width: 180rpx;
-  height: 180rpx;
-  border: 2rpx dashed #d9d9d9;
-  border-radius: 12rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8rpx;
-}
-
-.photo-add-icon {
-  font-size: 48rpx;
-  color: #bfbfbf;
-}
-
-.photo-add-text {
-  font-size: 22rpx;
-  color: #bfbfbf;
-}
-
+.photo-list { display: flex; flex-wrap: wrap; gap: 16rpx; }
+.photo-item { width: 160rpx; height: 160rpx; border-radius: 12rpx; position: relative; overflow: hidden; }
+.photo-item image { width: 100%; height: 100%; border-radius: 12rpx; }
 .photo-remove {
-  position: absolute;
-  top: -12rpx;
-  right: -12rpx;
-  width: 36rpx;
-  height: 36rpx;
-  border-radius: 50%;
-  background: #ff4d4f;
-  color: #fff;
-  font-size: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
+  position: absolute; top: -8rpx; right: -8rpx; width: 36rpx; height: 36rpx;
+  border-radius: 50%; background: #ff4d4f; color: #fff; font-size: 20rpx;
+  display: flex; align-items: center; justify-content: center; z-index: 10;
 }
-
-/* 选择器 */
-.solution-picker {
-  margin-bottom: 20rpx;
+.photo-btn {
+  width: 160rpx; height: 160rpx; border: 2rpx dashed #d9d9d9; border-radius: 12rpx;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fafafa;
 }
+.photo-btn-icon { font-size: 48rpx; margin-bottom: 8rpx; }
+.photo-btn-text { font-size: 22rpx; color: #999; }
 
-.solution-item {
-  padding: 16rpx 20rpx;
-  border: 2rpx solid #f0f0f0;
-  border-radius: 12rpx;
-  margin-bottom: 12rpx;
-  font-size: 26rpx;
-  color: #595959;
-  transition: all 0.2s;
+/* 按钮 */
+.btn-primary {
+  background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff;
+  border: none; border-radius: 12rpx; font-size: 30rpx; font-weight: 600;
+  height: 88rpx; line-height: 88rpx; width: 100%;
 }
-
-.solution-item.active {
-  border-color: #1890ff;
-  background: #e6f7ff;
-  color: #1890ff;
-}
-
-
-/* 步骤条选中状态 */
-.step-item.selected {
-  transform: scale(1.1);
-}
-
-.step-item.selected .step-num {
-  box-shadow: 0 0 0 4rpx rgba(24, 144, 255, 0.3);
-}
-
-/* 查看历史步骤卡片 */
-.view-card {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 28rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
-  border: 2rpx solid #f0f0f0;
-}
-
-.step-done-badge {
-  font-size: 22rpx;
-  color: #52c41a;
-  font-weight: 500;
-  margin-left: 12rpx;
-}
-
-.view-info {
-  margin-bottom: 20rpx;
-}
-
-.view-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12rpx 0;
-  border-bottom: 1rpx solid #f5f5f5;
-}
-
-.view-row:last-child {
-  border-bottom: none;
-}
-
-.view-label {
-  font-size: 26rpx;
-  color: #8c8c8c;
-}
-
-.view-value {
-  font-size: 26rpx;
-  color: #1a1a2e;
-  font-weight: 500;
-}
-
-.view-photos {
-  margin-bottom: 20rpx;
-}
-
-/* 编辑按钮 */
+.btn-primary::after { border: none; }
+.btn-finish { box-shadow: 0 8rpx 24rpx rgba(24,144,255,0.3); }
 .btn-outline {
-  background: #fff;
-  color: #1890ff;
-  border: 2rpx solid #1890ff;
-  border-radius: 12rpx;
-  font-size: 28rpx;
-  padding: 18rpx 0;
-  text-align: center;
+  background: #fff; color: #1890ff; border: 2rpx solid #1890ff;
+  border-radius: 12rpx; font-size: 28rpx; padding: 18rpx 0; text-align: center; width: 100%;
   margin-top: 16rpx;
 }
+.btn-outline::after { border: none; }
+.btn-row { display: flex; gap: 16rpx; }
