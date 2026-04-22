@@ -71,7 +71,7 @@
 
   <!-- 版本信息 -->
   <view class="version-info">
-    <text class="text-muted text-sm">月馨科技 v2.0.9</text>
+    <text class="text-muted text-sm">月馨科技 v2.1.0</text>
   </view>
 </view>
 
