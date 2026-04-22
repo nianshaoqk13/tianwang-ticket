@@ -1569,3 +1569,28 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ---
 
+
+
+## 📋 2026-04-22 Session 补充记录（16:28 - 16:41）
+
+### Commit: 9a0d439 — fix: 工单详情底部按钮添加背景色
+- action-bar .btn-primary 缺少 background/color，按钮透明白色
+- 添加 linear-gradient(135deg, #1890ff, #36cfc9) + color: #fff
+- v2.1.3 已上传微信体验版
+
+### Commit: fdad8f3 — fix: 更新微信 AppSecret
+- .env 中 WX_SECRET 更新为正确密钥 32a3c032d72841eacac363794383349c
+- 修复微信登录全部失败根因（errcode 40125 invalid appsecret）
+
+### Commit: dbf6a8f + 856c1e7 + 1dd1363 — fix: 地图聚合优化
+- 用户反馈地图上全是蓝色大圆点
+- 340 设备被聚合为 195 个蓝圈（GRID_SIZE=0.005, MAX_MARKERS=150）
+- 逐步调整：0.005→0.0015→0.0005，150→500→1000→5000
+- 最终关闭聚合，1452 个设备全部显示独立彩色标记
+
+### 体验版链接
+- v2.1.3 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.1.3.png
+- 微信密钥: 已更新并验证有效
+
+---
+
