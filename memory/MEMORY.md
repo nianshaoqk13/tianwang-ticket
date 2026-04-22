@@ -1459,3 +1459,37 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - web-admin/public/logo.svg — 月馨科技logo（SVG矢量）
 - mini-app/static/logo.png — 月馨科技logo（PNG位图，256x256）
 
+
+## 📋 2026-04-21 Session 工作汇总（23:25 GMT+8 — 用户删除修复+清理）
+
+**Commits: 525d0cf, d0edcd8, 09b9f82, 1c3d731**
+
+### 做了什么
+
+#### 1. 用户删除按钮修复 (525d0cf)
+- **问题：** 点击确认删除无反应
+- **根因：** 双重确认弹窗套娃 — el-popconfirm + ElMessageBox.confirm 两层，第二层 Promise 不执行
+- **修复：** 去掉 handleDelete 里的 ElMessageBox 包装，保留 el-popconfirm 做唯一确认
+
+#### 2. 测试账号清理 (数据库直接操作)
+- 删除 6 个无用账号：testuser01、testfix01、wx_oYZ_d5K6、fh(旧号)、manager、tech01
+- fh 旧号的操作日志(21条)和库存记录已迁移至新号 fuhao
+- tech01 的3条操作日志迁移至 admin
+- 剩余 6 个正常账号：admin、zhangjun(管理员)、liuyang、liulei、linpeng、fuhao(技术员)
+
+#### 3. 用户删除改为真删除 (1c3d731)
+-  delete 方法从软删除(isActive=false)改为硬删除
+- 级联清理：工单解绑(creatorId/assigneeId设null)、评论、操作日志、库存记录、调拨、采购申请全部清理
+- 使用 Prisma  保证原子性
+- controller 返回消息从「已禁用」改为「已删除」
+- admin 已有删除权限（controller 检查 role==='ADMIN'）
+
+#### 4. 品牌更新 (d0edcd8, 09b9f82) — 见上方记录
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| web-admin/src/views/users/List.vue | handleDelete 去掉双重确认 |
+| server/src/users/users.service.ts | delete 改为硬删除+级联清理 |
+| server/src/users/users.controller.ts | 返回消息改为「已删除」 |
+

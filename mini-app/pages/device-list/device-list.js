@@ -38,12 +38,12 @@ Page({
     } catch(err) {} finally { this.setData({ loading: false }); }
   },
   onSearch(e) { this.setData({ 'filters.keyword': e.detail.value }); this.loadData(true); },
-  onStatusFilter(e) {
-    const status = e.currentTarget.dataset.status;
+  onFilter(e) {
+    const status = e.currentTarget.dataset.status || '';
     this.setData({ 'filters.status': this.data.filters.status === status ? '' : status });
     this.loadData(true);
   },
-  goDetail(e) { wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + e.currentTarget.dataset.id }); },
+  goToDetail(e) { wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + e.currentTarget.dataset.id }); },
   goCreate() { wx.navigateTo({ url: '/pages/device-create/device-create' }); },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.loadData(); },
   onPullDownRefresh() { this.loadData(true).then(() => wx.stopPullDownRefresh()); },

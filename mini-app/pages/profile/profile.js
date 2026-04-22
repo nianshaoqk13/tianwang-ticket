@@ -4,7 +4,6 @@ const app = getApp();
 Page({
   data: {
     userInfo: null,
-    myStats: { assigned: 0, completed: 0, pending: 0 },
     bindUsername: '',
     bindPassword: '',
     showBindModal: false,
@@ -51,7 +50,7 @@ Page({
     } catch(e) {}
   },
 
-  handleLogout() {
+  onLogout() {
     wx.showModal({
       title: '确认退出？',
       success: (res) => {
@@ -70,7 +69,7 @@ Page({
     wx.makePhoneCall({ phoneNumber: '400-123-4567' });
   },
 
-  goMyTickets() {
+  goToTicketList() {
     wx.switchTab({ url: '/pages/ticket-list/ticket-list' });
   },
 
@@ -94,18 +93,18 @@ Page({
     wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
   },
 
-  goMyDevices() {
+  goToMap() {
     wx.switchTab({ url: '/pages/device-list/device-list' });
   },
 
   // 绑定系统账号 — 弹窗式，不用 wx.showModal
-  bindWxAccount() {
+  showBindModal() {
     this.setData({ showBindModal: true, bindUsername: '', bindPassword: '' });
   },
 
   onBindUsernameInput(e) { this.setData({ bindUsername: e.detail.value }); },
   onBindPasswordInput(e) { this.setData({ bindPassword: e.detail.value }); },
-  cancelBind() { this.setData({ showBindModal: false }); },
+  hideBindModal() { this.setData({ showBindModal: false }); },
 
   // 确认绑定
   async handleBind() {

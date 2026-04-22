@@ -24,8 +24,7 @@
     "backgroundTextStyle": "dark",
     "navigationBarBackgroundColor": "#1a1a2e",
     "navigationBarTitleText": "月馨工单",
-    "navigationBarTextStyle": "white",
-    "__usePrivacyCheck__": true
+    "navigationBarTextStyle": "white"
   },
   "tabBar": {
     "color": "#8c8c8c",

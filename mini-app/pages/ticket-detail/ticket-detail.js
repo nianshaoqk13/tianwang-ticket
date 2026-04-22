@@ -423,4 +423,35 @@ Page({
   goToSteps() {
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
   },
+
+  // WXML method aliases
+  claimTicket() { return this.handleClaim(); },
+  startTicket() { return this.handleStart(); },
+  showComplete() { return this.handleComplete(); },
+  closeTicket() { return this.handleApprove(); },
+  showAssign() {
+    wx.showActionSheet({
+      itemList: ['林鹏', '符浩'],
+      success: async (res) => {
+        const persons = ['林鹏', '符浩'];
+        const name = persons[res.tapIndex];
+        // Get user ID by name
+        let userId = '';
+        if (name === '林鹏') userId = '434bdcdb-d1f4-4512-9203-00d42177a9d0';
+        if (name === '符浩') userId = 'aa62bac0-30e3-4e06-9881-340248455f4d';
+        try {
+          await app.request({
+            url: '/tickets/' + this.ticketId + '/assign',
+            method: 'POST',
+            data: { assigneeId: userId },
+          });
+          wx.showToast({ title: '已指派给' + name, icon: 'success' });
+          this.loadDetail();
+        } catch (e) {
+          wx.showToast({ title: '指派失败', icon: 'none' });
+        }
+      },
+    });
+  },
+
 });

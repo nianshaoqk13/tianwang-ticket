@@ -6,6 +6,7 @@ Page({
     username: '',
     password: '',
     loading: false,
+    showPassword: false,
     // 绑定微信
     showBindModal: false,
     bindUsername: '',
@@ -15,7 +16,7 @@ Page({
 
   onShow() {
     if (app.globalData.token) {
-      wx.switchTab({ url: '/pages/index/index' });
+      setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 50);
     }
   },
 
@@ -68,6 +69,7 @@ Page({
           showBindModal: true,
           wxCode: loginRes.code,
           loading: false,
+    showPassword: false,
         });
         return;
       }
@@ -131,6 +133,8 @@ Page({
       this.setData({ loading: false, showBindModal: false });
     }
   },
+
+  togglePassword() { this.setData({ showPassword: !this.data.showPassword }); },
 
   onModalTap() { /* 阻止冒泡到 mask */ },
 

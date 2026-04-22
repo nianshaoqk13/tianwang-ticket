@@ -13,7 +13,7 @@ Page({
 
   onShow() {
     if (!app.globalData.token) {
-      wx.redirectTo({ url: '/pages/login/login' });
+      setTimeout(() => wx.redirectTo({ url: '/pages/login/login' }), 50);
       return;
     }
     this.setData({ userInfo: app.globalData.userInfo });
