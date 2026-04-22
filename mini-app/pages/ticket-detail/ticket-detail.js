@@ -107,6 +107,8 @@ Page({
       const ticket = res.data;
       ticket.statusText = statusMap[ticket.status] || ticket.status;
       ticket.typeText = typeMap[ticket.type] || ticket.type;
+      const cls = (ticket.status || '').toLowerCase().replace(/_/g, '-');
+      ticket.statusClass = 'status-bg-' + cls;
       this.setData({ ticket });
       // 预加载位置信息
       const devName = ticket.device ? (ticket.device.name || ticket.device.code || '') : '';

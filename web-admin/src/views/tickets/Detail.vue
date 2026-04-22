@@ -56,10 +56,10 @@
         <el-divider />
         <h4>建设进度</h4>
         <el-steps :active="ticket.currentStep || 0" finish-status="success" align-center style="margin: 20px 0">
-          <el-step title="基础" :description="ticket.step1At ? dayjs(ticket.step1At).format('MM-DD HH:mm') : (ticket.step1Status === 'pending' ? '待处理' : '')" />
-          <el-step title="放线" :description="ticket.step2At ? dayjs(ticket.step2At).format('MM-DD HH:mm') : (ticket.step2Status === 'pending' ? '待处理' : '')" />
-          <el-step title="立杆" :description="ticket.step3At ? dayjs(ticket.step3At).format('MM-DD HH:mm') : (ticket.step3Status === 'pending' ? '待处理' : '')" />
-          <el-step title="安装调试" :description="ticket.step4At ? dayjs(ticket.step4At).format('MM-DD HH:mm') : (ticket.step4Status === 'pending' ? '待处理' : '')" />
+          <el-step title="基础" :description="ticket.step1At ? dayjs(ticket.step1At).format('MM-DD HH:mm') : (ticket.step1Status === 'pending' ? '待处理' : '')" @click="showStepDetail(1)" style="cursor: pointer" />
+          <el-step title="放线" :description="ticket.step2At ? dayjs(ticket.step2At).format('MM-DD HH:mm') : (ticket.step2Status === 'pending' ? '待处理' : '')" @click="showStepDetail(2)" style="cursor: pointer" />
+          <el-step title="立杆" :description="ticket.step3At ? dayjs(ticket.step3At).format('MM-DD HH:mm') : (ticket.step3Status === 'pending' ? '待处理' : '')" @click="showStepDetail(3)" style="cursor: pointer" />
+          <el-step title="安装调试" :description="ticket.step4At ? dayjs(ticket.step4At).format('MM-DD HH:mm') : (ticket.step4Status === 'pending' ? '待处理' : '')" @click="showStepDetail(4)" style="cursor: pointer" />
         </el-steps>
 
         <!-- 步骤详情 -->
@@ -129,6 +129,45 @@
       <el-input v-model="solution" type="textarea" :rows="4" placeholder="描述处理方案和结果" />
       <template #footer><el-button @click="completeVisible = false">取消</el-button><el-button type="primary" @click="confirmComplete">提交</el-button></template>
     </el-dialog>
+
+    <!-- 步骤详情弹窗 -->
+    <el-dialog v-model="stepDetailVisible" :title="stepDetailTitle" width="600px">
+      <template v-if="stepDetailData">
+        <el-descriptions :column="1" border size="small">
+          <template v-if="stepDetailStep === 1">
+            <el-descriptions-item label="完成状态">{{ stepDetailData.status === 'completed' ? '基础完成' : '无需基础' }}</el-descriptions-item>
+            <el-descriptions-item label="备注">{{ stepDetailData.remark || '无' }}</el-descriptions-item>
+            <el-descriptions-item label="完成时间">{{ stepDetailData.at ? dayjs(stepDetailData.at).format('YYYY-MM-DD HH:mm') : '—' }}</el-descriptions-item>
+          </template>
+          <template v-if="stepDetailStep === 2">
+            <el-descriptions-item label="放线米数">{{ stepDetailData.cableMeters }} 米</el-descriptions-item>
+            <el-descriptions-item label="搭电方式">{{ stepDetailData.powerType === 'open_meter' ? '开表' : stepDetailData.powerType === 'negotiate' ? '协商用电' : '其他' }}</el-descriptions-item>
+            <el-descriptions-item v-if="stepDetailData.meterNo" label="表号">{{ stepDetailData.meterNo }}</el-descriptions-item>
+            <el-descriptions-item v-if="stepDetailData.contactName" label="联系人">{{ stepDetailData.contactName }} {{ stepDetailData.contactPhone }}</el-descriptions-item>
+            <el-descriptions-item label="备注">{{ stepDetailData.remark || '无' }}</el-descriptions-item>
+            <el-descriptions-item label="完成时间">{{ stepDetailData.at ? dayjs(stepDetailData.at).format('YYYY-MM-DD HH:mm') : '—' }}</el-descriptions-item>
+          </template>
+          <template v-if="stepDetailStep === 3">
+            <el-descriptions-item label="立杆类型">{{ stepDetailData.poleTypeLabel }}</el-descriptions-item>
+            <el-descriptions-item v-if="stepDetailData.poleCircumference" label="抱杆周长">{{ stepDetailData.poleCircumference }} cm</el-descriptions-item>
+            <el-descriptions-item v-if="stepDetailData.armLength" label="支臂长度">{{ stepDetailData.armLength }} m</el-descriptions-item>
+            <el-descriptions-item label="备注">{{ stepDetailData.remark || '无' }}</el-descriptions-item>
+            <el-descriptions-item label="完成时间">{{ stepDetailData.at ? dayjs(stepDetailData.at).format('YYYY-MM-DD HH:mm') : '—' }}</el-descriptions-item>
+          </template>
+          <template v-if="stepDetailStep === 4">
+            <el-descriptions-item label="IP地址">{{ stepDetailData.ipAddress }}</el-descriptions-item>
+            <el-descriptions-item label="完成时间">{{ stepDetailData.at ? dayjs(stepDetailData.at).format('YYYY-MM-DD HH:mm') : '—' }}</el-descriptions-item>
+          </template>
+        </el-descriptions>
+        <div v-if="stepDetailData.photos?.length" style="margin-top: 16px">
+          <h5 style="color: #606266; margin-bottom: 8px">现场照片</h5>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-image v-for="(p, i) in stepDetailData.photos" :key="i" :src="p" :preview-src-list="stepDetailData.photos" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          </div>
+        </div>
+      </template>
+      <el-empty v-else description="该步骤尚未完成" :image-size="60" />
+    </el-dialog>
   </div>
 
   <!-- 操作日志 -->
@@ -169,6 +208,10 @@ const assigneeId = ref('');
 const technicians = ref<any[]>([]);
 const completeVisible = ref(false);
 const solution = ref('');
+const stepDetailVisible = ref(false);
+const stepDetailStep = ref(1);
+const stepDetailTitle = ref('');
+const stepDetailData = ref<any>(null);
 
 const statusMap: Record<string, any> = { PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' }, IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' }, COMPLETED: { text: '已完成', type: 'info' }, CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' } };
 const priorityMap: Record<string, any> = { LOW: { text: '低', type: 'info' }, NORMAL: { text: '普通', type: '' }, HIGH: { text: '高', type: 'warning' }, URGENT: { text: '紧急', type: 'danger' } };

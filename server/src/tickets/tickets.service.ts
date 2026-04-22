@@ -315,7 +315,9 @@ export class TicketsService {
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
     if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能操作');
-    if (step !== ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
+    // 支持编辑历史步骤（step < currentStep）或完成当前步骤（step === currentStep）
+    const isEdit = step < ticket.currentStep;
+    if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
 
     const now = new Date();
     const updateData: any = {};
@@ -324,10 +326,18 @@ export class TicketsService {
       case 1:
         updateData.step1Status = data.status; // completed 或 skipped
         updateData.step1Remark = data.remark || '';
-        updateData.step1Photos = data.photos ? JSON.stringify(data.photos) : null;
+        // 编辑模式：合并照片（保留旧的+追加新的）
+        if (isEdit && data.photos) {
+          const oldPhotos = ticket.step1Photos ? JSON.parse(ticket.step1Photos) : [];
+          updateData.step1Photos = JSON.stringify([...oldPhotos, ...data.photos]);
+        } else {
+          updateData.step1Photos = data.photos ? JSON.stringify(data.photos) : null;
+        }
         updateData.step1At = now;
-        updateData.currentStep = 2;
-        updateData.step2Status = 'pending';
+        if (!isEdit) {
+          updateData.currentStep = 2;
+          updateData.step2Status = 'pending';
+        }
         break;
 
       case 2:
@@ -338,10 +348,17 @@ export class TicketsService {
         updateData.step2ContactName = data.contactName || null;
         updateData.step2ContactPhone = data.contactPhone || null;
         updateData.step2Remark = data.remark || '';
-        updateData.step2Photos = data.photos ? JSON.stringify(data.photos) : null;
+        if (isEdit && data.photos) {
+          const oldPhotos = ticket.step2Photos ? JSON.parse(ticket.step2Photos) : [];
+          updateData.step2Photos = JSON.stringify([...oldPhotos, ...data.photos]);
+        } else {
+          updateData.step2Photos = data.photos ? JSON.stringify(data.photos) : null;
+        }
         updateData.step2At = now;
-        updateData.currentStep = 3;
-        updateData.step3Status = 'pending';
+        if (!isEdit) {
+          updateData.currentStep = 3;
+          updateData.step3Status = 'pending';
+        }
 
         // 同步到设备详情
         if (ticket.deviceId) {
@@ -360,10 +377,17 @@ export class TicketsService {
 
       case 3:
         updateData.step3Status = data.status; // completed 或 skipped
-        updateData.step3Photos = data.photos ? JSON.stringify(data.photos) : null;
+        if (isEdit && data.photos) {
+          const oldPhotos = ticket.step3Photos ? JSON.parse(ticket.step3Photos) : [];
+          updateData.step3Photos = JSON.stringify([...oldPhotos, ...data.photos]);
+        } else {
+          updateData.step3Photos = data.photos ? JSON.stringify(data.photos) : null;
+        }
         updateData.step3At = now;
-        updateData.currentStep = 4;
-        updateData.step4Status = 'pending';
+        if (!isEdit) {
+          updateData.currentStep = 4;
+          updateData.step4Status = 'pending';
+        }
 
         if (ticket.deviceId && data.status === 'completed') {
           await this.prisma.device.update({
@@ -376,11 +400,18 @@ export class TicketsService {
       case 4:
         updateData.step4Status = 'completed';
         updateData.step4IpAddress = data.ipAddress;
-        updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
+        if (isEdit && data.photos) {
+          const oldPhotos = ticket.step4Photos ? JSON.parse(ticket.step4Photos) : [];
+          updateData.step4Photos = JSON.stringify([...oldPhotos, ...data.photos]);
+        } else {
+          updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
+        }
         updateData.step4At = now;
-        updateData.currentStep = 0; // 全部完成
-        updateData.status = 'PENDING_REVIEW';
-        updateData.completedAt = new Date();
+        if (!isEdit) {
+          updateData.currentStep = 0; // 全部完成
+          updateData.status = 'PENDING_REVIEW';
+          updateData.completedAt = new Date();
+        }
 
         // 同步IP到设备
         if (ticket.deviceId && data.ipAddress) {
@@ -399,8 +430,8 @@ export class TicketsService {
 
     await this.prisma.operationLog.create({
       data: {
-        ticketId: id, userId, action: `step${step}_complete`,
-        newValue: JSON.stringify({ step, status: updateData[`step${step}Status`] }),
+        ticketId: id, userId, action: isEdit ? `step${step}_edit` : `step${step}_complete`,
+        newValue: JSON.stringify({ step, status: updateData[`step${step}Status`], isEdit }),
       },
     });
 

@@ -1,7 +1,7 @@
 <!--pages/ticket-detail/ticket-detail.wxml-->
 <view class="container" wx:if="{{ticket}}">
   <!-- 顶部状态卡片 -->
-  <view class="status-card status-bg-{{ticket.status.toLowerCase().replace('_', '-')}}">
+  <view class="status-card {{ticket.statusClass}}">
     <view class="status-row">
       <text class="status-no">{{ticket.ticketNo}}</text>
       <view class="status-tag-white">{{ticket.statusText}}</view>

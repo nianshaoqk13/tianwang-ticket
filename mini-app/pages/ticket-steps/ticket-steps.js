@@ -37,6 +37,8 @@ Page({
 
     step4IpAddress: '',
     step4Photos: [],
+    viewStep: 0,   // 当前查看的步骤（0=默认显示currentStep）
+    editing: false, // 是否在编辑模式
   },
 
   onLoad(options) {
@@ -110,9 +112,12 @@ Page({
     try {
       const res = await app.request({ url: '/tickets/' + this.data.ticketId });
       const t = res.data;
+      const cs = t.currentStep || 1;
       this.setData({
         ticket: t,
-        currentStep: t.currentStep || 1,
+        currentStep: cs,
+        viewStep: cs <= 4 ? cs : 0,
+        editing: false,
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
         step1Photos: t.step1Photos ? JSON.parse(t.step1Photos) : [],
@@ -326,6 +331,22 @@ Page({
     this.setData({ [stepField]: photos });
   },
 
+  onTapStep(e) {
+    const step = Number(e.currentTarget.dataset.step);
+    const cs = this.data.currentStep;
+    // 点击已完成的步骤 → 查看模式；点击当前步骤 → 编辑模式
+    if (step < cs || cs === 0) {
+      this.setData({ viewStep: step, editing: false });
+    } else if (step === cs) {
+      this.setData({ viewStep: step, editing: false });
+    }
+  },
+
+  onEditStep(e) {
+    const step = Number(e.currentTarget.dataset.step);
+    this.setData({ viewStep: step, editing: true });
+  },
+
   onInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [field]: e.detail.value });
@@ -455,11 +476,17 @@ Page({
         method: 'POST',
         data: data,
       });
-      wx.showToast({ title: '第' + step + '步完成', icon: 'success' });
-      if (step === 4) {
-        setTimeout(() => wx.navigateBack(), 1500);
+      if (this.data.editing) {
+        wx.showToast({ title: '已更新', icon: 'success' });
+        this.setData({ editing: false });
+        setTimeout(() => this.loadTicket(), 800);
       } else {
-        setTimeout(() => this.loadTicket(), 1000);
+        wx.showToast({ title: '第' + step + '步完成', icon: 'success' });
+        if (step === 4) {
+          setTimeout(() => wx.navigateBack(), 1500);
+        } else {
+          setTimeout(() => this.loadTicket(), 1000);
+        }
       }
     } catch(err) {
       wx.showToast({ title: err.message || '提交失败', icon: 'none' });
