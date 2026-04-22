@@ -18,6 +18,7 @@ Page({
     solutionText: '',
     completePhotos: [],
     completing: false,
+    showCompletePanel: false,
     myId: '',
     userInfo: null,
     solutionOptions: [
@@ -356,6 +357,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls, longitude: loc.longitude, latitude: loc.latitude },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
+            this.setData({ showCompletePanel: false });
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
@@ -367,6 +369,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
+            this.setData({ showCompletePanel: false });
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
@@ -449,7 +452,8 @@ Page({
   // WXML method aliases
   claimTicket() { return this.handleClaim(); },
   startTicket() { return this.handleStart(); },
-  showComplete() { return this.handleComplete(); },
+  showComplete() { this.setData({ showCompletePanel: true }); },
+  hideComplete() { this.setData({ showCompletePanel: false }); },
   closeTicket() { return this.handleApprove(); },
   showAssign() {
     wx.showActionSheet({

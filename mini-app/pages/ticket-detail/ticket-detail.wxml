@@ -133,6 +133,51 @@
     </view>
   </view>
 
+  <!-- 完成工单面板 -->
+  <view wx:if="{{showCompletePanel}}" class="complete-panel">
+    <view class="complete-panel-header">
+      <text class="complete-panel-title">提交完成</text>
+      <text class="complete-panel-close" bindtap="hideComplete">✕</text>
+    </view>
+
+    <!-- 处理方案选择 -->
+    <view class="form-item">
+      <text class="form-label required">处理方案 *</text>
+      <picker mode="selector" range="{{solutionOptions}}" bindchange="onSolutionChange">
+        <view class="picker-field">
+          {{solutionIndex >= 0 ? solutionOptions[solutionIndex] : '请选择处理方案'}}
+          <text class="picker-arrow">▼</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 自定义方案输入 -->
+    <view wx:if="{{showCustomSolution}}" class="form-item">
+      <text class="form-label required">自定义方案 *</text>
+      <input class="input-field" placeholder="请填写具体处理方案" value="{{customSolution}}" bindinput="onCustomSolutionInput" />
+    </view>
+
+    <!-- 完成照片 -->
+    <view class="form-item">
+      <text class="form-label required">现场照片 * <text class="photo-count">({{completePhotos.length}}/9)</text></text>
+      <view class="photo-list">
+        <view wx:for="{{completePhotos}}" wx:key="index" class="photo-item">
+          <image src="{{item}}" mode="aspectFill" bindtap="previewCompletePhoto" data-src="{{item}}" />
+          <view class="photo-remove" data-idx="{{index}}" bindtap="removeCompletePhoto">✕</view>
+        </view>
+        <view wx:if="{{completePhotos.length < 9}}" class="photo-btn" bindtap="takeCompletePhoto">
+          <text class="photo-btn-icon">📷</text>
+          <text class="photo-btn-text">拍照</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 提交按钮 -->
+    <button class="btn-primary btn-submit-complete" loading="{{completing}}" bindtap="handleComplete">
+      确认提交
+    </button>
+  </view>
+
   <!-- 操作按钮 -->
   <view class="action-bar safe-bottom">
     <!-- 技术员：接单 -->
