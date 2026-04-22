@@ -1521,3 +1521,51 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - 小程序 v2.1.2 已上传微信体验版
 - 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.1.2.png
 
+## 📋 2026-04-22 Session 完整工作汇总（15:48 - 16:28）
+
+### 新 Agent 接手
+- 连接服务器读取 MEMORY.md / jyjx.md / 日期文件
+- 确认系统状态：后端在线，PM2 正常，健康检查 OK
+
+### Commit: 68262d1 — fix: 小程序工单流程修复
+- ticket-steps.json 补全缺失的页面配置文件
+- ticket-detail.wxml 添加完成工单操作面板（方案选择器+拍照+提交按钮）
+- ticket-detail.js showComplete 改为显示面板而非直接提交，添加 hideComplete 方法
+- ticket-detail.wxss 添加完成面板样式
+- 全部文件清理 CRLF
+
+### Commit: 61e7d46 — chore: 小程序 v2.1.2 上传微信体验版
+- 代码检查通过（WXML 平衡 + JS 语法 + CRLF）
+- miniprogram-ci 上传成功
+- 版本号更新 2.1.0 → 2.1.2
+
+### Commit: fdad8f3 — fix: 更新微信 AppSecret
+- .env 中 WX_SECRET 从无效值更新为正确的密钥 32a3c032d72841eacac363794383349c
+- 修复微信登录全部失败的根因（之前 errcode 40125 invalid appsecret）
+- pm2 restart 后端生效
+
+### Commit: 9a0d439 — fix: 工单详情底部按钮添加背景色
+- action-bar .btn-primary 缺少 background/color，按钮透明白色不可见
+- 添加 linear-gradient(135deg, #1890ff, #36cfc9) 蓝绿渐变 + #fff 文字
+- v2.1.3 上传微信体验版
+
+### 版本记录
+| 版本 | Commit | 修复内容 |
+|------|--------|----------|
+| v2.1.2 | 68262d1 | 完成面板UI + ticket-steps.json + CRLF |
+| v2.1.3 | 9a0d439 | 底部按钮背景色修复 |
+
+### 小程序下载链接
+- v2.1.3 体验版二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.1.3.png
+- v2.1.3 下载包: http://yxtx.setbug.cn/uploads/mini-app-2026042208265.tar.gz
+
+### 待办
+- [ ] 用户确认 v2.1.3 工单流程+按钮正常
+- [ ] 用户确认微信登录恢复正常
+- [ ] Web 端步骤详情弹窗
+- [ ] Web 端 Step1 表单新增支臂/法兰/箱子方向字段
+- [ ] 5条负责人不一致工单的处理
+- [ ] 微信位置接口审批用户手动提交
+
+---
+
