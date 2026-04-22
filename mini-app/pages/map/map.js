@@ -66,6 +66,7 @@ Page({
   async _init() {
     await this._loadCategories();
     this._loadStats();
+    this._loadMarkers();  // BUG FIX: 初始加载必须显式加载 markers，否则地图空白
   },
 
   async _loadStats() {
@@ -274,7 +275,11 @@ Page({
   onSearchInput(e) {
     const keyword = (e.detail.value || '').trim();
     this.setData({ searchKeyword: keyword });
-    if (!keyword) { this.setData({ searchResults: [], showSearchResult: false }); return; }
+    if (!keyword) {
+      this.setData({ searchResults: [], showSearchResult: false });
+      this._loadMarkers(); // BUG FIX: 清空搜索时重新加载全部 markers
+      return;
+    }
     this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], searchResults: [] });
     this._lastSelectedMarkerId = -1;
     app.request({ url: '/devices/search', data: { keyword } }).then(res => {

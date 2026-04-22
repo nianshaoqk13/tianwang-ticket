@@ -110,28 +110,33 @@ Page({
     try {
       const res = await app.request({ url: '/tickets/' + this.data.ticketId });
       const t = res.data;
+      const safeParse = (v) => {
+        if (!v) return [];
+        if (Array.isArray(v)) return v;
+        try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch(e) { return []; }
+      };
       this.setData({
         ticket: t,
         currentStep: t.currentStep || 1,
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
-        step1Photos: t.step1Photos ? JSON.parse(t.step1Photos) : [],
+        step1Photos: safeParse(t.step1Photos),
         step2CableMeters: t.step2CableMeters ? String(t.step2CableMeters) : '',
         step2PowerType: t.step2PowerType || '',
         step2MeterNo: t.step2MeterNo || '',
         step2ContactName: t.step2ContactName || '',
         step2ContactPhone: t.step2ContactPhone || '',
         step2Remark: t.step2Remark || '',
-        step2Photos: t.step2Photos ? JSON.parse(t.step2Photos) : [],
+        step2Photos: safeParse(t.step2Photos),
         step3Status: t.step3Status || 'completed',
         poleType: t.step3Status === 'completed' ? 'completed' : (t.step3Status || 'completed'),
         poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
         step3PoleCircumference: t.step3PoleCircumference || '',
         step3ArmLength: t.step3ArmLength || '',
         step3Remark: t.step3Remark || '',
-        step3Photos: t.step3Photos ? JSON.parse(t.step3Photos) : [],
+        step3Photos: safeParse(t.step3Photos),
         step4IpAddress: t.step4IpAddress || '',
-        step4Photos: t.step4Photos ? JSON.parse(t.step4Photos) : [],
+        step4Photos: safeParse(t.step4Photos),
       });
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';

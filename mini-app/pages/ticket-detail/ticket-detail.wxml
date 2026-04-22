@@ -72,13 +72,22 @@
   </view>
 
   <!-- 建设步骤 -->
-  <view class="card" wx:if="{{ticket.type === 'NEW_BUILD' && ticket.currentStep}}">
+  <view class="card" wx:if="{{ticket.type === 'NEW_BUILD'}}">
     <text class="section-title">🏗️ 建设进度</text>
     <view class="steps-vertical">
-      <view class="step-item {{ticket.currentStep > 1 ? 'done' : ticket.currentStep === 1 ? 'current' : ''}}" wx:for="{{['基础施工', '放线', '立杆', '安装调试']}}" wx:key="index">
-        <view class="step-dot">{{ticket.currentStep > index + 1 ? '✓' : index + 1}}</view>
+      <view class="step-item {{(ticket.currentStep || 0) > index + 1 ? 'done' : (ticket.currentStep || 0) === index + 1 ? 'current' : ''}}" wx:for="{{['基础施工', '放线', '立杆', '安装调试']}}" wx:key="index">
+        <view class="step-dot">{{(ticket.currentStep || 0) > index + 1 ? '✓' : index + 1}}</view>
         <text class="step-text">{{item}}</text>
       </view>
+      <!-- 全部完成标记 -->
+      <view wx:if="{{!ticket.currentStep || ticket.currentStep <= 0}}" class="step-item done">
+        <view class="step-dot">✓</view>
+        <text class="step-text">全部步骤已完成</text>
+      </view>
+    </view>
+    <!-- 进入步骤页按钮 -->
+    <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="step-enter-btn" bindtap="goToSteps">
+      <text>进入步骤详情 →</text>
     </view>
   </view>
 

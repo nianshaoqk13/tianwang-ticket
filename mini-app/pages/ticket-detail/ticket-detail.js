@@ -40,6 +40,11 @@ Page({
   },
 
   onShow() {
+    // 确保 userInfo 始终可用（切换 tab 后可能丢失）
+    const userInfo = app.globalData.userInfo || {};
+    if (!this.data.userInfo || this.data.userInfo.id !== userInfo.id) {
+      this.setData({ userInfo, myId: userInfo.id || '' });
+    }
     if (this.ticketId) this.loadDetail();
   },
 
@@ -109,6 +114,21 @@ Page({
       ticket.typeText = typeMap[ticket.type] || ticket.type;
       const cls = (ticket.status || '').toLowerCase().replace(/_/g, '-');
       ticket.statusClass = 'status-bg-' + cls;
+
+      // 修复: photos 可能是 JSON 字符串
+      if (ticket.photos && typeof ticket.photos === 'string') {
+        try { ticket.photos = JSON.parse(ticket.photos); } catch(e) { ticket.photos = []; }
+      }
+      if (!Array.isArray(ticket.photos)) ticket.photos = [];
+
+      // 修复: step1Photos/step2Photos/step3Photos 可能是 JSON 字符串
+      ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {
+        if (ticket[field] && typeof ticket[field] === 'string') {
+          try { ticket[field] = JSON.parse(ticket[field]); } catch(e) { ticket[field] = []; }
+        }
+        if (!Array.isArray(ticket[field])) ticket[field] = [];
+      });
+
       this.setData({ ticket });
       // 预加载位置信息
       const devName = ticket.device ? (ticket.device.name || ticket.device.code || '') : '';
