@@ -244,6 +244,10 @@
   border-radius: 16rpx;
   font-size: 30rpx;
   font-weight: 600;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff;
+  border: none;
+  line-height: 88rpx;
 }
 
 .container {

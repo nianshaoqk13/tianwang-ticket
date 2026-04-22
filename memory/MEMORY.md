@@ -1509,3 +1509,15 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 ### 版本 v2.1.2
 - 下载: http://yxtx.setbug.cn/uploads/mini-app-20260422155423.tar.gz
 
+
+
+## 📋 2026-04-22 Session 工作汇总（16:15 补充）
+
+**Commit: 61e7d46** — chore: 小程序v2.1.2上传微信体验版
+**Commit: 待更新** — fix: 更新微信AppSecret，修复微信登录
+
+### 做了什么
+- 修复 .env 中无效的 WX_SECRET → 微信登录恢复正常
+- 小程序 v2.1.2 已上传微信体验版
+- 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.1.2.png
+
