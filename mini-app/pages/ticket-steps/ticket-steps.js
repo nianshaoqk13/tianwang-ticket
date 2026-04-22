@@ -37,11 +37,6 @@ Page({
 
     step4IpAddress: '',
     step4Photos: [],
-    editStep1: false,
-    editStep2: false,
-    editStep3: false,
-    editStep4: false,
-    editPhotos: [],   // 当前查看的步骤（0=默认显示currentStep）
   },
 
   onLoad(options) {
@@ -115,10 +110,9 @@ Page({
     try {
       const res = await app.request({ url: '/tickets/' + this.data.ticketId });
       const t = res.data;
-      const cs = t.currentStep || 1;
       this.setData({
         ticket: t,
-        currentStep: cs,
+        currentStep: t.currentStep || 1,
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
         step1Photos: t.step1Photos ? JSON.parse(t.step1Photos) : [],
@@ -330,57 +324,6 @@ Page({
     const photos = [...this.data[stepField]];
     photos.splice(idx, 1);
     this.setData({ [stepField]: photos });
-  },
-
-
-  editStep(e) {
-    const step = e.currentTarget ? Number(e.currentTarget.dataset.step) : Number(e);
-    this.setData({ editStep1: step === 1, editStep2: step === 2, editStep3: step === 3, editStep4: step === 4, editPhotos: [] });
-  },
-
-  cancelEdit() {
-    this.setData({ editStep1: false, editStep2: false, editStep3: false, editStep4: false, editPhotos: [] });
-  },
-
-  async takeEditPhoto() {
-    const remain = 9 - this.data.editPhotos.length;
-    if (remain <= 0) { wx.showToast({ title: '最多9张', icon: 'none' }); return; }
-    try {
-      const res = await wx.chooseMedia({ count: remain, mediaType: ['image'], sourceType: ['camera'], camera: 'back' });
-      let photos = [...this.data.editPhotos];
-      const baseIdx = photos.length;
-      for (const f of res.tempFiles) photos.push(f.tempFilePath);
-      this.setData({ editPhotos: photos });
-      for (let i = baseIdx; i < photos.length; i++) {
-        try { const wm = await this.addWatermark(photos[i]); if (wm !== photos[i]) photos[i] = wm; } catch(err) {}
-      }
-      this.setData({ editPhotos: [...photos] });
-    } catch(e) { if (e.errMsg && e.errMsg.indexOf('cancel') === -1) wx.showToast({ title: '拍照失败', icon: 'none' }); }
-  },
-
-  removeEditPhoto(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const photos = [...this.data.editPhotos];
-    photos.splice(idx, 1);
-    this.setData({ editPhotos: photos });
-  },
-
-  async submitEditStep(e) {
-    const step = e.currentTarget.dataset.step;
-    if (this.data.editPhotos.length === 0) { wx.showToast({ title: '请先拍照', icon: 'none' }); return; }
-    this.setData({ submitting: true });
-    try {
-      const urls = await this.uploadPhotos(this.data.editPhotos);
-      await app.request({
-        url: '/tickets/' + this.data.ticketId + '/step/' + step,
-        method: 'POST',
-        data: { photos: urls, status: this.data['step' + step + 'Status'] || 'completed' },
-      });
-      wx.showToast({ title: '已补充', icon: 'success' });
-      this.setData({ editStep1: false, editStep2: false, editStep3: false, editStep4: false, editPhotos: [] });
-      setTimeout(() => this.loadTicket(), 800);
-    } catch(err) { wx.showToast({ title: err.message || '提交失败', icon: 'none' }); }
-    finally { this.setData({ submitting: false }); }
   },
 
   onInput(e) {
