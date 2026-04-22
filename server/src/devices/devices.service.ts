@@ -128,8 +128,8 @@ export class DevicesService {
       });
 
       // Grid clustering: ~500m grid
-      const GRID_SIZE = 0.005;
-      const MAX_MARKERS = 150;
+      const GRID_SIZE = 0.0015;  // ~150m grid，更精细
+      const MAX_MARKERS = 500;  // 500个以上才聚合
       if (rawDevices.length <= MAX_MARKERS) {
         return rawDevices;
       }
