@@ -131,7 +131,7 @@ Page({
         currentStep: t.currentStep || 1,
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
-        step1Photos: safeParse(t.step1Photos),
+        step1Photos: safeParse(t.step1Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
         step1BracketType: t.step1BracketType || '',
         step1FlangeType: t.step1FlangeType || '',
         step1BoxDirection: t.step1BoxDirection || '',
@@ -141,16 +141,16 @@ Page({
         step2ContactName: t.step2ContactName || '',
         step2ContactPhone: t.step2ContactPhone || '',
         step2Remark: t.step2Remark || '',
-        step2Photos: safeParse(t.step2Photos),
+        step2Photos: safeParse(t.step2Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
         step3Status: t.step3Status || 'completed',
         poleType: t.step3Status === 'completed' ? 'completed' : (t.step3Status || 'completed'),
         poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
         step3PoleCircumference: t.step3PoleCircumference || '',
         step3ArmLength: t.step3ArmLength || '',
         step3Remark: t.step3Remark || '',
-        step3Photos: safeParse(t.step3Photos),
+        step3Photos: safeParse(t.step3Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
         step4IpAddress: t.step4IpAddress || '',
-        step4Photos: safeParse(t.step4Photos),
+        step4Photos: safeParse(t.step4Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
       });
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';

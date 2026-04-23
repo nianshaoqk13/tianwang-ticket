@@ -114,7 +114,7 @@
       <image
         wx:for="{{ticket.attachments}}"
         wx:key="index"
-        src="{{item.filePath}}"
+        src="{{ticket.attachmentUrls[index]}}"
         mode="aspectFill"
         class="photo-item"
         bindtap="previewImage"
