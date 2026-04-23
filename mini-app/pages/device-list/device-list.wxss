@@ -2,7 +2,9 @@
 .search-bar { margin-bottom: 20rpx; }
 .search-box { display: flex; align-items: center; background: #fff; border-radius: 14rpx; padding: 14rpx 20rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); gap: 10rpx; height: 56rpx; }
 .sb-icon { font-size: 26rpx; }
-.search-input { flex: 1; font-size: 26rpx; }
+.search-input { flex: 1; font-size: 26rpx; 
+  height: 96rpx;
+}
 
 .filter-scroll { white-space: nowrap; margin-bottom: 20rpx; }
 .filter-list { display: inline-flex; gap: 10rpx; }

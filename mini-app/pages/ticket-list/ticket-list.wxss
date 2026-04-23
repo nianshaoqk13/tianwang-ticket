@@ -20,6 +20,8 @@
 .search-input {
   flex: 1;
   font-size: 28rpx;
+
+  height: 96rpx;
 }
 
 .filter-scroll {

@@ -26,9 +26,12 @@
   flex: 1;
   background: #fff;
   border-radius: 40rpx;
-  padding: 16rpx 28rpx;
+  padding: 0 28rpx;
+  height: 96rpx;
   font-size: 28rpx;
   box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.12);
+
+  height: 96rpx;
 }
 
 .locate-btn {

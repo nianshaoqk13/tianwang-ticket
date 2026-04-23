@@ -1,7 +1,9 @@
 /* Common inventory page styles */
 .search-bar { margin-bottom: 20rpx; }
 .search-box { display: flex; align-items: center; background: #fff; border-radius: 16rpx; padding: 16rpx 24rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); gap: 12rpx; }
-.search-input { flex: 1; font-size: 28rpx; }
+.search-input { flex: 1; font-size: 28rpx; 
+  height: 96rpx;
+}
 
 .item-card {
   background: #fff;

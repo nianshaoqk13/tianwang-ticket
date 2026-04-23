@@ -120,9 +120,9 @@
   width: 100%;
   border: 1rpx solid #dcdfe6;
   border-radius: 8rpx;
-  padding: 24rpx 20rpx;
+  padding: 0 20rpx;
   font-size: 28rpx;
-  min-height: 44px;
+  height: 96rpx;
   line-height: 1.5;
   box-sizing: border-box;
 }
