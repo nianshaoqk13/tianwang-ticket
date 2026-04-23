@@ -33,6 +33,8 @@
       <el-button v-if="['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && userStore.isManager" type="warning" @click="showTransfer">
         <el-icon><Switch /></el-icon> 转单
       </el-button>
+      <el-button v-if="!ticket.helpNeeded && ['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && (ticket.assigneeId === userStore.userInfo?.id || userStore.isManager)" type="danger" plain @click="requestHelp"><el-icon><Warning /></el-icon> 请求协助</el-button>
+      <el-button v-if="ticket.helpNeeded && (ticket.assigneeId === userStore.userInfo?.id || userStore.isManager)" type="info" plain @click="cancelHelp">取消协助</el-button>
       <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">
         <el-icon><CircleCheck /></el-icon> 关闭工单
       </el-button>
@@ -40,6 +42,11 @@
         <el-icon><Back /></el-icon> 返回
       </el-button>
     </div>
+
+    <!-- 协助求助提示 -->
+    <el-alert v-if="ticket.helpNeeded" type="warning" :closable="false" show-icon style="margin-bottom:16px;border-radius:12px">
+      <template #title>🆘 正在请求协助 <span v-if="ticket.helpReason" style="font-weight:400;color:#666">— {{ ticket.helpReason }}</span></template>
+    </el-alert>
 
     <!-- 信息卡片 -->
     <div class="info-cards">
@@ -384,6 +391,20 @@ function showStepDetail(step: number) {
     case 3: stepDetailData.value = t.step3Status ? { poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')), poleCircumference: t.step3PoleCircumference, armLength: t.step3ArmLength, remark: t.step3Remark, photos: photos(t.step3Photos), at: t.step3At } : null; break;
     case 4: stepDetailData.value = t.step4Status ? { ipAddress: t.step4IpAddress, photos: photos(t.step4Photos), at: t.step4At } : null; break;
   }
+}
+
+async function requestHelp() {
+  const { value } = await ElMessageBox.prompt('说明需要什么帮助', '请求协助', { inputPlaceholder: '例：需要梯子、链路问题需要配合', type: 'warning' }).catch(() => ({ value: undefined }));
+  if (value !== undefined) {
+    await ticketApi.requestHelp(ticket.value.id, value);
+    ElMessage.success('已请求协助');
+    loadDetail();
+  }
+}
+async function cancelHelp() {
+  await ticketApi.cancelHelp(ticket.value.id);
+  ElMessage.success('已取消协助');
+  loadDetail();
 }
 
 onMounted(loadDetail);

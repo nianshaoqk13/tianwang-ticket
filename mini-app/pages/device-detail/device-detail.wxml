@@ -90,7 +90,38 @@
     <view class="action-btn btn-nav" wx:if="{{device.latitude}}" bindtap="goMap">
       <text>🧭</text><text>导航</text>
     </view>
+  
+  <!-- 工单历史 -->
+  <view class="card">
+    <view class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <text>📋 工单历史</text>
+      <text style="font-size:24rpx;color:#1890ff;" bindtap="loadHistory">{{showHistory ? '刷新' : '查看'}}</text>
+    </view>
+    <view wx:if="{{historyStats}}" class="history-stats">
+      <view class="hs-item"><text class="hs-num">{{historyStats.totalTickets}}</text><text class="hs-label">总工单</text></view>
+      <view class="hs-item"><text class="hs-num hs-orange">{{historyStats.openTickets}}</text><text class="hs-label">进行中</text></view>
+      <view class="hs-item"><text class="hs-num hs-blue">{{historyStats.avgRepairHours}}h</text><text class="hs-label">平均修复</text></view>
+    </view>
+    <view wx:if="{{showHistory}}">
+      <view wx:if="{{ticketHistory.length === 0}}" style="text-align:center;padding:40rpx 0;color:#999;font-size:24rpx;">暂无工单记录</view>
+      <view wx:for="{{ticketHistory}}" wx:key="id" class="history-item" bindtap="goTicketDetail" data-id="{{item.id}}">
+        <view class="hi-top">
+          <text class="hi-no">{{item.ticketNo}}</text>
+          <view class="status-tag status-{{item.status.toLowerCase().replace('_','-')}}">{{item.statusText}}</view>
+        </view>
+        <text class="hi-title">{{item.title}}</text>
+        <view class="hi-bottom">
+          <text class="hi-type">{{item.typeText}}</text>
+          <text class="hi-time">{{item.timeStr}}</text>
+        </view>
+        <view wx:if="{{item.solution}}" class="hi-solution">
+          <text>✅ {{item.solution}}</text>
+        </view>
+      </view>
+    </view>
   </view>
+
+</view>
 </view>
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;"><text>加载中...</text></view>

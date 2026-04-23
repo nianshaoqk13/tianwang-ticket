@@ -75,6 +75,7 @@
           <text class="meta-text">{{item.assignee ? item.assignee.realName : '未指派'}}</text>
         </view>
         <text wx:if="{{item.priority === 'URGENT'}}" class="urgent-badge">🔥 紧急</text>
+        <text wx:if="{{item.helpNeeded}}" class="help-badge">🆘 协助</text>
       </view>
 
       <!-- 底部 -->

@@ -463,3 +463,25 @@
 .qty-input-field { width: 80rpx; height: 56rpx; text-align: center; border: 1rpx solid #dcdfe6; border-radius: 8rpx; font-size: 28rpx; background: #fff; }
 .parts-remove-btn { color: #f56c6c; font-size: 28rpx; margin-left: 12rpx; padding: 8rpx; }
 .parts-remark-input { width: 100%; background: #f5f7fa; border: 2rpx solid #e4e7ed; border-radius: 12rpx; padding: 16rpx 24rpx; font-size: 28rpx; margin-top: 16rpx; box-sizing: border-box; height: 80rpx; }
+
+/* 协助求助 */
+.help-banner {
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 20rpx 24rpx; margin-bottom: 20rpx;
+  background: linear-gradient(135deg, #fff2f0, #fff1f0);
+  border: 2rpx solid #ffccc7; border-radius: 16rpx;
+}
+.help-icon { font-size: 36rpx; }
+.help-info { flex: 1; }
+.help-title { font-size: 28rpx; font-weight: 600; color: #ff4d4f; display: block; }
+.help-reason { font-size: 24rpx; color: #8c8c8c; display: block; margin-top: 4rpx; }
+.help-cancel { font-size: 24rpx; color: #8c8c8c; padding: 8rpx 16rpx; }
+
+.help-request-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 8rpx;
+  padding: 28rpx; background: linear-gradient(135deg, #fff7e6, #fff1f0);
+  border: 2rpx dashed #ffd591; border-radius: 16rpx;
+  font-size: 30rpx; color: #fa8c16; font-weight: 600;
+}
+.help-hint { font-size: 22rpx; color: #8c8c8c; font-weight: 400; }
+

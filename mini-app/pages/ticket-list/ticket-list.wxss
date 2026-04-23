@@ -230,3 +230,9 @@
 .ticket-card {
   position: relative;
 }
+
+.help-badge {
+  font-size: 22rpx; color: #ff4d4f; background: #fff2f0;
+  padding: 4rpx 12rpx; border-radius: 6rpx; font-weight: 500;
+  border: 1rpx solid #ffccc7;
+}

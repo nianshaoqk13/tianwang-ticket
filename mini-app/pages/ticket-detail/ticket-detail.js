@@ -35,6 +35,11 @@ Page({
     solutionIndex: -1,
     showCustomSolution: false,
     customSolution: '',
+    helpNeeded: false,
+    helpReason: '',
+    showHelpModal: false,
+    helpInputReason: '',
+    helpers: [],
   },
 
   onLoad(options) {

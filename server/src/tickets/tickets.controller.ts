@@ -219,7 +219,38 @@ export class TicketsController {
     }
   }
 
-    @Post('smart-dispatch')
+    @Post(':id/request-help')
+  @ApiOperation({ summary: '请求协助' })
+  async requestHelp(@Param('id') id: string, @Body() body: { reason?: string }, @Request() req: any) {
+    return this.ticketsService.requestHelp(id, req.user.id, body.reason || '');
+  }
+
+  @Post(':id/cancel-help')
+  @ApiOperation({ summary: '取消协助请求' })
+  async cancelHelp(@Param('id') id: string) {
+    return this.ticketsService.cancelHelp(id);
+  }
+
+  @Post(':id/add-helper')
+  @ApiOperation({ summary: '添加协助人' })
+  async addHelper(@Param('id') id: string, @Body() body: { helperId: string }) {
+    return this.ticketsService.addHelper(id, body.helperId);
+  }
+
+  @Post(':id/remove-helper')
+  @ApiOperation({ summary: '移除协助人' })
+  async removeHelper(@Param('id') id: string, @Body() body: { helperId: string }) {
+    return this.ticketsService.removeHelper(id, body.helperId);
+  }
+
+  @Get('help-needed/list')
+  @ApiOperation({ summary: '需要协助的工单列表' })
+  async listHelpNeeded() {
+    const data = await this.ticketsService.listHelpNeeded();
+    return { code: 0, data };
+  }
+
+  @Post('smart-dispatch')
   @ApiOperation({ summary: '智能派单' })
   async smartDispatch(@Body() body: { assigneeIds: string[] }, @Request() req: any) {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);

@@ -167,6 +167,9 @@ model Ticket {
 
   solution      String?
   resultRemark  String?        @map("result_remark")
+  helpNeeded    Boolean        @default(false) @map("help_needed")
+  helpReason    String?        @map("help_reason")
+  helperIds     String?        @map("helper_ids")  // comma-separated user IDs
   workLongitude Float?         @map("work_longitude")
   workLatitude  Float?         @map("work_latitude")
 

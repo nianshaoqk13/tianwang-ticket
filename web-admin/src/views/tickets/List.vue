@@ -52,7 +52,7 @@
             <span class="ticket-no-cell">{{ row.ticketNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="标题" prop="title" show-overflow-tooltip min-width="200" />
+        <el-table-column label="标题" min-width="200"><template #default="{ row }"><span>{{ row.title }}</span><el-tag v-if="row.helpNeeded" type="danger" size="small" effect="dark" style="margin-left:8px">🆘 协助</el-tag></template></el-table-column>
         <el-table-column label="类型" width="110">
           <template #default="{ row }">
             <el-tag :type="row.type === 'NEW_BUILD' ? 'warning' : row.type === 'EMERGENCY' ? 'danger' : ''" size="small" effect="plain">{{ typeText(row.type) }}</el-tag>

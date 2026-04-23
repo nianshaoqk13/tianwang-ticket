@@ -156,4 +156,11 @@ export class DevicesController {
       throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
     }
   }
+
+  @Get(':id/history')
+  @ApiOperation({ summary: '设备工单历史' })
+  async getTicketHistory(@Param('id') id: string) {
+    const data = await this.devicesService.getTicketHistory(id);
+    return { code: 0, data };
+  }
 }

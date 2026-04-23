@@ -267,3 +267,19 @@
   margin-top: 4rpx;
   display: block;
 }
+
+/* 工单历史 */
+.history-stats { display: flex; gap: 20rpx; margin: 16rpx 0; }
+.hs-item { flex: 1; text-align: center; background: #f5f6fa; border-radius: 12rpx; padding: 16rpx 8rpx; }
+.hs-num { font-size: 36rpx; font-weight: 700; color: #1a1a2e; display: block; }
+.hs-orange { color: #fa8c16; }
+.hs-blue { color: #1890ff; }
+.hs-label { font-size: 22rpx; color: #8c8c8c; display: block; margin-top: 4rpx; }
+.history-item { padding: 16rpx 0; border-bottom: 1rpx solid #f5f5f5; }
+.history-item:last-child { border-bottom: none; }
+.hi-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.hi-no { font-size: 22rpx; color: #8c8c8c; font-family: monospace; background: #f5f6fa; padding: 2rpx 10rpx; border-radius: 6rpx; }
+.hi-title { font-size: 28rpx; color: #1a1a2e; font-weight: 500; display: block; margin-bottom: 8rpx; }
+.hi-bottom { display: flex; justify-content: space-between; font-size: 22rpx; color: #8c8c8c; }
+.hi-type { background: #e6f7ff; color: #1890ff; padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; }
+.hi-solution { margin-top: 8rpx; font-size: 24rpx; color: #52c41a; background: #f6ffed; padding: 8rpx 12rpx; border-radius: 8rpx; }

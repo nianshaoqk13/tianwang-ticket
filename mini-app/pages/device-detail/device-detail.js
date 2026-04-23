@@ -18,7 +18,7 @@ const SKIP = new Set(["id", "name", "longitude", "latitude", "createdAt", "updat
   "referencePhoto", "powerPhoto"]);
 
 Page({
-  data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false, calibrating: false },
+  data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false, calibrating: false, ticketHistory: [], historyStats: null, showHistory: false },
 
   onLoad(options) {
     if (options.id) { this.deviceId = options.id; this.loadDetail(); }

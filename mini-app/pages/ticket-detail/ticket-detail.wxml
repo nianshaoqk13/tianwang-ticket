@@ -9,6 +9,16 @@
     <text class="status-title">{{ticket.title}}</text>
   </view>
 
+  <!-- 协助求助提示 -->
+  <view wx:if="{{helpNeeded}}" class="help-banner" bindtap="cancelHelpRequest">
+    <text class="help-icon">🆘</text>
+    <view class="help-info">
+      <text class="help-title">正在请求协助</text>
+      <text class="help-reason" wx:if="{{helpReason}}">{{helpReason}}</text>
+    </view>
+    <text class="help-cancel">取消</text>
+  </view>
+
   <!-- 基本信息 -->
   <view class="card">
     <text class="section-title">📋 基本信息</text>
@@ -33,7 +43,7 @@
       </view>
       <view class="info-row" wx:if="{{ticket.device}}">
         <text class="info-label">关联设备</text>
-        <text class="info-value">{{ticket.device.code}} {{ticket.device.name}}</text>
+        <text class="info-value" bindtap="goDeviceHistory" style="color:#1890ff;text-decoration:underline">{{ticket.device.code}} {{ticket.device.name}}</text>
       </view>
       <view class="info-row">
         <text class="info-label">创建时间</text>
@@ -124,6 +134,14 @@
     </view>
   </view>
 
+  <!-- 请求协助按钮 -->
+  <view wx:if="{{!helpNeeded && ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-bottom: 20rpx;">
+    <view class="help-request-btn" bindtap="requestHelp">
+      <text>🆘 请求协助</text>
+      <text class="help-hint">遇到困难需要其他同事帮忙？</text>
+    </view>
+  </view>
+
   <!-- ========== 内联完成表单（非弹窗，直接在详情页展示） ========== -->
   <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && ticket.assigneeId === myId}}" class="card complete-card">
     <text class="section-title">✅ 完成工单</text>
@@ -164,6 +182,22 @@
     <button class="btn-primary btn-submit-complete" loading="{{completing}}" bindtap="handleComplete">
       确认提交
     </button>
+  </view>
+
+  <!-- 协助请求弹窗 -->
+  <view class="modal-overlay" wx:if="{{showHelpModal}}" bindtap="cancelHelpModal">
+    <view class="modal-card" catchtap="onModalTap">
+      <text class="modal-title">请求协助</text>
+      <text class="modal-desc">说明需要什么帮助，让其他同事来支援</text>
+      <view class="form-group">
+        <text class="form-label">协助原因</text>
+        <textarea class="form-input" style="min-height:160rpx" placeholder="例：需要梯子、需要换件、链路问题需要配合排查" value="{{helpInputReason}}" bindinput="onHelpReasonInput" />
+      </view>
+      <view class="modal-actions">
+        <button class="btn-outline" bindtap="cancelHelpModal" style="flex:1">取消</button>
+        <button class="btn-primary" bindtap="confirmRequestHelp" style="flex:1">确认请求</button>
+      </view>
+    </view>
   </view>
 
   <!-- 使用备件 -->

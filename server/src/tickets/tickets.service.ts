@@ -1034,6 +1034,70 @@ export class TicketsService {
   }
 
   // ========== 智能派单 ==========
+  // ========== 请求协助 ==========
+  async requestHelp(ticketId: string, userId: string, reason: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new Error('工单不存在');
+    if (ticket.status !== 'ASSIGNED' && ticket.status !== 'IN_PROGRESS') {
+      throw new Error('只有已指派或处理中的工单才能请求协助');
+    }
+    await this.prisma.ticket.update({
+      where: { id: ticketId },
+      data: { helpNeeded: true, helpReason: reason || null },
+    });
+    // 记录操作日志
+    await this.prisma.operationLog.create({
+      data: { ticketId, userId, action: 'request_help', remark: reason || '请求协助' },
+    });
+    return { success: true };
+  }
+
+  async cancelHelp(ticketId: string) {
+    await this.prisma.ticket.update({
+      where: { id: ticketId },
+      data: { helpNeeded: false, helpReason: null },
+    });
+    return { success: true };
+  }
+
+  async addHelper(ticketId: string, helperId: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new Error('工单不存在');
+    const existing = ticket.helperIds ? ticket.helperIds.split(',').filter(Boolean) : [];
+    if (!existing.includes(helperId)) {
+      existing.push(helperId);
+      await this.prisma.ticket.update({
+        where: { id: ticketId },
+        data: { helperIds: existing.join(','), helpNeeded: false },
+      });
+    }
+    return { success: true };
+  }
+
+  async removeHelper(ticketId: string, helperId: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id: ticketId } });
+    if (!ticket) throw new Error('工单不存在');
+    const existing = ticket.helperIds ? ticket.helperIds.split(',').filter(Boolean) : [];
+    const filtered = existing.filter(id => id !== helperId);
+    await this.prisma.ticket.update({
+      where: { id: ticketId },
+      data: { helperIds: filtered.length > 0 ? filtered.join(',') : null },
+    });
+    return { success: true };
+  }
+
+  async listHelpNeeded() {
+    return this.prisma.ticket.findMany({
+      where: { helpNeeded: true, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
+      include: {
+        device: { select: { id: true, name: true, code: true, location: true } },
+        assignee: { select: { id: true, realName: true } },
+        creator: { select: { id: true, realName: true } },
+      },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
   async smartDispatch(assigneeIds: string[]) {
     // 1. 获取所有待分配工单（含设备坐标）
     const pendingTickets = await this.prisma.ticket.findMany({

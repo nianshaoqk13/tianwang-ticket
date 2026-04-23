@@ -572,4 +572,43 @@ export class DevicesService {
     return { success, failed, errors: errors.slice(0, 20), ticketNos };
   }
 
+
+  // ========== 设备工单历史 ==========
+  async getTicketHistory(deviceId: string) {
+    const device = await this.prisma.device.findUnique({
+      where: { id: deviceId },
+      select: { id: true, name: true, code: true, location: true, type: true, status: true },
+    });
+    if (!device) throw new Error('设备不存在');
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { deviceId },
+      include: {
+        assignee: { select: { id: true, realName: true } },
+        creator: { select: { id: true, realName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const closed = tickets.filter(t => t.closedAt && t.startedAt);
+    const avgHours = closed.length > 0
+      ? Math.round(closed.reduce((s, t) => s + (t.closedAt!.getTime() - t.startedAt!.getTime()) / 3600000, 0) / closed.length)
+      : 0;
+
+    return {
+      device,
+      stats: {
+        totalTickets: tickets.length,
+        openTickets: tickets.filter(t => !['CLOSED', 'COMPLETED'].includes(t.status)).length,
+        avgRepairHours: avgHours,
+        lastTicketAt: tickets[0]?.createdAt || null,
+      },
+      tickets: tickets.map(t => ({
+        id: t.id, ticketNo: t.ticketNo, title: t.title, type: t.type,
+        status: t.status, priority: t.priority, createdAt: t.createdAt,
+        closedAt: t.closedAt, solution: t.solution,
+        assignee: t.assignee, creator: t.creator,
+      })),
+    };
+  }
 }
