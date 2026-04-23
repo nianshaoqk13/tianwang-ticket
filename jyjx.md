@@ -471,3 +471,24 @@ L.Icon.Default.mergeOptions({
 **方案3：** 地图50vh + 普通view → ❌ 用户反馈UI丑
 **方案4：** 全屏地图 + 动态定位绝对浮层 → ✅ 最终方案
 **关键：** 用 getSystemInfoSync().statusBarHeight 设置浮层位置
+
+### 坑 54：npm run build 生成文件权限问题（2026-04-23）
+**症状**：logo.svg 返回 403 Forbidden，nginx 无法读取
+**根因**：Vite 打包生成文件权限可能是 600（-rw-------），nginx worker 无权读取
+**修复**：`chmod -R 644 dist/` + package.json build 脚本自动修复
+**教训**：前端编译后必须确保文件权限为 644
+
+### 坑 55：WXML 方法调用不响应式（2026-04-23）
+**症状**：`{{getSelectedCount()}}` 数据变化后不更新
+**根因**：小程序 WXML 只对 data 属性响应式
+**修复**：改为 data 属性，在 setData 时同步更新
+**教训**：WXML 中不要调用方法，用 data 属性
+
+### 坑 56：品牌修改必须确认用户意图（2026-04-23）
+**症状**：Agent 改了品牌名，用户不满
+**教训**：涉及品牌/名称/Logo 修改，必须先确认
+
+### 坑 57：审批权限应基于 permission 而非 role 硬编码（2026-04-23）
+**症状**：只有 ADMIN/MANAGER 能审批，无法扩展
+**修复**：改为检查 permission 配置项，通过权限组管理控制
+**教训**：权限控制用 permission 配置，不用 role 硬编码
