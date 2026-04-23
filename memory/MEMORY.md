@@ -533,10 +533,10 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 **你做完的事情，只有写下来，下一个 agent 才能知道。文档就是你的传承。**
 
 ---
-*Git HEAD: 0440c55*
-*系统状态: 后端在线，前端已编译，水印功能已修复并生效，设备资料关联已实现*
-*Git HEAD: 2b956e2*
-*系统状态: 后端在线，前端已编译，小程序 v1.8.0 体验版已上传*
+*Git HEAD: 6c940c1
+*系统状态: 后端在线，审核流程已去除，地图聚合重写
+*Git HEAD: 6c940c1
+*系统状态: 后端在线，审核流程已去除，地图聚合重写
 
 
 
@@ -1431,8 +1431,8 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 ---
 
 *最后更新: 2026-04-21 14:08 GMT+8*
-*Git HEAD: b065260*
-*系统状态: 后端在线，1032台设备，前端已编译*
+*Git HEAD: 6c940c1
+*系统状态: 后端在线，审核流程已去除，地图聚合重写
 
 ## 📋 2026-04-21 Session 工作汇总（23:17 GMT+8 — 品牌更新）
 
@@ -1593,4 +1593,44 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - 微信密钥: 已更新并验证有效
 
 ---
+
+
+
+## 📋 2026-04-23 Session 工作汇总（09:27 GMT+8）
+
+**Commit: 6c940c1** — 优化: 去掉审核流程直接关闭+地图聚合重写+工单完成内联表单+步骤编辑+照片缓存（14 files, +385 -328）
+
+### 做了什么
+
+#### 1. 去掉审核流程（tickets.service.ts）
+- complete() 和 completeStep() 从 PENDING_REVIEW 改为直接 CLOSED
+- 技术员提交完工单后直接关闭，不再需要管理员审批
+- closedAt 时间戳同步写入
+
+#### 2. 地图聚合重写（map.js）
+- 重新实现网格聚合算法（_clusterDevices + _buildMarkers）
+- 支持缩放级别动态调整网格大小（_getGridSize）
+- 缩放变化时自动重新聚合
+- 聚合状态判断：FAULT 优先 > OFFLINE/MAINTENANCE > 默认
+
+#### 3. 工单完成改为内联表单（ticket-detail）
+- 去掉弹窗式完成面板（showCompletePanel），改为详情页内嵌表单
+- 仅在 IN_PROGRESS + 非 NEW_BUILD + 指派人可见
+- 照片本地缓存（_savePhotosCache），防止意外丢失
+
+#### 4. 建设步骤编辑功能（ticket-steps）
+- 新增 editStep 模式：可编辑已完成的步骤
+- 已完成步骤数据卡片+照片可重新编辑保存
+- 照片缓存机制（steps_photos_ + ticketId）
+
+#### 5. 其他优化
+- ticket-create 微调样式
+- app.wxss 新增通用样式
+
+### 编译验证
+- ✅ 后端 tsc 无错误
+- ✅ PM2 重启在线
+- ✅ 健康检查正常
+- ✅ JS 语法检查全部通过
+- ✅ CRLF 已清理
 
