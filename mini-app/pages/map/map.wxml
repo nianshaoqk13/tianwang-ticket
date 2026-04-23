@@ -120,4 +120,3 @@
   <view class="loading-overlay" wx:if="{{loading}}">
     <view class="loading-text">加载中...</view>
   </view>
-</view>

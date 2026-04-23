@@ -28,6 +28,7 @@ Page({
     myId: '',
     userInfo: null,
     solutionOptions: [],
+    solutionDisplayOptions: [],
     solutionIndex: -1,
     showCustomSolution: false,
     customSolution: '',
@@ -256,13 +257,35 @@ Page({
 
   loadSolutions() {
     app.request({ url: '/solutions' }).then(res => {
-      const templates = (res.data || []).map(t => t.name);
-      // Add "其他" option at the end
-      templates.push('其他（请填写）');
-      this.setData({ solutionOptions: templates });
+      const items = res.data || [];
+      // Build flat list with category prefix for display
+      const catEmoji = { link: '🔗', power: '⚡', device: '📹', other: '📋' };
+      const catName = { link: '链路问题', power: '电力问题', device: '设备故障', other: '其他' };
+      const grouped = {};
+      items.forEach(t => {
+        const cat = t.category || 'other';
+        if (!grouped[cat]) grouped[cat] = [];
+        grouped[cat].push(t.name);
+      });
+      // Build display names (with emoji) and value names (without)
+      const displayNames = [];
+      const valueNames = [];
+      Object.keys(grouped).forEach(cat => {
+        displayNames.push(catEmoji[cat] + ' ' + (catName[cat] || cat));
+        valueNames.push('__category__');  // separator
+        grouped[cat].forEach(name => {
+          displayNames.push('  ' + name);
+          valueNames.push(name);
+        });
+      });
+      displayNames.push('📝 其他（请填写）');
+      valueNames.push('其他（请填写）');
+      this.setData({ solutionOptions: valueNames, solutionDisplayOptions: displayNames });
     }).catch(() => {
-      // Fallback to basic options
-      this.setData({ solutionOptions: ['无电-空开跳闸', '无电-线路断开', '链路问题-已修复', '其他（请填写）'] });
+      this.setData({
+        solutionOptions: ['无电-空开跳闸', '无电-线路断开', '链路问题-已修复', '其他（请填写）'],
+        solutionDisplayOptions: ['⚡ 电力问题', '  无电-空开跳闸', '  无电-线路断开', '🔗 链路问题', '  链路问题-已修复', '📝 其他（请填写）'],
+      });
     });
   },
 
@@ -440,7 +463,13 @@ Page({
   },
 
   onSolutionChange(e) {
-    const idx = e.detail.value;
+    let idx = e.detail.value;
+    const val = this.data.solutionOptions[idx] || '';
+    // Skip category separators
+    if (val === '__category__') {
+      idx = idx + 1;
+      if (idx >= this.data.solutionOptions.length) idx = this.data.solutionOptions.length - 1;
+    }
     const selected = this.data.solutionOptions[idx] || '';
     const isCustom = selected.includes('其他');
     this.setData({

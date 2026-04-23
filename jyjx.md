@@ -501,3 +501,19 @@ L.Icon.Default.mergeOptions({
 2. wxLogin 新增检查：如果有同 openid 的禁用账号，复用而非新建
 3. 定期清理：DELETE FROM users WHERE username LIKE 'wx_%' AND is_active = false
 **教训：** 临时/自动生成的账号，如果没有业务数据关联，绑定到真实账号后应该直接删除，不要「以防万一」留着
+
+### 坑 36：Node.js 日期时区陷阱（2026-04-24 新增）
+**症状：** 日报凌晨跑时查的是明天的数据，今日完结工单 sheet 全是空的
+**根因：** 服务器是 GMT+8，但 Node.js 的 `new Date().toISOString()` 返回 UTC 日期。凌晨 00:57 GMT+8 = 16:57 UTC（前一天），`toISOString().slice(0,10)` 返回的是前一天的 UTC 日期，但 `new Date(year, month, date)` 用的是本地时间。两者混用导致日期错位一天
+**修复：** 
+```js
+function today() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const local = new Date(utcMs + 8 * 3600000);
+  // 不能用 local.toISOString() — 那会再转回 UTC！
+  const y = local.getFullYear(), m = local.getMonth(), d = local.getDate();
+  return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+}
+```
+**教训：** 在 GMT+8 服务器上处理日期，永远不要用 `toISOString()` 取日期部分。用 `getFullYear/getMonth/getDate` 取本地日期
