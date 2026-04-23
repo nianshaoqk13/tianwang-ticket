@@ -19,7 +19,10 @@ const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt',
   'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count', '_cluster', '_devices']);
 
 // 限制最大显示 markers 数量，超出时按距离截取
-const MAX_MARKERS = 5000;
+// 聚合配置
+const CLUSTER_ENABLED = true;
+const MIN_ZOOM_FOR_INDIVIDUAL = 17; // 缩放>=17时显示单个marker
+const CLUSTER_COLORS = { FAULT: '#f56c6c', OFFLINE: '#909399', MAINTENANCE: '#e6a23c', ONLINE: '#67c23a' };
 
 Page({
   data: {
@@ -77,7 +80,7 @@ Page({
       const d = res.data || {};
       this.setData({
         onlineCount: d.online || 0, faultCount: d.fault || 0,
-        offlineCount: (d.offline || 0) + (d.maintenance || 0), totalCount: d.total || 0,
+        offlineCount: d.offline || 0, totalCount: d.total || 0,
       });
     } catch (e) {}
   },
@@ -126,30 +129,12 @@ Page({
       const rawList = res.data || [];
       this._rawDevices = rawList;
 
-      // 统计由 _loadStats() 单独管理，此处不再覆盖
-      const onlineCount = this.data.onlineCount;
-      const faultCount = this.data.faultCount;
-      const offlineCount = this.data.offlineCount;
-
-      // 截取最近的 MAX_MARKERS 个（按距离屏幕中心排序）
-      let displayList = rawList;
-      let truncated = false;
-      if (rawList.length > MAX_MARKERS) {
-        const clat = this.data.latitude, clng = this.data.longitude;
-        displayList = rawList
-          .filter(d => d.latitude && d.longitude)
-          .map(d => ({ ...d, _dist: Math.pow(Number(d.latitude) - clat, 2) + Math.pow(Number(d.longitude) - clng, 2) }))
-          .sort((a, b) => a._dist - b._dist)
-          .slice(0, MAX_MARKERS);
-        truncated = true;
-      }
-
-      const ms = this._buildMarkers(displayList);
-      this._lastDevices = displayList;
+      const ms = this._buildMarkers(rawList);
+      this._lastDevices = rawList;
 
       this.setData({
-        markers: ms, onlineCount, faultCount, offlineCount, loading: false,
-        totalCount: rawList.length, displayCount: ms.length, truncated,
+        markers: ms, loading: false,
+        totalCount: rawList.length, displayCount: rawList.length, truncated: false,
       });
 
       // 首次加载居中
@@ -165,6 +150,16 @@ Page({
   },
 
   _buildMarkers(devices) {
+    const zoom = this.data.scale || 13;
+    // 高缩放级别：直接显示单个marker
+    if (zoom >= MIN_ZOOM_FOR_INDIVIDUAL || devices.length <= 80) {
+      return this._buildIndividualMarkers(devices);
+    }
+    // 低缩放级别：聚合
+    return this._buildClusterMarkers(devices, zoom);
+  },
+
+  _buildIndividualMarkers(devices) {
     const ms = [];
     for (let i = 0; i < devices.length; i++) {
       const d = devices[i];
@@ -179,7 +174,95 @@ Page({
     return ms;
   },
 
-  onRegionChange(e) {},
+  _buildClusterMarkers(devices, zoom) {
+    // 根据缩放级别确定网格大小（经纬度度数）
+    const gridSize = [1, 0.5, 0.2, 0.1, 0.05, 0.02, 0.01, 0.005, 0.003, 0.002][Math.min(zoom - 3, 9)] || 0.01;
+    const clusters = {};
+
+    for (const d of devices) {
+      const lat = Number(d.latitude), lng = Number(d.longitude);
+      if (isNaN(lat) || isNaN(lng)) continue;
+      const key = Math.floor(lat / gridSize) + ',' + Math.floor(lng / gridSize);
+      if (!clusters[key]) {
+        clusters[key] = { lat: 0, lng: 0, count: 0, statuses: {}, devices: [] };
+      }
+      const c = clusters[key];
+      c.lat += lat;
+      c.lng += lng;
+      c.count++;
+      c.statuses[d.status] = (c.statuses[d.status] || 0) + 1;
+      if (c.devices.length < 5) c.devices.push(d);
+    }
+
+    const ms = [];
+    let id = 0;
+    for (const key of Object.keys(clusters)) {
+      const c = clusters[key];
+      const avgLat = c.lat / c.count;
+      const avgLng = c.lng / c.count;
+
+      if (c.count === 1) {
+        // 单个设备：显示正常marker
+        const d = c.devices[0];
+        ms.push({
+          id: id++, deviceId: d.id, latitude: avgLat, longitude: avgLng,
+          iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
+          width: 24, height: 32,
+        });
+      } else {
+        // 聚合：显示数字+主状态颜色
+        let dominantStatus = 'ONLINE';
+        let maxCount = 0;
+        for (const [status, count] of Object.entries(c.statuses)) {
+          if (count > maxCount) { maxCount = count; dominantStatus = status; }
+        }
+        // 有故障设备时优先显示故障色
+        if (c.statuses.FAULT) dominantStatus = 'FAULT';
+        else if (c.statuses.OFFLINE) dominantStatus = 'OFFLINE';
+
+        const color = CLUSTER_COLORS[dominantStatus] || '#1890ff';
+        const size = c.count > 50 ? 56 : c.count > 10 ? 48 : 40;
+        ms.push({
+          id: id++, latitude: avgLat, longitude: avgLng,
+          iconPath: '/static/marker-cluster-' + dominantStatus.toLowerCase() + '.png',
+          width: size, height: size,
+          callout: {
+            content: String(c.count),
+            display: 'ALWAYS',
+            fontSize: 12,
+            color: '#ffffff',
+            bgColor: color,
+            borderRadius: 20,
+            padding: 4,
+            textAlign: 'center',
+          },
+          // 存储聚合信息供点击用
+          _cluster: { count: c.count, devices: c.devices, statuses: c.statuses },
+        });
+      }
+    }
+    this._clusters = clusters;
+    return ms;
+  },
+
+  onRegionChange(e) {
+    // 缩放变化时重新构建markers（切换聚合/单个模式）
+    if (e.type === 'end' && e.causedBy === 'scale') {
+      const mapCtx = wx.createMapContext('deviceMap', this);
+      mapCtx.getScale({
+        success: (res) => {
+          const newScale = res.scale || this.data.scale;
+          if (newScale !== this.data.scale) {
+            this.setData({ scale: newScale });
+            if (this._rawDevices && this._rawDevices.length > 0) {
+              const ms = this._buildMarkers(this._rawDevices);
+              this.setData({ markers: ms });
+            }
+          }
+        },
+      });
+    }
+  },
 
   _highlightMarker(selectedIdx) {
     const markers = this.data.markers || [];
@@ -252,6 +335,14 @@ Page({
     const markerIdx = markers.findIndex(m => m.id === markerId);
     if (markerIdx < 0) return;
     const marker = markers[markerIdx];
+
+    // 聚合marker：放大到该区域
+    if (marker._cluster) {
+      const newScale = Math.min((this.data.scale || 13) + 3, 20);
+      this.setData({ latitude: marker.latitude, longitude: marker.longitude, scale: newScale });
+      return;
+    }
+
     const device = (this._lastDevices || []).find(d => d.id === marker.deviceId);
     if (!device) return;
     if (this._lastSelectedIdx === markerIdx && this.data.showDevicePanel) {

@@ -1,6 +1,20 @@
 <!--pages/map/map.wxml-->
 <view class="map-page">
-  <!-- 搜索栏（普通 view，不在地图上方） -->
+  <!-- 全屏地图 -->
+  <map
+    id="deviceMap"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location
+    style="width: 100%; height: 100vh;"
+    bindmarkertap="onMarkerTap"
+    bindtap="onMapTap"
+    bindregionchange="onRegionChange"
+  />
+
+  <!-- 搜索栏 -->
   <view class="search-bar">
     <view class="search-input-wrap">
       <input
@@ -13,7 +27,6 @@
       <view class="locate-btn" bindtap="onLocate"><text>📍</text></view>
       <view class="locate-btn" bindtap="onRefresh"><text>🔄</text></view>
     </view>
-    <!-- 搜索结果 -->
     <view class="search-results" wx:if="{{showSearchResult && searchResults.length > 0}}">
       <view
         class="search-item"
@@ -49,25 +62,11 @@
 
   <!-- 数量提示 -->
   <view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}">
-    <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，请筛选或放大查看更多</text>
+    <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，放大查看更多</text>
     <text wx:else>共 {{totalCount}} 台设备</text>
   </view>
 
-  <!-- 地图（不占满全屏，留出上下空间） -->
-  <map
-    id="deviceMap"
-    latitude="{{latitude}}"
-    longitude="{{longitude}}"
-    scale="{{scale}}"
-    markers="{{markers}}"
-    show-location
-    style="width: 100%; height: 50vh;"
-    bindmarkertap="onMarkerTap"
-    bindtap="onMapTap"
-    bindregionchange="onRegionChange"
-  />
-
-  <!-- 设备详情面板 -->
+  <!-- 设备面板 -->
   <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
     <view class="panel-header">
       <view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></view>
@@ -85,10 +84,9 @@
       </view>
     </view>
     <view class="panel-actions">
-      <view class="panel-btn panel-btn-nav" bindtap="onNavigate"><text>🧭 导航</text></view>
-      <view class="panel-btn panel-btn-edit" bindtap="onPanelEdit"><text>✏️ 编辑</text></view>
-      <view class="panel-btn panel-btn-detail" bindtap="onPanelDetail"><text>📋 详情</text></view>
-      <view class="panel-btn panel-btn-ticket" bindtap="onPanelTicket"><text>📝 工单</text></view>
+      <view class="panel-btn" bindtap="onNavigate"><text>🧭 导航</text></view>
+      <view class="panel-btn" bindtap="onPanelDetail"><text>📋 详情</text></view>
+      <view class="panel-btn" bindtap="onPanelTicket"><text>📝 工单</text></view>
     </view>
   </view>
 
@@ -108,7 +106,6 @@
     </view>
   </view>
 
-  <!-- 加载中 -->
   <view class="loading-overlay" wx:if="{{loading}}">
     <view class="loading-text">加载中...</view>
   </view>
