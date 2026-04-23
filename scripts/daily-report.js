@@ -17,9 +17,11 @@ async function report() {
   const n = new Date(); const s = new Date(n.getFullYear(), n.getMonth(), n.getDate()); const e = new Date(s.getTime() + 86400000);
   const dateStr = s.toISOString().slice(0, 10);
   const isAM = n.getHours() < 12;
+  const icon = isAM ? '☀️' : '🌙';
+  const tag = isAM ? '早报' : '晚报';
 
   const [newTk, closedTk, sc, urgent, help, overdue, devTotal, devOnline] = await Promise.all([
-    prisma.ticket.findMany({ where: { createdAt: { gte: s, lt: e } }, include: { assignee: { select: { realName: true } } }, orderBy: { createdAt: 'asc' } }),
+    prisma.ticket.findMany({ where: { createdAt: { gte: s, lt: e } }, include: { assignee: { select: { realName: true } }, device: { select: { location: true, code: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.ticket.findMany({ where: { closedAt: { gte: s, lt: e } }, include: { assignee: { select: { realName: true } } } }),
     prisma.ticket.groupBy({ by: ['status'], _count: true }),
     prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['CLOSED', 'COMPLETED'] } } }),
@@ -31,42 +33,74 @@ async function report() {
   const sm = {}; sc.forEach(x => sm[x.status] = x._count);
   const active = (sm['PENDING']||0)+(sm['ASSIGNED']||0)+(sm['IN_PROGRESS']||0)+(sm['PENDING_REVIEW']||0);
   const rate = devTotal > 0 ? Math.round(devOnline/devTotal*100) : 0;
-  const icon = isAM ? '☀️' : '🌙';
-  const tag = isAM ? '早报' : '晚报';
 
-  // Tech workload - top 5 only
+  const TYPE = { FAULT_REPAIR:'故障维修', REGULAR_MAINT:'定期维护', EMERGENCY:'紧急抢修', INSPECTION:'巡检', NEW_BUILD:'新建建设', UPGRADE:'升级', OTHER:'其他' };
+  const PRI = { URGENT:'🔴紧急', HIGH:'🟡高', NORMAL:'普通', LOW:'低' };
+
+  let md = `${icon} **天网运维${tag}** ${dateStr}\n\n`;
+
+  // 概览表格
+  md += `| 指标 | 数值 | 指标 | 数值 |\n|---|---|---|---|\n`;
+  md += `| 🆕新增 | **${newTk.length}** | ✅完成 | **${closedTk.length}** |\n`;
+  md += `| 📋活跃 | **${active}** | 🔴紧急 | **${urgent}** |\n`;
+  md += `| 🆘协助 | **${help}** | ⏰超时 | **${overdue}** |\n`;
+  md += `| 🖥️在线率 | **${rate}%** | 设备总数 | ${devTotal} |\n\n`;
+
+  // 新增工单表格
+  if (newTk.length > 0) {
+    const show = newTk.slice(0, 10);
+    md += `**🆕 今日新增工单 (${newTk.length}条)**\n`;
+    md += `| 工单号 | 标题 | 类型 | 优先级 | 指派人 | 区域 |\n|---|---|---|---|---|---|\n`;
+    show.forEach(t => {
+      const no = t.ticketNo.slice(-6);
+      const title = t.title.length > 16 ? t.title.slice(0,16)+'...' : t.title;
+      md += `| ${no} | ${title} | ${TYPE[t.type]||t.type} | ${PRI[t.priority]||t.priority} | ${t.assignee?.realName||'-'} | ${t.device?.location||'-'} |\n`;
+    });
+    if (newTk.length > 10) md += `| ... | 共${newTk.length}条 | | | | |\n`;
+    md += `\n`;
+  }
+
+  // 完成工单表格
+  if (closedTk.length > 0) {
+    const show = closedTk.slice(0, 8);
+    md += `**✅ 今日完成工单 (${closedTk.length}条)**\n`;
+    md += `| 工单号 | 标题 | 指派人 |\n|---|---|---|\n`;
+    show.forEach(t => {
+      const no = t.ticketNo.slice(-6);
+      const title = t.title.length > 20 ? t.title.slice(0,20)+'...' : t.title;
+      md += `| ${no} | ${title} | ${t.assignee?.realName||'-'} |\n`;
+    });
+    if (closedTk.length > 8) md += `| ... | 共${closedTk.length}条 | |\n`;
+    md += `\n`;
+  }
+
+  // 技术员工作量表格
   const tw = {};
   newTk.forEach(t => { const n = t.assignee?.realName||'?'; if(!tw[n])tw[n]={a:0,c:0}; tw[n].a++; });
   closedTk.forEach(t => { const n = t.assignee?.realName||'?'; if(!tw[n])tw[n]={a:0,c:0}; tw[n].c++; });
-  const techTop = Object.entries(tw).sort((a,b)=>(b[1].a+b[1].c)-(a[1].a+a[1].c)).slice(0,5);
-  const techMd = techTop.length ? '\n**👷 工作量**\n'+techTop.map(([name,w])=>`> ${name} +${w.a}/✅${w.c}`).join('\n')+'\n' : '';
+  const techs = Object.entries(tw).sort((a,b)=>(b[1].a+b[1].c)-(a[1].a+a[1].c)).slice(0,6);
+  if (techs.length) {
+    md += `**👷 技术员工作量**\n| 姓名 | 新增 | 完成 | 合计 |\n|---|---|---|---|\n`;
+    techs.forEach(([name, w]) => { md += `| ${name} | ${w.a} | ${w.c} | ${w.a+w.c} |\n`; });
+    md += `\n`;
+  }
 
-  // New tickets - compact
-  const newMd = newTk.length ? '\n**🆕 新增('+newTk.length+')**\n'+newTk.slice(0,8).map(t=>{
-    const p = t.priority==='URGENT'?'🔴':t.priority==='HIGH'?'🟡':'';
-    return `> ${p}${t.ticketNo} ${t.title.slice(0,15)} → ${t.assignee?.realName||'?'}`;
-  }).join('\n')+(newTk.length>8?`\n> ...等${newTk.length}条`:'')+'\n' : '';
+  // 超时工单
+  if (overdue > 0) {
+    const ot = await prisma.ticket.findMany({ where: { status: { in: ['ASSIGNED', 'IN_PROGRESS'] }, createdAt: { lt: new Date(Date.now()-48*3600000) } }, select: { ticketNo:true, title:true, assignee:{select:{realName:true}}, createdAt:true }, orderBy:{createdAt:'asc'}, take:5 });
+    if (ot.length) {
+      md += `**⏰ 超时工单 >48h (前5条)**\n| 工单号 | 标题 | 指派人 | 耗时 |\n|---|---|---|---|\n`;
+      ot.forEach(t => { const h = Math.round((Date.now()-new Date(t.createdAt).getTime())/3600000); const title = t.title.length > 16 ? t.title.slice(0,16)+'...' : t.title; md += `| ${t.ticketNo.slice(-6)} | ${title} | ${t.assignee?.realName||'-'} | ${h}h |\n`; });
+      md += `\n> 共 ${overdue} 个超时工单\n\n`;
+    }
+  }
 
-  // Closed - compact
-  const closedMd = closedTk.length ? '\n**✅ 完成('+closedTk.length+')**\n'+closedTk.slice(0,5).map(t=>`> ${t.ticketNo} ${t.title.slice(0,15)}`).join('\n')+(closedTk.length>5?`\n> ...等${closedTk.length}条`:'')+'\n' : '';
-
-  let md = `${icon} **天网运维${tag}** ${dateStr}\n\n`;
-  md += `新增 **${newTk.length}** | 完成 **${closedTk.length}** | 活跃 **${active}** | 紧急 **${urgent}** | 协助 **${help}** | 超时 **${overdue}** | 在线率 **${rate}%**`;
-  md += newMd + closedMd + techMd;
-  if (urgent > 0) md += `\n🔴 **紧急工单 ${urgent} 个未关闭**`;
-  if (overdue > 0) md += `\n⏰ **超时工单 ${overdue} 个(>48h)**`;
-  md += `\n\n> 📱天网工单系统`;
-
-  // Truncate if still too long
+  md += `> 📱 天网工单系统自动报表`;
   if (Buffer.byteLength(md, 'utf8') > 4000) md = md.slice(0, 1900) + '\n\n> ...(已截断)';
-
   return md;
 }
 
 report().then(md => {
-  console.log('LENGTH:', Buffer.byteLength(md, 'utf8'));
-  console.log('---');
-  console.log(md);
-  console.log('---');
+  console.log('LEN:', Buffer.byteLength(md, 'utf8'));
   return send(md);
-}).then(r => { console.log('RESULT:', JSON.stringify(r)); prisma.$disconnect(); }).catch(e => { console.error('ERR:', e.message); prisma.$disconnect(); });
+}).then(r => { console.log(JSON.stringify(r)); prisma.$disconnect(); }).catch(e => { console.error(e.message); prisma.$disconnect(); });
