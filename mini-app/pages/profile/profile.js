@@ -28,6 +28,7 @@ Page({
   },
 
   onShow() {
+    this.loadPermissions();
     this.setData({ userInfo: app.globalData.userInfo });
     this._loadMyStats();
     this.loadMyStats();
@@ -92,6 +93,9 @@ Page({
   goToExpenseList() {
     wx.navigateTo({ url: '/pages/expense-list/expense-list' });
   },
+  goExpenseApprove() {
+    wx.navigateTo({ url: '/pages/expense-list/expense-list?filter=SUBMITTED' });
+  },
 
   goInventory() {
     wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
@@ -145,4 +149,12 @@ Page({
       this.setData({ loading: false });
     }
   },
+
+  async loadPermissions() {
+    try {
+      const res = await app.request({ url: '/permissions/check' });
+      app.globalData.userPermissions = res.data || {};
+    } catch(e) {}
+  },
+
 });

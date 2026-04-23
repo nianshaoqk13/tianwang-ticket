@@ -56,6 +56,16 @@
         <text class="menu-text">我的库存</text>
         <text class="menu-arrow">›</text>
       </view>
+      <view class="menu-item" bindtap="goApprove" wx:if="{{userPermissions.inventoryRequisition}}">
+        <view class="menu-icon menu-icon-orange">✅</view>
+        <text class="menu-text">审批领用/退还</text>
+        <text class="menu-arrow">›</text>
+      </view>
+      <view class="menu-item" bindtap="goExpenseApprove" wx:if="{{userPermissions.expenseApprove}}">
+        <view class="menu-icon menu-icon-purple">💰</view>
+        <text class="menu-text">审批报销</text>
+        <text class="menu-arrow">›</text>
+      </view>
       <view class="menu-item" bindtap="goToMap">
         <view class="menu-icon menu-icon-orange">🗺️</view>
         <text class="menu-text">设备地图</text>

@@ -3,6 +3,7 @@ const STATUS_MAP = { DRAFT: '草稿', SUBMITTED: '待审批', APPROVED: '已批�
 
 Page({
   data: { list: [], stats: { total: 0, submitted: 0, approved: 0, paid: 0, totalAmount: 0 }, loading: false, filter: '' },
+  onLoad(options) { if (options.filter) this.setData({ filter: options.filter }); },
   onShow() { this.loadData(); },
   setFilter(e) { this.setData({ filter: e.currentTarget.dataset.val }); this.loadData(); },
   async loadData() {

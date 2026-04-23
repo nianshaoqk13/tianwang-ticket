@@ -19,12 +19,13 @@ Page({
         expenseDateFormatted: i.expenseDate ? i.expenseDate.substring(0, 10) : '',
       }));
       const role = app.globalData.userInfo?.role;
+      const perms = app.globalData.userPermissions || {};
       const userId = app.globalData.userInfo?.id;
       this.setData({
         claim: c,
         canSubmit: ['DRAFT', 'REJECTED'].includes(c.status) && c.creatorId === userId,
-        canApprove: c.status === 'SUBMITTED' && ['ADMIN', 'MANAGER'].includes(role),
-        canPay: c.status === 'APPROVED' && ['ADMIN', 'MANAGER'].includes(role),
+        canApprove: c.status === 'SUBMITTED' && (['ADMIN', 'MANAGER'].includes(role) || perms.expenseApprove),
+        canPay: c.status === 'APPROVED' && (['ADMIN', 'MANAGER'].includes(role) || perms.expenseApprove),
         canCancel: ['DRAFT', 'SUBMITTED'].includes(c.status) && c.creatorId === userId,
       });
     } catch(e) { wx.showToast({ title: '加载失败', icon: 'none' }); }
