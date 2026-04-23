@@ -50,7 +50,8 @@
         </el-table-column>
         <el-table-column label="角色" prop="role" width="100">
           <template #default="{ row }">
-            <el-tag :type="roleType(row.role)" size="small" effect="dark">{{ roleText(row.role) }}</el-tag>
+            <el-tag v-if="row.permissionGroup && getGroupName(row.permissionGroup)" size="small" type="warning" effect="plain">{{ getGroupName(row.permissionGroup) }}</el-tag>
+            <el-tag v-else :type="roleType(row.role)" size="small" effect="dark">{{ roleText(row.role) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="手机号" prop="phone" width="130" />
@@ -132,16 +133,16 @@
         <el-row :gutter="16">
           <el-col :span="12">
             <el-form-item label="角色" prop="role">
-              <el-select v-model="form.role" style="width: 100%">
-                <el-option label="管理员" value="ADMIN" />
-                <el-option label="主管" value="MANAGER" />
-                <el-option label="技术员" value="TECHNICIAN" />
-                <el-option label="查看者" value="VIEWER" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="权限组">
-              <el-select v-model="form.permissionGroup" clearable placeholder="无（使用角色默认权限）" style="width: 100%">
-                <el-option v-for="g in permGroups" :key="g.id" :label="g.name" :value="g.id" />
+              <el-select v-model="form.role" style="width: 100%" @change="onRoleChange">
+                <el-option-group label="系统角色">
+                  <el-option label="管理员" value="ADMIN" />
+                  <el-option label="主管" value="MANAGER" />
+                  <el-option label="技术员" value="TECHNICIAN" />
+                  <el-option label="查看者" value="VIEWER" />
+                </el-option-group>
+                <el-option-group v-if="permGroups.length > 0" label="自定义权限组">
+                  <el-option v-for="g in permGroups" :key="g.id" :label="g.name" :value="'group:' + g.id" />
+                </el-option-group>
               </el-select>
             </el-form-item>
           </el-col>
@@ -181,7 +182,7 @@ const filters = reactive({ role: '', isActive: undefined as boolean | undefined,
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const form = reactive({
   username: '', password: '', realName: '', phone: '',
-  role: 'TECHNICIAN', department: '', permissionGroup: '',
+  role: 'TECHNICIAN', department: '',
 });
 
 const rules = {
@@ -194,6 +195,8 @@ const rules = {
 const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
 const getGroupName = (id: string) => { const g = permGroups.value.find((g: any) => g.id === id); return g ? g.name : ''; };
 const roleText = (r: string) => ({ ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' }[r] || r);
+
+function onRoleChange() { /* unified role selector, no-op */ }
 
 async function loadData() {
   loading.value = true;
@@ -216,7 +219,7 @@ function resetFilters() {
 
 function showCreate() {
   isEdit.value = false;
-  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '', permissionGroup: '' });
+  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '' });
   formRef.value?.resetFields();
   modalVisible.value = true;
 }
@@ -226,7 +229,7 @@ function showEdit(row: any) {
   editId = row.id;
   Object.assign(form, {
     username: row.username, password: '', realName: row.realName,
-    phone: row.phone || '', role: row.role, department: row.department || '', permissionGroup: row.permissionGroup || '',
+    phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '',
   });
   modalVisible.value = true;
 }
@@ -243,19 +246,22 @@ async function handleSave() {
 
   saving.value = true;
   try {
+    const isGroup = form.role.startsWith('group:');
+    const actualRole = isGroup ? 'TECHNICIAN' : form.role;
+    const actualGroup = isGroup ? form.role.replace('group:', '') : null;
     if (isEdit.value) {
-      const data: any = { realName: form.realName, role: form.role };
+      const data: any = { realName: form.realName, role: actualRole };
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
       if (form.password) data.password = form.password;
-      data.permissionGroup = form.permissionGroup || null;
+      data.permissionGroup = actualGroup;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
-      const data: any = { username: form.username, password: form.password, realName: form.realName, role: form.role };
+      const data: any = { username: form.username, password: form.password, realName: form.realName, role: actualRole };
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
-      data.permissionGroup = form.permissionGroup || null;
+      data.permissionGroup = actualGroup;
       await userApi.create(data);
       ElMessage.success('创建成功');
     }
