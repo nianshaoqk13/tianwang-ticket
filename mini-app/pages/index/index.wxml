@@ -75,8 +75,8 @@
         </view>
         <text class="tl-title">{{item.title}}</text>
         <view class="tl-bottom">
-          <text class="text-muted">{{item.creator ? item.creator.realName : ''}}</text>
-          <text class="text-muted">{{item.createdAt ? item.createdAt.substring(5, 16) : ''}}</text>
+          <text class="text-muted">{{item.typeText}} {{item.assigneeName ? '· ' + item.assigneeName : ''}}</text>
+          <text class="text-muted">{{item.createdAt ? item.createdAt.substring(5, 16).replace('T', ' ') : ''}}</text>
         </view>
       </view>
     </view>

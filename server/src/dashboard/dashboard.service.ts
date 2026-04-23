@@ -110,7 +110,10 @@ export class DashboardService {
 
     tickets.forEach(t => {
       const key = dayjs(t.createdAt).format('YYYY-MM-DD');
-      if (trendMap[key]) trendMap[key].total++;
+      if (trendMap[key]) {
+        trendMap[key].total++;
+        trendMap[key].created++;
+      }
     });
 
     closedTickets.forEach(t => {

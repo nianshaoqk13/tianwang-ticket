@@ -35,9 +35,10 @@ Page({
   async loadData() {
     this.setData({ loading: true });
     try {
-      const [statsRes, recentRes] = await Promise.all([
+      const [statsRes, recentRes, myTicketsRes] = await Promise.all([
         app.request({ url: '/dashboard/stats' }),
-        app.request({ url: '/tickets', data: { pageSize: 5 } }),
+        app.request({ url: '/dashboard/recent', data: { limit: 5 } }),
+        app.request({ url: '/tickets', data: { pageSize: 1, status: '' } }).catch(() => ({ data: { total: 0 } })),
       ]);
 
       const d = statsRes.data;
@@ -49,12 +50,15 @@ Page({
           urgent: d.tickets.urgent,
           pendingReview: d.tickets.pendingReview || 0,
           active: d.tickets.active || 0,
-          myTickets: recentRes.data.total,
+          myTickets: myTicketsRes.data.total || 0,
         },
-        recentTickets: recentRes.data.list.map(t => ({
+        recentTickets: (recentRes.data || []).map(t => ({
           ...t,
           statusText: { PENDING: '待处理', ASSIGNED: '已指派', IN_PROGRESS: '处理中', PENDING_REVIEW: '待审核', CLOSED: '已关闭', REOPENED: '已重开' }[t.status] || t.status,
+          typeText: { FAULT_REPAIR: '故障', REGULAR_MAINT: '维护', EMERGENCY: '紧急', NEW_BUILD: '新建', INSPECTION: '巡检', UPGRADE: '升级', OTHER: '其他' }[t.type] || t.type,
           priorityIcon: t.priority === 'URGENT' ? '🔥' : '',
+          creatorName: t.creator?.realName || '',
+          assigneeName: t.assignee?.realName || '',
         })),
         deviceStats: {
           total: d.devices.total,

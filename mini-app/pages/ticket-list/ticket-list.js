@@ -157,7 +157,7 @@ Page({
           const app = getApp();
           const r = await new Promise((resolve, reject) => {
             wx.request({
-              url: app.globalData.apiBase + '/tickets/batch-claim',
+              url: app.globalData.API_BASE + '/tickets/batch-claim',
               method: 'POST',
               header: { Authorization: 'Bearer ' + wx.getStorageSync('token') },
               data: { ids: this.data.selectedIds },

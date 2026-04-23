@@ -127,6 +127,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { ticketApi, userApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -153,6 +154,7 @@ const statusOptions = [
   { value: 'PENDING', label: '待处理' },
   { value: 'ASSIGNED', label: '已指派' },
   { value: 'IN_PROGRESS', label: '处理中' },
+  { value: 'PENDING_REVIEW', label: '待审核' },
   { value: 'CLOSED', label: '已关闭' },
   { value: 'REOPENED', label: '已重开' },
 ];
@@ -270,5 +272,11 @@ async function handleImport() {
   finally { importing.value = false; }
 }
 
-onMounted(loadData);
+onMounted(() => {
+  const route = useRoute();
+  if (route.query.status) filters.status = route.query.status as string;
+  if (route.query.priority) filters.priority = route.query.priority as string;
+  if (route.query.type) filters.type = route.query.type as string;
+  loadData();
+});
 </script>
