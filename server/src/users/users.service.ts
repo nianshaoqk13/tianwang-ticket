@@ -73,7 +73,7 @@ export class UsersService {
     });
   }
 
-  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null }) {
+  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null; password?: string }) {
     const updateData: any = {};
     if (data.realName !== undefined) updateData.realName = data.realName;
     if (data.role !== undefined) updateData.role = data.role;
@@ -81,6 +81,7 @@ export class UsersService {
     if (data.department !== undefined) updateData.department = data.department;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
     if (data.permissionGroup !== undefined) updateData.permissionGroup = data.permissionGroup;
+    if (data.password) updateData.password = await bcrypt.hash(data.password, 10);
     return this.prisma.user.update({
       where: { id },
       data: updateData,
