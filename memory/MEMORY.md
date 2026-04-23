@@ -533,10 +533,10 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 **你做完的事情，只有写下来，下一个 agent 才能知道。文档就是你的传承。**
 
 ---
-*Git HEAD: 6c940c1
-*系统状态: 后端在线，审核流程已去除，地图聚合重写
-*Git HEAD: 6c940c1
-*系统状态: 后端在线，审核流程已去除，地图聚合重写
+*Git HEAD: 5405737
+*系统状态: 后端在线，自适应导入+批量接单+AI智能建议已上线
+*Git HEAD: 5405737
+*系统状态: 后端在线，自适应导入+批量接单+AI智能建议已上线
 
 
 
@@ -1431,8 +1431,8 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 ---
 
 *最后更新: 2026-04-21 14:08 GMT+8*
-*Git HEAD: 6c940c1
-*系统状态: 后端在线，审核流程已去除，地图聚合重写
+*Git HEAD: 5405737
+*系统状态: 后端在线，自适应导入+批量接单+AI智能建议已上线
 
 ## 📋 2026-04-21 Session 工作汇总（23:17 GMT+8 — 品牌更新）
 
@@ -1734,3 +1734,77 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ### 版本
 - v2.5.3 已上传微信体验版
+
+## 📋 2026-04-23 Session 工作汇总（13:06-13:36 GMT+8）
+
+**Commits: 74ffe9a → ba3f858 → dd75e3e → e0af16b → 8b27acc → 5405737** — 6 commits, 自适应导入+设备筛选+AI智能化
+
+### 做了什么
+
+#### 1. 代码提交 + 小程序上传
+- 提交上一轮 agent 未提交的 v2.5.2+v2.5.3 改动（74ffe9a）
+- 小程序 v2.5.3 上传微信体验版成功
+- 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.5.3.png
+
+#### 2. 经开区雪亮设备批量导入
+- 用户上传「经开区雪亮.xls」，424 台设备
+- 使用 xlrd 解析 Excel，批量 INSERT 到 devices 表
+- 分类：雪亮维护（3806f355），location：经开区
+- 导入结果：402 台成功，22 台跳过（编码重复）
+
+#### 3. 工单自适应导入（核心功能）
+- **后端**：新增 `POST /tickets/adaptive-import` 端点
+- **支持格式**：CSV / XLS / XLSX，自动识别编码（UTF-8/GBK）
+- **智能列映射**：自动识别表头关键词映射到系统字段
+  - 设备编号/设备编码/device_code → deviceCode
+  - 标题/工单标题/名称 → title
+  - 类型/工单类型 → type
+  - 优先级 → priority
+  - 描述/备注 → description
+  - 负责人/处理人 → assignee
+- **设备匹配**：按编号或名称模糊匹配
+- **类型智能转换**：中文（故障维修/紧急/新建）→ 枚举值
+- **标题智能推断**：无标题列时自动选取设备名/编号/描述/位置/第一列
+- **标题组合优化**：设备名+类型自动生成有意义的标题
+- **前端**：上传控件支持 .csv/.xls/.xlsx，导入结果显示列映射和错误
+
+#### 4. 设备列表筛选修复
+- **问题**：区域下拉选的是 level-1 区域 ID，但设备 categoryId 是 level-2 项目 ID，筛选永远为空
+- **修复**：改为区域→项目二级联动筛选
+- 选区域自动加载该项目下的子分类
+
+#### 5. 批量接单（小程序）
+- 工单列表顶部新增「批量接单」按钮
+- 进入多选模式，勾选待处理工单
+- 底部显示已选数量 + 确认接单按钮
+- 非待处理工单自动禁用
+- 后端新增 `POST /tickets/batch-claim` 端点
+
+#### 6. AI 智能建议
+- **类型推断**：根据描述关键词自动推荐工单类型（故障/维护/紧急/新建等）
+- **优先级推断**：根据关键词推荐优先级（紧急/高/普通/低）
+- **设备模糊匹配**：描述中包含设备名/位置时自动匹配
+- **处理人推荐**：综合评分 = 负载(60%) + 距离(40%)
+  - 负载：当前活跃工单越少分越高
+  - 距离：Haversine 公式计算技术员上次完工位置到目标设备的距离
+  - 无位置数据时退化为纯负载排序
+- **端点**：`POST /tickets/suggest`
+- **小程序集成**：创建工单输入描述后 800ms 防抖自动请求建议
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/tickets/tickets.service.ts | 自适应导入+批量接单+AI建议（含距离计算） |
+| server/src/tickets/tickets.controller.ts | 3个新端点 |
+| web-admin/src/api/index.ts | batchClaim+suggest API |
+| web-admin/src/views/tickets/List.vue | 自适应导入对话框（支持XLSX+结果展示） |
+| web-admin/src/views/devices/List.vue | 区域→项目二级联动筛选 |
+| mini-app/pages/ticket-list/ticket-list.js/wxml/wxss | 批量接单UI+逻辑 |
+| mini-app/pages/ticket-create/ticket-create.js/wxml | AI智能建议集成 |
+
+### 教训
+- **设备列表筛选**：区域是 level-1，设备分类是 level-2，筛选时必须用项目 ID 不是区域 ID
+- **小程序 Page({}) 方法语法**：方法之间必须有逗号分隔，不能用 `,methodName()` 语法
+- **OperationLog 字段**：只有 ticketId/userId/action/remark，没有 targetType/targetId
+- **自适应导入标题**：没有"标题"列时要智能推断，不能直接报错
+
