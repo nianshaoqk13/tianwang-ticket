@@ -209,6 +209,31 @@
   margin-bottom: 32rpx;
 }
 
+
+.form-group {
+  margin-bottom: 28rpx;
+}
+
+.form-label {
+  font-size: 26rpx;
+  color: #8c8c8c;
+  margin-bottom: 12rpx;
+  display: block;
+}
+
+.form-input {
+  width: 100%;
+  height: 96rpx;
+  background: #f8f9fb;
+  border: 2rpx solid #e8e8e8;
+  border-radius: 16rpx;
+  padding: 0 28rpx;
+  font-size: 30rpx;
+  color: #1a1a2e;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+}
+
 .modal-actions {
   display: flex;
   gap: 16rpx;
