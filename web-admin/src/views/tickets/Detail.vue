@@ -1,141 +1,223 @@
 <template>
-  <div v-loading="loading" v-if="ticket">
-    <el-card class="card-container">
+  <div v-loading="loading" v-if="ticket" class="ticket-detail-page">
+    <!-- 渐变状态头部 -->
+    <div class="detail-header" :class="'header-' + ticket.status.toLowerCase().replace('_', '-')">
+      <div class="header-top">
+        <span class="header-no">{{ ticket.ticketNo }}</span>
+        <div class="header-tags">
+          <span class="header-tag">{{ statusText(ticket.status) }}</span>
+          <span class="header-tag header-tag-priority">{{ priorityText(ticket.priority) }}</span>
+        </div>
+      </div>
+      <h1 class="header-title">{{ ticket.title }}</h1>
+      <div class="header-meta">
+        <span>{{ typeText(ticket.type) }}</span>
+        <span class="header-dot">·</span>
+        <span>{{ ticket.creator?.realName || '未知' }} 创建</span>
+        <span class="header-dot">·</span>
+        <span>{{ dayjs(ticket.createdAt).format('YYYY-MM-DD HH:mm') }}</span>
+      </div>
+    </div>
+
+    <!-- 操作按钮栏 -->
+    <div class="action-strip">
+      <el-button v-if="ticket.status === 'PENDING' && userStore.isManager" type="primary" @click="showAssign">
+        <el-icon><User /></el-icon> 指派
+      </el-button>
+      <el-button v-if="ticket.status === 'ASSIGNED' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="handleStart">
+        <el-icon><VideoPlay /></el-icon> 开始处理
+      </el-button>
+      <el-button v-if="ticket.status === 'IN_PROGRESS' && ticket.assigneeId === userStore.userInfo?.id" type="success" @click="showComplete">
+        <el-icon><CircleCheck /></el-icon> 提交完成
+      </el-button>
+      <el-button v-if="['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && userStore.isManager" type="warning" @click="showTransfer">
+        <el-icon><Switch /></el-icon> 转单
+      </el-button>
+      <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">
+        <el-icon><CircleCheck /></el-icon> 关闭工单
+      </el-button>
+      <el-button @click="$router.back()" class="back-btn">
+        <el-icon><Back /></el-icon> 返回
+      </el-button>
+    </div>
+
+    <!-- 信息卡片 -->
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="info-item">
+          <span class="info-icon">📋</span>
+          <div class="info-content">
+            <span class="info-label">类型</span>
+            <span class="info-value">{{ typeText(ticket.type) }}</span>
+          </div>
+        </div>
+        <div class="info-item">
+          <span class="info-icon">👤</span>
+          <div class="info-content">
+            <span class="info-label">指派人</span>
+            <span class="info-value">{{ ticket.assignee?.realName || '未指派' }}</span>
+          </div>
+        </div>
+        <div class="info-item" v-if="ticket.deadline">
+          <span class="info-icon">⏰</span>
+          <div class="info-content">
+            <span class="info-label">截止时间</span>
+            <span class="info-value">{{ dayjs(ticket.deadline).format('YYYY-MM-DD HH:mm') }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="info-item">
+          <span class="info-icon">📹</span>
+          <div class="info-content">
+            <span class="info-label">关联设备</span>
+            <span class="info-value">{{ ticket.device ? ticket.device.code + ' - ' + ticket.device.name : '无' }}</span>
+          </div>
+        </div>
+        <div class="info-item" v-if="ticket.solution">
+          <span class="info-icon">✅</span>
+          <div class="info-content">
+            <span class="info-label">处理方案</span>
+            <span class="info-value">{{ ticket.solution }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 问题描述 -->
+    <el-card class="card-container section-card" v-if="ticket.description">
       <template #header>
-        <div style="display: flex; justify-content: space-between; align-items: flex-start">
-          <div>
-            <h2 style="margin: 0">{{ ticket.title }}</h2>
-            <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center">
-              <span style="color: #909399">{{ ticket.ticketNo }}</span>
-              <el-tag :type="statusType(ticket.status)" size="small">{{ statusText(ticket.status) }}</el-tag>
-              <el-tag :type="priorityType(ticket.priority)" size="small" effect="plain">{{ priorityText(ticket.priority) }}</el-tag>
-            </div>
-          </div>
-          <el-space>
-            <el-button v-if="ticket.status === 'PENDING' && userStore.isManager" type="primary" @click="showAssign">指派</el-button>
-            <el-button v-if="ticket.status === 'ASSIGNED' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="handleStart">开始处理</el-button>
-            <el-button v-if="ticket.status === 'IN_PROGRESS' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="showComplete">提交完成</el-button>
-            <el-button v-if="['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && userStore.isManager" type="warning" @click="showTransfer">转单</el-button>
-            <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">关闭工单</el-button>
-            <el-button @click="$router.back()">返回</el-button>
-          </el-space>
-        </div>
+        <span class="section-header">📝 问题描述</span>
       </template>
-
-      <el-descriptions :column="3" border size="small">
-        <el-descriptions-item label="类型">{{ typeText(ticket.type) }}</el-descriptions-item>
-        <el-descriptions-item label="创建人">{{ ticket.creator?.realName }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ dayjs(ticket.createdAt).format('YYYY-MM-DD HH:mm') }}</el-descriptions-item>
-        <el-descriptions-item label="指派人">{{ ticket.assignee?.realName || '未指派' }}</el-descriptions-item>
-        <el-descriptions-item label="关联设备">{{ ticket.device ? `${ticket.device.code} - ${ticket.device.name}` : '无' }}</el-descriptions-item>
-        <el-descriptions-item label="截止时间">{{ ticket.deadline ? dayjs(ticket.deadline).format('YYYY-MM-DD HH:mm') : '无' }}</el-descriptions-item>
-        <el-descriptions-item v-if="ticket.solution" label="处理方案" :span="3">{{ ticket.solution }}</el-descriptions-item>
-      </el-descriptions>
-
-      <el-divider />
-      <h4>问题描述</h4>
-      <p style="white-space: pre-wrap; color: #606266">{{ ticket.description }}</p>
-
-      <!-- 附件/照片 -->
-      <template v-if="ticket.attachments?.length">
-        <el-divider />
-        <h4>附件/照片</h4>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
-          <el-image
-            v-for="a in ticket.attachments"
-            :key="a.id"
-            :src="a.filePath"
-            :preview-src-list="ticket.attachments.map((x: any) => x.filePath)"
-            style="width: 120px; height: 120px"
-            fit="cover"
-          />
-        </div>
-      </template>
-
-      <!-- 建设工单步骤进度 -->
-      <template v-if="ticket.type === 'NEW_BUILD'">
-        <el-divider />
-        <h4>建设进度</h4>
-        <el-steps :active="ticket.currentStep || 0" finish-status="success" align-center style="margin: 20px 0">
-          <el-step title="基础" :description="ticket.step1At ? dayjs(ticket.step1At).format('MM-DD HH:mm') : (ticket.step1Status === 'pending' ? '待处理' : '')" @click="showStepDetail(1)" style="cursor: pointer" />
-          <el-step title="放线" :description="ticket.step2At ? dayjs(ticket.step2At).format('MM-DD HH:mm') : (ticket.step2Status === 'pending' ? '待处理' : '')" @click="showStepDetail(2)" style="cursor: pointer" />
-          <el-step title="立杆" :description="ticket.step3At ? dayjs(ticket.step3At).format('MM-DD HH:mm') : (ticket.step3Status === 'pending' ? '待处理' : '')" @click="showStepDetail(3)" style="cursor: pointer" />
-          <el-step title="安装调试" :description="ticket.step4At ? dayjs(ticket.step4At).format('MM-DD HH:mm') : (ticket.step4Status === 'pending' ? '待处理' : '')" @click="showStepDetail(4)" style="cursor: pointer" />
-        </el-steps>
-
-        <!-- 步骤详情 -->
-        <el-row :gutter="16" v-if="ticket.step1BracketType || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
-          <el-col :span="6" v-if="ticket.step1BracketType"><el-statistic title="支臂类型" :value="ticket.step1BracketType" /></el-col>
-          <el-col :span="6" v-if="ticket.step1FlangeType"><el-statistic title="法兰类型" :value="ticket.step1FlangeType" /></el-col>
-          <el-col :span="6" v-if="ticket.step1BoxDirection"><el-statistic title="箱子方向" :value="ticket.step1BoxDirection" /></el-col>
-        </el-row>
-        <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress" style="margin-top: 8px">
-          <el-col :span="6" v-if="ticket.step2CableMeters"><el-statistic title="放线(米)" :value="ticket.step2CableMeters" /></el-col>
-          <el-col :span="6" v-if="ticket.step2PowerType">
-            <div style="text-align: center; padding: 10px 0"><div style="color: #909399; font-size: 12px">搭电方式</div><div style="font-size: 20px; margin-top: 4px">{{ ticket.step2PowerType === 'open_meter' ? '开表' : ticket.step2PowerType === 'negotiate' ? '协商用电' : '其他' }}</div></div>
-          </el-col>
-          <el-col :span="6" v-if="ticket.step2MeterNo"><el-statistic title="表号" :value="ticket.step2MeterNo" /></el-col>
-          <el-col :span="6" v-if="ticket.step4IpAddress"><el-statistic title="IP地址" :value="ticket.step4IpAddress" /></el-col>
-        </el-row>
-
-        <!-- 各步骤照片 -->
-        <template v-if="parsedPhotos(ticket.step1Photos)?.length">
-          <h5 style="margin: 16px 0 8px; color: #606266">步骤1 - 基础照片</h5>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-image v-for="(p, i) in parsedPhotos(ticket.step1Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step1Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
-          </div>
-        </template>
-        <template v-if="parsedPhotos(ticket.step2Photos)?.length">
-          <h5 style="margin: 16px 0 8px; color: #606266">步骤2 - 放线照片</h5>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-image v-for="(p, i) in parsedPhotos(ticket.step2Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step2Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
-          </div>
-        </template>
-        <template v-if="parsedPhotos(ticket.step3Photos)?.length">
-          <h5 style="margin: 16px 0 8px; color: #606266">步骤3 - 立杆照片</h5>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-image v-for="(p, i) in parsedPhotos(ticket.step3Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step3Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
-          </div>
-        </template>
-        <template v-if="parsedPhotos(ticket.step4Photos)?.length">
-          <h5 style="margin: 16px 0 8px; color: #606266">步骤4 - 安装调试照片</h5>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-image v-for="(p, i) in parsedPhotos(ticket.step4Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step4Photos)" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
-          </div>
-        </template>
-      </template>
+      <p class="desc-text">{{ ticket.description }}</p>
     </el-card>
 
-    <el-card class="card-container" style="margin-top: 16px">
-      <template #header><span>处理记录</span></template>
-      <el-timeline>
-        <el-timeline-item v-for="c in ticket.comments" :key="c.id" :timestamp="dayjs(c.createdAt).format('YYYY-MM-DD HH:mm')" placement="top">
-          <el-card shadow="never">
-            <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px">
-              <el-avatar :size="28">{{ c.user?.realName?.charAt(0) }}</el-avatar>
-              <b>{{ c.user?.realName }}</b>
-            </div>
-            <p>{{ c.content }}</p>
-          </el-card>
-        </el-timeline-item>
-      </el-timeline>
-      <el-divider />
-      <div style="display: flex; gap: 12px">
-        <el-input v-model="commentText" placeholder="添加评论..." type="textarea" :rows="2" />
-        <el-button type="primary" :disabled="!commentText" @click="submitComment">发表</el-button>
+    <!-- 附件/照片 -->
+    <el-card class="card-container section-card" v-if="ticket.attachments?.length">
+      <template #header>
+        <span class="section-header">📷 现场照片 <el-tag size="small" type="info">{{ ticket.attachments.length }} 张</el-tag></span>
+      </template>
+      <div class="photo-gallery">
+        <el-image
+          v-for="a in ticket.attachments"
+          :key="a.id"
+          :src="a.filePath"
+          :preview-src-list="ticket.attachments.map((x: any) => x.filePath)"
+          class="gallery-img"
+          fit="cover"
+        />
       </div>
     </el-card>
 
+    <!-- 建设工单步骤进度 -->
+    <el-card class="card-container section-card" v-if="ticket.type === 'NEW_BUILD'">
+      <template #header>
+        <span class="section-header">🏗️ 建设进度</span>
+      </template>
+      <el-steps :active="ticket.currentStep || 0" finish-status="success" align-center style="margin: 20px 0">
+        <el-step title="基础" :description="ticket.step1At ? dayjs(ticket.step1At).format('MM-DD HH:mm') : (ticket.step1Status === 'pending' ? '待处理' : '')" @click="showStepDetail(1)" style="cursor: pointer" />
+        <el-step title="放线" :description="ticket.step2At ? dayjs(ticket.step2At).format('MM-DD HH:mm') : (ticket.step2Status === 'pending' ? '待处理' : '')" @click="showStepDetail(2)" style="cursor: pointer" />
+        <el-step title="立杆" :description="ticket.step3At ? dayjs(ticket.step3At).format('MM-DD HH:mm') : (ticket.step3Status === 'pending' ? '待处理' : '')" @click="showStepDetail(3)" style="cursor: pointer" />
+        <el-step title="安装调试" :description="ticket.step4At ? dayjs(ticket.step4At).format('MM-DD HH:mm') : (ticket.step4Status === 'pending' ? '待处理' : '')" @click="showStepDetail(4)" style="cursor: pointer" />
+      </el-steps>
+
+      <!-- 步骤详情 -->
+      <el-row :gutter="16" v-if="ticket.step1BracketType || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
+        <el-col :span="6" v-if="ticket.step1BracketType"><el-statistic title="支臂类型" :value="ticket.step1BracketType" /></el-col>
+        <el-col :span="6" v-if="ticket.step1FlangeType"><el-statistic title="法兰类型" :value="ticket.step1FlangeType" /></el-col>
+        <el-col :span="6" v-if="ticket.step1BoxDirection"><el-statistic title="箱子方向" :value="ticket.step1BoxDirection" /></el-col>
+      </el-row>
+      <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress" style="margin-top: 8px">
+        <el-col :span="6" v-if="ticket.step2CableMeters"><el-statistic title="放线(米)" :value="ticket.step2CableMeters" /></el-col>
+        <el-col :span="6" v-if="ticket.step2PowerType">
+          <div style="text-align: center; padding: 10px 0"><div style="color: #909399; font-size: 12px">搭电方式</div><div style="font-size: 20px; margin-top: 4px">{{ ticket.step2PowerType === 'open_meter' ? '开表' : ticket.step2PowerType === 'negotiate' ? '协商用电' : '其他' }}</div></div>
+        </el-col>
+        <el-col :span="6" v-if="ticket.step2MeterNo"><el-statistic title="表号" :value="ticket.step2MeterNo" /></el-col>
+        <el-col :span="6" v-if="ticket.step4IpAddress"><el-statistic title="IP地址" :value="ticket.step4IpAddress" /></el-col>
+      </el-row>
+
+      <!-- 各步骤照片 -->
+      <template v-if="parsedPhotos(ticket.step1Photos)?.length">
+        <h5 style="margin: 16px 0 8px; color: #606266">步骤1 - 基础照片</h5>
+        <div class="photo-gallery">
+          <el-image v-for="(p, i) in parsedPhotos(ticket.step1Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step1Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+        </div>
+      </template>
+      <template v-if="parsedPhotos(ticket.step2Photos)?.length">
+        <h5 style="margin: 16px 0 8px; color: #606266">步骤2 - 放线照片</h5>
+        <div class="photo-gallery">
+          <el-image v-for="(p, i) in parsedPhotos(ticket.step2Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step2Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+        </div>
+      </template>
+      <template v-if="parsedPhotos(ticket.step3Photos)?.length">
+        <h5 style="margin: 16px 0 8px; color: #606266">步骤3 - 立杆照片</h5>
+        <div class="photo-gallery">
+          <el-image v-for="(p, i) in parsedPhotos(ticket.step3Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step3Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+        </div>
+      </template>
+      <template v-if="parsedPhotos(ticket.step4Photos)?.length">
+        <h5 style="margin: 16px 0 8px; color: #606266">步骤4 - 安装调试照片</h5>
+        <div class="photo-gallery">
+          <el-image v-for="(p, i) in parsedPhotos(ticket.step4Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step4Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+        </div>
+      </template>
+    </el-card>
+
+    <!-- 处理记录 -->
+    <el-card class="card-container section-card">
+      <template #header>
+        <span class="section-header">💬 处理记录 <el-tag size="small" type="info">{{ ticket.comments?.length || 0 }} 条</el-tag></span>
+      </template>
+      <div class="timeline-custom" v-if="ticket.comments?.length">
+        <div class="timeline-item" v-for="c in ticket.comments" :key="c.id">
+          <div class="timeline-dot">{{ c.user?.realName?.charAt(0) || '?' }}</div>
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <span class="timeline-user">{{ c.user?.realName }}</span>
+              <span class="timeline-time">{{ dayjs(c.createdAt).format('MM-DD HH:mm') }}</span>
+            </div>
+            <p class="timeline-text">{{ c.content }}</p>
+          </div>
+        </div>
+      </div>
+      <el-empty v-else description="暂无处理记录" :image-size="60" />
+      <el-divider />
+      <div class="comment-box">
+        <el-input v-model="commentText" placeholder="添加评论..." type="textarea" :rows="3" resize="none" />
+        <el-button type="primary" :disabled="!commentText?.trim()" @click="submitComment" style="margin-top: 12px; width: 100%">
+          <el-icon><Promotion /></el-icon> 发表评论
+        </el-button>
+      </div>
+    </el-card>
+
+    <!-- 操作日志 -->
+    <el-card class="card-container section-card" v-if="logs.length > 0">
+      <template #header>
+        <span class="section-header">📋 操作日志</span>
+      </template>
+      <div class="log-list">
+        <div class="log-item" v-for="log in logs" :key="log.id">
+          <span class="log-time">{{ dayjs(log.createdAt).format('MM-DD HH:mm:ss') }}</span>
+          <span class="log-user">{{ log.user?.realName }}</span>
+          <el-tag size="small" effect="plain" class="log-action">{{ actionText(log.action) }}</el-tag>
+          <span class="log-remark" v-if="log.remark">{{ log.remark }}</span>
+        </div>
+      </div>
+    </el-card>
+
+    <!-- 指派弹窗 -->
     <el-dialog v-model="assignVisible" title="指派工单" width="400px">
       <el-select v-model="assigneeId" placeholder="选择维护人员" style="width: 100%"><el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" /></el-select>
-      <template #footer><el-button @click="assignVisible = false">取消</el-button><el-button type="primary" @click="confirmAssign">确认</el-button></template>
+      <template #footer><el-button @click="assignVisible = false">取消</el-button><el-button type="primary" @click="confirmAssign">确认指派</el-button></template>
     </el-dialog>
 
+    <!-- 提交完成弹窗 -->
     <el-dialog v-model="completeVisible" title="提交完成" width="500px">
       <el-input v-model="solution" type="textarea" :rows="4" placeholder="描述处理方案和结果" />
       <template #footer><el-button @click="completeVisible = false">取消</el-button><el-button type="primary" @click="confirmComplete">提交</el-button></template>
     </el-dialog>
 
+    <!-- 转单弹窗 -->
     <el-dialog v-model="transferVisible" title="转单" width="450px">
       <el-form label-width="80px">
         <el-form-item label="转给">
@@ -187,32 +269,14 @@
         </el-descriptions>
         <div v-if="stepDetailData.photos?.length" style="margin-top: 16px">
           <h5 style="color: #606266; margin-bottom: 8px">现场照片</h5>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-image v-for="(p, i) in stepDetailData.photos" :key="i" :src="p" :preview-src-list="stepDetailData.photos" :initial-index="i" style="width: 120px; height: 120px" fit="cover" />
+          <div class="photo-gallery">
+            <el-image v-for="(p, i) in stepDetailData.photos" :key="i" :src="p" :preview-src-list="stepDetailData.photos" :initial-index="i" class="gallery-img" fit="cover" />
           </div>
         </div>
       </template>
       <el-empty v-else description="该步骤尚未完成" :image-size="60" />
     </el-dialog>
   </div>
-
-  <!-- 操作日志 -->
-  <el-card style="margin-top: 16px" header="操作日志">
-    <el-timeline v-if="logs.length > 0">
-      <el-timeline-item
-        v-for="log in logs"
-        :key="log.id"
-        :timestamp="dayjs(log.createdAt).format('YYYY-MM-DD HH:mm:ss')"
-        placement="top"
-      >
-        <el-text>{{ log.user?.realName }}</el-text>
-        <el-tag size="small" style="margin: 0 8px" effect="plain">{{ actionText(log.action) }}</el-tag>
-        <el-text type="info" v-if="log.remark">{{ log.remark }}</el-text>
-      </el-timeline-item>
-    </el-timeline>
-    <el-empty v-else description="暂无操作记录" :image-size="60" />
-  </el-card>
-
 </template>
 
 <script setup lang="ts">
@@ -245,12 +309,14 @@ const stepDetailData = ref<any>(null);
 const statusMap: Record<string, any> = { PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' }, IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' }, COMPLETED: { text: '已完成', type: 'info' }, CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' } };
 const priorityMap: Record<string, any> = { LOW: { text: '低', type: 'info' }, NORMAL: { text: '普通', type: '' }, HIGH: { text: '高', type: 'warning' }, URGENT: { text: '紧急', type: 'danger' } };
 const typeMap: Record<string, string> = { FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修', INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他' };
+const actionMap: Record<string, string> = { create: '创建', assign: '指派', start: '开始', complete: '完成', close: '关闭', reopen: '重开', transfer: '转单', comment: '评论', step_complete: '步骤完成' };
 
 const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
 const priorityText = (p: string) => priorityMap[p]?.text || p;
 const priorityType = (p: string) => priorityMap[p]?.type || '';
 const typeText = (t: string) => typeMap[t] || t;
+const actionText = (a: string) => actionMap[a] || a;
 
 function parsedPhotos(raw: any): string[] {
   if (!raw) return [];
@@ -263,12 +329,15 @@ function parsedPhotos(raw: any): string[] {
 async function loadDetail() {
   loading.value = true;
   try { ticket.value = (await ticketApi.detail(route.params.id as string)).data; }
-  finally { loading.value = false;
-    loadLogs(); }
+  finally { loading.value = false; loadLogs(); }
+}
+
+async function loadLogs() {
+  try { const r = await fetch('/api/logs?ticketId=' + route.params.id, { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } }); const d = await r.json(); logs.value = d.data?.list || d.data || []; } catch { logs.value = []; }
 }
 
 async function submitComment() {
-  if (!commentText.value) return;
+  if (!commentText.value?.trim()) return;
   await ticketApi.addComment(ticket.value.id, { content: commentText.value });
   commentText.value = '';
   ElMessage.success('评论成功');
@@ -301,7 +370,6 @@ function showStepDetail(step: number) {
   if (!ticket.value) return;
   stepDetailStep.value = step;
   stepDetailTitle.value = '步骤' + step + ' — ' + ['基础', '放线', '立杆', '安装调试'][step - 1];
-
   const t = ticket.value;
   const photos = (raw: any): string[] => {
     if (!raw) return [];
@@ -310,52 +378,102 @@ function showStepDetail(step: number) {
     else if (Array.isArray(raw)) arr = raw;
     return arr.map((u: string) => u.startsWith('http') ? u : u.startsWith('/') ? u : '/' + u);
   };
-
   switch (step) {
-    case 1:
-      stepDetailData.value = t.step1Status ? {
-        status: t.step1Status,
-        remark: t.step1Remark,
-        bracketType: t.step1BracketType,
-        flangeType: t.step1FlangeType,
-        boxDirection: t.step1BoxDirection,
-        photos: photos(t.step1Photos),
-        at: t.step1At,
-      } : null;
-      break;
-    case 2:
-      stepDetailData.value = t.step2Status ? {
-        cableMeters: t.step2CableMeters,
-        powerType: t.step2PowerType,
-        meterNo: t.step2MeterNo,
-        contactName: t.step2ContactName,
-        contactPhone: t.step2ContactPhone,
-        remark: t.step2Remark,
-        photos: photos(t.step2Photos),
-        at: t.step2At,
-      } : null;
-      break;
-    case 3:
-      stepDetailData.value = t.step3Status ? {
-        poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
-        poleCircumference: t.step3PoleCircumference,
-        armLength: t.step3ArmLength,
-        remark: t.step3Remark,
-        photos: photos(t.step3Photos),
-        at: t.step3At,
-      } : null;
-      break;
-    case 4:
-      stepDetailData.value = t.step4Status ? {
-        ipAddress: t.step4IpAddress,
-        photos: photos(t.step4Photos),
-        at: t.step4At,
-      } : null;
-      break;
+    case 1: stepDetailData.value = t.step1Status ? { status: t.step1Status, remark: t.step1Remark, bracketType: t.step1BracketType, flangeType: t.step1FlangeType, boxDirection: t.step1BoxDirection, photos: photos(t.step1Photos), at: t.step1At } : null; break;
+    case 2: stepDetailData.value = t.step2Status ? { cableMeters: t.step2CableMeters, powerType: t.step2PowerType, meterNo: t.step2MeterNo, contactName: t.step2ContactName, contactPhone: t.step2ContactPhone, remark: t.step2Remark, photos: photos(t.step2Photos), at: t.step2At } : null; break;
+    case 3: stepDetailData.value = t.step3Status ? { poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')), poleCircumference: t.step3PoleCircumference, armLength: t.step3ArmLength, remark: t.step3Remark, photos: photos(t.step3Photos), at: t.step3At } : null; break;
+    case 4: stepDetailData.value = t.step4Status ? { ipAddress: t.step4IpAddress, photos: photos(t.step4Photos), at: t.step4At } : null; break;
   }
 }
 
 onMounted(loadDetail);
 </script>
 
+<style scoped>
+.ticket-detail-page { padding: 0 0 24px; }
 
+/* 渐变状态头部 */
+.detail-header {
+  border-radius: 16px; padding: 32px; margin-bottom: 16px; color: #fff;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  box-shadow: 0 8px 32px rgba(24, 144, 255, 0.2);
+}
+.header-pending { background: linear-gradient(135deg, #fa8c16, #ffc53d); box-shadow: 0 8px 32px rgba(250, 140, 22, 0.2); }
+.header-assigned { background: linear-gradient(135deg, #1890ff, #40a9ff); }
+.header-in-progress { background: linear-gradient(135deg, #13c2c2, #36cfc9); box-shadow: 0 8px 32px rgba(19, 194, 194, 0.2); }
+.header-pending-review { background: linear-gradient(135deg, #722ed1, #b37feb); box-shadow: 0 8px 32px rgba(114, 46, 209, 0.2); }
+.header-closed, .header-completed { background: linear-gradient(135deg, #52c41a, #95de64); box-shadow: 0 8px 32px rgba(82, 196, 26, 0.2); }
+.header-reopened { background: linear-gradient(135deg, #ff4d4f, #ff7875); box-shadow: 0 8px 32px rgba(255, 77, 79, 0.2); }
+
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.header-no { font-size: 13px; opacity: 0.8; font-family: monospace; }
+.header-tags { display: flex; gap: 8px; }
+.header-tag { font-size: 12px; padding: 4px 12px; background: rgba(255,255,255,0.25); border-radius: 6px; font-weight: 500; }
+.header-tag-priority { background: rgba(255,255,255,0.15); }
+.header-title { font-size: 24px; font-weight: 700; margin: 0 0 12px; line-height: 1.4; }
+.header-meta { font-size: 13px; opacity: 0.8; display: flex; align-items: center; gap: 6px; }
+.header-dot { opacity: 0.5; }
+
+/* 操作按钮栏 */
+.action-strip {
+  display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap;
+  background: #fff; border-radius: 12px; padding: 12px 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.back-btn { margin-left: auto; }
+
+/* 信息卡片 */
+.info-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.info-card {
+  background: #fff; border-radius: 14px; padding: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+}
+.info-item { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.info-item + .info-item { border-top: 1px solid #f5f5f5; }
+.info-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+.info-content { flex: 1; min-width: 0; }
+.info-label { display: block; font-size: 12px; color: #8c8c8c; margin-bottom: 2px; }
+.info-value { display: block; font-size: 14px; color: #1a1a2e; font-weight: 500; word-break: break-all; }
+
+/* 分区卡片 */
+.section-card { margin-bottom: 16px; }
+.section-header { font-weight: 600; font-size: 15px; color: #1a1a2e; }
+
+/* 描述 */
+.desc-text { white-space: pre-wrap; color: #595959; line-height: 1.8; margin: 0; font-size: 14px; }
+
+/* 照片画廊 */
+.photo-gallery { display: flex; gap: 10px; flex-wrap: wrap; }
+.gallery-img { width: 120px; height: 120px; border-radius: 10px; cursor: pointer; transition: transform 0.2s; }
+.gallery-img:hover { transform: scale(1.05); }
+
+/* 自定义时间线 */
+.timeline-custom { padding-left: 4px; }
+.timeline-item { display: flex; gap: 14px; padding-bottom: 20px; position: relative; }
+.timeline-item:not(:last-child)::after {
+  content: ''; position: absolute; left: 17px; top: 40px; bottom: 0;
+  width: 2px; background: #f0f0f0;
+}
+.timeline-dot {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600; z-index: 1;
+}
+.timeline-content { flex: 1; min-width: 0; }
+.timeline-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.timeline-user { font-weight: 600; font-size: 14px; color: #1a1a2e; }
+.timeline-time { font-size: 12px; color: #bfbfbf; }
+.timeline-text { margin: 0; color: #595959; font-size: 14px; line-height: 1.6; }
+
+/* 评论框 */
+.comment-box { display: flex; flex-direction: column; }
+
+/* 操作日志 */
+.log-list { display: flex; flex-direction: column; gap: 8px; }
+.log-item { display: flex; align-items: center; gap: 10px; font-size: 13px; padding: 8px 12px; background: #fafafa; border-radius: 8px; }
+.log-time { color: #bfbfbf; font-family: monospace; font-size: 12px; flex-shrink: 0; }
+.log-user { font-weight: 500; color: #1a1a2e; flex-shrink: 0; }
+.log-action { flex-shrink: 0; }
+.log-remark { color: #8c8c8c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>

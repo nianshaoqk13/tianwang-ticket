@@ -1,50 +1,61 @@
 <template>
-  <div>
-    <el-card class="card-container" style="margin-bottom: 16px">
-      <el-form :inline="true" :model="filters">
-        <el-form-item label="状态">
-          <el-select v-model="filters.status" clearable placeholder="全部" style="width: 120px">
+  <div class="ticket-list-page">
+    <!-- 筛选卡片 -->
+    <el-card class="card-container filter-card">
+      <div class="filter-row">
+        <div class="filter-group">
+          <label class="filter-label">状态</label>
+          <el-select v-model="filters.status" clearable placeholder="全部" style="width: 130px" size="default">
             <el-option v-for="s in statusOptions" :key="s.value" :label="s.label" :value="s.value" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="类型">
-          <el-select v-model="filters.type" clearable placeholder="全部" style="width: 120px">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">类型</label>
+          <el-select v-model="filters.type" clearable placeholder="全部" style="width: 140px" size="default">
             <el-option v-for="t in typeOptions" :key="t.value" :label="t.label" :value="t.value" />
           </el-select>
-        </el-form-item>
-        <el-form-item label="优先级">
-          <el-select v-model="filters.priority" clearable placeholder="全部" style="width: 100px">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">优先级</label>
+          <el-select v-model="filters.priority" clearable placeholder="全部" style="width: 110px" size="default">
             <el-option label="低" value="LOW" /><el-option label="普通" value="NORMAL" />
             <el-option label="高" value="HIGH" /><el-option label="紧急" value="URGENT" />
           </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 260px" />
-        </el-form-item>
-        <el-form-item>
-          <el-input v-model="filters.keyword" placeholder="工单号/标题" clearable />
-        </el-form-item>
-        <el-form-item>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">日期</label>
+          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" style="width: 240px" size="default" />
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">搜索</label>
+          <el-input v-model="filters.keyword" placeholder="工单号/标题" clearable style="width: 180px" size="default" />
+        </div>
+        <div class="filter-actions">
           <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
           <el-button @click="resetFilters">重置</el-button>
-          <el-button type="success" @click="handleExport"><el-icon><Download /></el-icon> 导出</el-button>
-        </el-form-item>
-        <el-form-item style="float: right">
-          <el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
-          <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
-          <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
-          <el-button @click="showImport = true"><el-icon><Upload /></el-icon> 导入</el-button>
-        </el-form-item>
-      </el-form>
+        </div>
+      </div>
+      <div class="filter-row filter-row-actions">
+        <el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
+        <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
+        <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
+        <el-button @click="showImport = true"><el-icon><Upload /></el-icon> 导入</el-button>
+        <el-button type="success" @click="handleExport" style="margin-left: auto"><el-icon><Download /></el-icon> 导出</el-button>
+      </div>
     </el-card>
 
-    <el-card class="card-container">
-      <el-table :data="tickets" v-loading="loading" empty-text="暂无工单数据" @row-click="(row: any) => $router.push(`/tickets/${row.id}`)" style="cursor: pointer">
-        <el-table-column label="工单号" prop="ticketNo" width="140" />
-        <el-table-column label="标题" prop="title" show-overflow-tooltip />
-        <el-table-column label="类型" width="90">
+    <!-- 工单表格 -->
+    <el-card class="card-container table-card">
+      <el-table :data="tickets" v-loading="loading" empty-text="暂无工单数据" @row-click="(row: any) => $router.push(`/tickets/${row.id}`)" style="cursor: pointer" highlight-current-row>
+        <el-table-column label="工单号" prop="ticketNo" width="140">
           <template #default="{ row }">
-            <el-tag :type="row.type === 'NEW_BUILD' ? 'warning' : ''" size="small" effect="plain">{{ typeText(row.type) }}</el-tag>
+            <span class="ticket-no-cell">{{ row.ticketNo }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="标题" prop="title" show-overflow-tooltip min-width="200" />
+        <el-table-column label="类型" width="110">
+          <template #default="{ row }">
+            <el-tag :type="row.type === 'NEW_BUILD' ? 'warning' : row.type === 'EMERGENCY' ? 'danger' : ''" size="small" effect="plain">{{ typeText(row.type) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="优先级" width="80">
@@ -58,29 +69,31 @@
           </template>
         </el-table-column>
         <el-table-column label="指派人" width="100">
-          <template #default="{ row }">{{ row.assignee?.realName || '-' }}</template>
+          <template #default="{ row }">
+            <span :class="{'text-muted': !row.assignee}">{{ row.assignee?.realName || '-' }}</span>
+          </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="130">
+        <el-table-column label="创建时间" width="140">
           <template #default="{ row }">{{ dayjs(row.createdAt).format('MM-DD HH:mm') }}</template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button size="small" @click.stop="$router.push(`/tickets/${row.id}`)">详情</el-button>
+            <el-button size="small" type="primary" link @click.stop="$router.push(`/tickets/${row.id}`)">详情</el-button>
             <el-dropdown v-if="userStore.isManager" @command="(cmd: string) => handleAction(cmd, row)" trigger="click">
-              <el-button size="small" @click.stop>更多<el-icon><ArrowDown /></el-icon></el-button>
+              <el-button size="small" link @click.stop>更多<el-icon><ArrowDown /></el-icon></el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item v-if="row.status === 'PENDING'" command="assign">指派</el-dropdown-item>
                   <el-dropdown-item v-if="row.status === 'PENDING_REVIEW'" command="close">关闭</el-dropdown-item>
                   <el-dropdown-item v-if="['COMPLETED','CLOSED'].includes(row.status)" command="reopen">重开</el-dropdown-item>
-          <el-dropdown-item v-if="canDelete" command="delete" divided style="color: #f56c6c">🗑️ 删除</el-dropdown-item>
+                  <el-dropdown-item v-if="canDelete" command="delete" divided style="color: #f56c6c">删除</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
-      <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+      <div class="pagination-wrap">
         <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" @change="loadData" />
       </div>
     </el-card>
@@ -97,70 +110,53 @@
     </el-dialog>
 
     <!-- 智能派单弹窗 -->
-    <el-dialog v-model="dispatchVisible" title="⚡ 智能派单" width="680px" :close-on-click-modal="false">
+    <el-dialog v-model="dispatchVisible" title="⚡ 智能派单" width="680px" :close-on-click-modal="false" class="dispatch-dialog">
       <div v-if="!dispatchResult">
-        <div style="margin-bottom: 16px; padding: 14px; background: linear-gradient(135deg, #fff7e6, #fff1f0); border-radius: 10px; border: 1px solid #ffd591">
-          <div style="font-weight: 600; color: #d46b08; margin-bottom: 8px">🤖 智能分配策略</div>
-          <div style="font-size: 13px; color: #8c6800">
-            根据各区域工单数量，按技术员当前工作量均衡分配。优先分配紧急工单，同区域工单尽量分配给同一技术员。
-          </div>
+        <div class="dispatch-strategy">
+          <div class="strategy-title">🤖 智能分配策略</div>
+          <div class="strategy-desc">根据各区域工单数量，按技术员当前工作量均衡分配。优先分配紧急工单，同区域工单尽量分配给同一技术员。</div>
         </div>
 
-        <div style="margin-bottom: 12px; font-weight: 600; color: #1a1a2e">
-          选择参与派单的技术员 <span style="color: #8c8c8c; font-weight: 400; font-size: 12px">（至少选1人）</span>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px">
+        <div class="dispatch-label">选择参与派单的技术员 <span class="dispatch-hint">（至少选1人）</span></div>
+        <div class="tech-grid">
           <div
             v-for="tech in technicians" :key="tech.id"
             @click="toggleDispatchTech(tech.id)"
-            :style="{
-              padding: '10px 18px', borderRadius: '10px', cursor: 'pointer', border: '2px solid',
-              borderColor: dispatchSelected.includes(tech.id) ? '#1890ff' : '#e8e8e8',
-              background: dispatchSelected.includes(tech.id) ? '#e6f7ff' : '#fff',
-              transition: 'all 0.2s'
-            }"
+            class="tech-card"
+            :class="{'tech-card-selected': dispatchSelected.includes(tech.id)}"
           >
-            <div style="display: flex; align-items: center; gap: 8px">
-              <div :style="{
-                width: '20px', height: '20px', borderRadius: '4px', border: '2px solid',
-                borderColor: dispatchSelected.includes(tech.id) ? '#1890ff' : '#d9d9d9',
-                background: dispatchSelected.includes(tech.id) ? '#1890ff' : '#fff',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '12px'
-              }">{{ dispatchSelected.includes(tech.id) ? '✓' : '' }}</div>
-              <span style="font-weight: 600">{{ tech.realName }}</span>
-              <el-tag size="small" type="info">{{ tech.activeTickets || 0 }} 单</el-tag>
+            <div class="tech-card-inner">
+              <div class="tech-checkbox" :class="{'tech-checkbox-checked': dispatchSelected.includes(tech.id)}">
+                <span v-if="dispatchSelected.includes(tech.id)">✓</span>
+              </div>
+              <span class="tech-name">{{ tech.realName }}</span>
+              <el-tag size="small" type="info" class="tech-count">{{ tech.activeTickets || 0 }} 单</el-tag>
             </div>
           </div>
         </div>
 
-        <div v-if="dispatchSelected.length > 0" style="padding: 12px; background: #f6ffed; border-radius: 8px; border: 1px solid #b7eb8f">
-          <div style="font-size: 13px; color: #389e0d">
-            已选 {{ dispatchSelected.length }} 人 · 待分配工单将按工作量均衡分配
-          </div>
+        <div v-if="dispatchSelected.length > 0" class="dispatch-summary">
+          <el-icon><CircleCheck /></el-icon>
+          已选 {{ dispatchSelected.length }} 人 · 待分配工单将按工作量均衡分配
         </div>
       </div>
 
-      <div v-else>
-        <div style="text-align: center; padding: 20px 0">
-          <div style="font-size: 48px; margin-bottom: 12px">✅</div>
-          <div style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 8px">派单完成</div>
-          <div style="color: #8c8c8c">共 {{ dispatchResult.total }} 个工单，成功分配 {{ dispatchResult.assigned }} 个</div>
-        </div>
+      <div v-else class="dispatch-result">
+        <div class="result-icon">✅</div>
+        <div class="result-title">派单完成</div>
+        <div class="result-sub">共 {{ dispatchResult.total }} 个工单，成功分配 {{ dispatchResult.assigned }} 个</div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0">
-          <div v-for="(info, id) in dispatchResult.byAssignee" :key="id"
-            style="padding: 12px; background: #f0f5ff; border-radius: 8px; text-align: center">
-            <div style="font-weight: 600; color: #1890ff; font-size: 16px">{{ info.count }}</div>
-            <div style="font-size: 13px; color: #595959">{{ info.name }}</div>
+        <div class="result-grid">
+          <div v-for="(info, id) in dispatchResult.byAssignee" :key="id" class="result-card">
+            <div class="result-count">{{ info.count }}</div>
+            <div class="result-name">{{ info.name }}</div>
           </div>
         </div>
 
-        <div v-if="dispatchResult.byRegion" style="margin-top: 12px">
-          <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 8px">按区域</div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap">
-            <el-tag v-for="(count, region) in dispatchResult.byRegion" :key="region" effect="plain">
-              {{ region }}: {{ count }} 个
-            </el-tag>
+        <div v-if="dispatchResult.byRegion" class="result-regions">
+          <div class="regions-title">按区域</div>
+          <div class="region-tags">
+            <el-tag v-for="(count, region) in dispatchResult.byRegion" :key="region" effect="plain">{{ region }}: {{ count }} 个</el-tag>
           </div>
         </div>
       </div>
@@ -175,12 +171,9 @@
 
     <!-- 导入弹窗 -->
     <el-dialog v-model="showImport" title="自适应批量导入工单" width="560px">
-      <div style="margin-bottom:16px; padding:12px; background:#f0f9ff; border-radius:8px; border:1px solid #bae6fd">
-        <p style="margin:0 0 8px; font-weight:600; color:#0369a1">📋 支持任意格式表格</p>
-        <p style="margin:0; font-size:13px; color:#64748b">
-          CSV / XLS / XLSX 均可，自动识别列名映射。<br/>
-          必填: <code>标题</code> | 可选: <code>设备编号/名称</code> <code>类型</code> <code>优先级</code> <code>描述</code> <code>负责人</code>
-        </p>
+      <div class="import-tip">
+        <div class="import-tip-title">📋 支持任意格式表格</div>
+        <div class="import-tip-desc">CSV / XLS / XLSX 均可，自动识别列名映射。<br/>必填: <code>标题</code> | 可选: <code>设备编号/名称</code> <code>类型</code> <code>优先级</code> <code>描述</code> <code>负责人</code></div>
       </div>
       <el-upload drag :auto-upload="false" :limit="1" accept=".csv,.xls,.xlsx" :on-change="onImportFile" :file-list="importFileList">
         <el-icon size="40"><Upload /></el-icon>
@@ -189,7 +182,7 @@
           <div style="font-size:12px; color:#909399; margin-top:8px">支持 .csv .xls .xlsx 格式，自动识别编码（UTF-8/GBK）</div>
         </template>
       </el-upload>
-      <div v-if="importResult" style="margin-top:16px; padding:12px; border-radius:8px;" :style="importResult.failed > 0 ? 'background:#fef3c7;border:1px solid #fcd34d' : 'background:#dcfce7;border:1px solid #86efac'">
+      <div v-if="importResult" class="import-result" :class="importResult.failed > 0 ? 'import-result-warn' : 'import-result-ok'">
         <p style="margin:0 0 4px; font-weight:600">{{ importResult.failed > 0 ? '⚠️ 部分导入' : '✅ 导入成功' }}</p>
         <p style="margin:0; font-size:13px">共 {{ importResult.totalRows }} 行，成功 {{ importResult.success }} 条{{ importResult.failed > 0 ? '，失败 ' + importResult.failed + ' 条' : '' }}</p>
         <div v-if="importResult.mapping" style="margin-top:8px; font-size:12px; color:#64748b">
@@ -427,3 +420,80 @@ onMounted(() => {
   loadData();
 });
 </script>
+
+<style scoped>
+.ticket-list-page { display: flex; flex-direction: column; gap: 16px; }
+
+/* 筛选卡片 */
+.filter-card { margin-bottom: 0; }
+.filter-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.filter-row-actions { margin-top: 16px; padding-top: 16px; border-top: 1px solid #f0f0f0; }
+.filter-group { display: flex; flex-direction: column; gap: 6px; }
+.filter-label { font-size: 12px; color: #8c8c8c; font-weight: 500; }
+.filter-actions { display: flex; gap: 8px; align-items: flex-end; }
+
+/* 表格 */
+.table-card { margin-top: 0; }
+.ticket-no-cell { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 13px; color: #8c8c8c; }
+.text-muted { color: #bfbfbf; }
+.pagination-wrap { margin-top: 16px; display: flex; justify-content: flex-end; }
+
+/* 智能派单弹窗 */
+.dispatch-strategy {
+  margin-bottom: 20px; padding: 16px 20px;
+  background: linear-gradient(135deg, #fff7e6, #fff1f0);
+  border-radius: 12px; border: 1px solid #ffd591;
+}
+.strategy-title { font-weight: 600; color: #d46b08; margin-bottom: 8px; font-size: 15px; }
+.strategy-desc { font-size: 13px; color: #8c6800; line-height: 1.6; }
+
+.dispatch-label { font-weight: 600; color: #1a1a2e; margin-bottom: 12px; }
+.dispatch-hint { color: #8c8c8c; font-weight: 400; font-size: 12px; }
+
+.tech-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.tech-card {
+  padding: 12px 20px; border-radius: 12px; cursor: pointer;
+  border: 2px solid #e8e8e8; background: #fff; transition: all 0.2s;
+}
+.tech-card:hover { border-color: #91d5ff; background: #f0f9ff; }
+.tech-card-selected { border-color: #1890ff; background: #e6f7ff; box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15); }
+.tech-card-inner { display: flex; align-items: center; gap: 10px; }
+.tech-checkbox {
+  width: 22px; height: 22px; border-radius: 6px; border: 2px solid #d9d9d9;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #fff; background: #fff; transition: all 0.2s;
+}
+.tech-checkbox-checked { background: #1890ff; border-color: #1890ff; }
+.tech-name { font-weight: 600; color: #1a1a2e; }
+.tech-count { margin-left: 2px; }
+
+.dispatch-summary {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 20px; background: #f6ffed; border-radius: 10px;
+  border: 1px solid #b7eb8f; color: #389e0d; font-size: 14px;
+}
+
+/* 派单结果 */
+.dispatch-result { text-align: center; padding: 20px 0; }
+.result-icon { font-size: 48px; margin-bottom: 12px; }
+.result-title { font-size: 20px; font-weight: 700; color: #1a1a2e; margin-bottom: 8px; }
+.result-sub { color: #8c8c8c; margin-bottom: 20px; }
+.result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+.result-card { padding: 16px; background: #f0f5ff; border-radius: 10px; text-align: center; }
+.result-count { font-weight: 700; color: #1890ff; font-size: 20px; }
+.result-name { font-size: 13px; color: #595959; margin-top: 4px; }
+.result-regions { margin-top: 16px; text-align: left; }
+.regions-title { font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 8px; }
+.region-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* 导入弹窗 */
+.import-tip {
+  margin-bottom: 16px; padding: 14px 18px;
+  background: #f0f9ff; border-radius: 10px; border: 1px solid #bae6fd;
+}
+.import-tip-title { font-weight: 600; color: #0369a1; margin-bottom: 6px; }
+.import-tip-desc { font-size: 13px; color: #64748b; line-height: 1.6; }
+.import-result { margin-top: 16px; padding: 14px; border-radius: 10px; }
+.import-result-warn { background: #fef3c7; border: 1px solid #fcd34d; }
+.import-result-ok { background: #dcfce7; border: 1px solid #86efac; }
+</style>
