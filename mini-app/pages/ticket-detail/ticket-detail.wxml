@@ -194,27 +194,59 @@
     </view>
   </view>
 
-  <!-- 备件选择弹窗 -->
+  <!-- 备件选择弹窗（搜索式） -->
   <view wx:if="{{showParts}}" class="parts-overlay" bindtap="hidePartsPicker">
-    <view class="parts-panel" catchtap="">
+    <view class="parts-panel" catchtap="noop">
       <view class="parts-header">
         <text class="card-title">选择备件</text>
         <text class="text-muted" bindtap="hidePartsPicker">关闭</text>
       </view>
-      <view wx:if="{{myStock.length === 0}}" style="padding: 40rpx; text-align: center;">
+
+      <!-- 搜索框 -->
+      <view class="parts-search-wrap">
+        <input class="parts-search-input" placeholder="搜索备件名称/编码" value="{{partsKeyword}}" bindinput="onPartsSearch" focus="{{showParts}}" />
+        <text wx:if="{{partsKeyword}}" class="parts-search-clear" bindtap="clearPartsSearch">✕</text>
+      </view>
+
+      <!-- 搜索结果列表 -->
+      <scroll-view scroll-y class="parts-result-list" wx:if="{{filteredStock.length > 0}}">
+        <view wx:for="{{filteredStock}}" wx:key="itemId" class="parts-result-item" bindtap="addPartToSelected" data-idx="{{index}}">
+          <view class="parts-result-info">
+            <text class="parts-result-name">{{item.name}}</text>
+            <text class="parts-result-code">{{item.code}}</text>
+          </view>
+          <view class="parts-result-right">
+            <text class="parts-result-stock">持有: {{item.quantity}}{{item.unit}}</text>
+            <text class="parts-result-add">+ 添加</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view wx:if="{{partsKeyword && filteredStock.length === 0}}" class="parts-empty">
+        <text class="text-muted">未找到匹配备件</text>
+      </view>
+      <view wx:if="{{!partsKeyword && filteredStock.length === 0}}" class="parts-empty">
         <text class="text-muted">个人库存为空，请先申请领用</text>
       </view>
-      <view wx:for="{{myStock}}" wx:key="itemId" class="parts-item">
-        <view style="flex: 1;">
-          <text class="item-name">{{item.name}}</text>
-          <text class="text-muted" style="font-size: 24rpx;"> 持有: {{item.quantity}}{{item.unit}}</text>
+
+      <!-- 已选备件列表 -->
+      <view wx:if="{{selectedParts.length > 0}}" class="parts-selected-section">
+        <text class="parts-selected-title">已选备件 ({{selectedParts.length}})</text>
+        <view wx:for="{{selectedParts}}" wx:key="itemId" class="parts-selected-item">
+          <view class="parts-selected-info">
+            <text class="parts-selected-name">{{item.name}}</text>
+            <text class="parts-selected-stock">库存: {{item.maxQty}}{{item.unit}}</text>
+          </view>
+          <view class="parts-selected-ctrl">
+            <view class="qty-btn" bindtap="decreasePartQty" data-idx="{{index}}">−</view>
+            <input class="qty-input-field" type="number" value="{{item.useQty}}" data-idx="{{index}}" bindinput="onSelectedQtyChange" />
+            <view class="qty-btn" bindtap="increasePartQty" data-idx="{{index}}">+</view>
+            <text class="parts-remove-btn" bindtap="removeSelectedPart" data-idx="{{index}}">✕</text>
+          </view>
         </view>
-        <input class="qty-input" type="number" value="{{item.useQty}}" data-idx="{{index}}" bindinput="onPartQtyChange" placeholder="0" />
+        <!-- 备注 -->
+        <input class="parts-remark-input" placeholder="备注（可选）" value="{{partsRemark}}" bindinput="onPartsRemarkInput" />
+        <button class="btn-primary" style="margin-top: 20rpx;" bindtap="submitUseParts">确认使用 ({{selectedParts.length}}种)</button>
       </view>
-      <view class="remark-row" style="margin-top: 16rpx;">
-        <input class="remark-input" placeholder="备注（可选）" value="{{partsRemark}}" bindinput="onPartsRemarkInput" />
-      </view>
-      <button class="btn-primary" style="margin-top: 16rpx;" bindtap="submitUseParts">确认使用</button>
     </view>
   </view>
 

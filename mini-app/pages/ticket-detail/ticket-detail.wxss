@@ -427,7 +427,39 @@
 .used-part-item:last-child { border-bottom: none; }
 .part-name { font-size: 28rpx; color: #1a1a2e; }
 .part-qty { font-size: 28rpx; color: #1890ff; font-weight: 600; }
+
+/* 备件弹窗 */
 .parts-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: flex-end; }
-.parts-panel { background: #fff; border-radius: 24rpx 24rpx 0 0; padding: 32rpx; width: 100%; max-height: 80vh; overflow-y: auto; }
-.parts-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
-.parts-item { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 0; border-bottom: 1rpx solid #f5f5f5; }
+.parts-panel { background: #fff; border-radius: 24rpx 24rpx 0 0; padding: 32rpx; width: 100%; max-height: 85vh; display: flex; flex-direction: column; }
+.parts-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; flex-shrink: 0; }
+
+/* 搜索框 */
+.parts-search-wrap { position: relative; margin-bottom: 16rpx; flex-shrink: 0; }
+.parts-search-input { width: 100%; background: #f5f7fa; border: 2rpx solid #e4e7ed; border-radius: 12rpx; padding: 16rpx 60rpx 16rpx 24rpx; font-size: 28rpx; box-sizing: border-box; height: 80rpx; }
+.parts-search-clear { position: absolute; right: 20rpx; top: 50%; transform: translateY(-50%); color: #c0c4cc; font-size: 28rpx; padding: 8rpx; }
+
+/* 搜索结果 */
+.parts-result-list { max-height: 300rpx; flex-shrink: 0; }
+.parts-result-item { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid #f5f5f5; }
+.parts-result-item:active { background: #f5f7fa; }
+.parts-result-info { flex: 1; }
+.parts-result-name { font-size: 28rpx; color: #1a1a2e; font-weight: 500; display: block; }
+.parts-result-code { font-size: 22rpx; color: #909399; display: block; margin-top: 4rpx; }
+.parts-result-right { text-align: right; flex-shrink: 0; margin-left: 16rpx; }
+.parts-result-stock { font-size: 24rpx; color: #606266; display: block; }
+.parts-result-add { font-size: 24rpx; color: #1890ff; font-weight: 500; display: block; margin-top: 4rpx; }
+.parts-empty { padding: 40rpx; text-align: center; }
+
+/* 已选备件 */
+.parts-selected-section { margin-top: 20rpx; border-top: 2rpx solid #e4e7ed; padding-top: 20rpx; flex-shrink: 0; }
+.parts-selected-title { font-size: 26rpx; color: #606266; font-weight: 600; display: block; margin-bottom: 12rpx; }
+.parts-selected-item { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 0; border-bottom: 1rpx solid #f5f5f5; }
+.parts-selected-info { flex: 1; }
+.parts-selected-name { font-size: 28rpx; color: #1a1a2e; font-weight: 500; display: block; }
+.parts-selected-stock { font-size: 22rpx; color: #909399; display: block; margin-top: 4rpx; }
+.parts-selected-ctrl { display: flex; align-items: center; gap: 8rpx; flex-shrink: 0; }
+.qty-btn { width: 56rpx; height: 56rpx; border-radius: 8rpx; background: #f5f7fa; border: 1rpx solid #dcdfe6; display: flex; align-items: center; justify-content: center; font-size: 32rpx; color: #606266; font-weight: 600; }
+.qty-btn:active { background: #e4e7ed; }
+.qty-input-field { width: 80rpx; height: 56rpx; text-align: center; border: 1rpx solid #dcdfe6; border-radius: 8rpx; font-size: 28rpx; background: #fff; }
+.parts-remove-btn { color: #f56c6c; font-size: 28rpx; margin-left: 12rpx; padding: 8rpx; }
+.parts-remark-input { width: 100%; background: #f5f7fa; border: 2rpx solid #e4e7ed; border-radius: 12rpx; padding: 16rpx 24rpx; font-size: 28rpx; margin-top: 16rpx; box-sizing: border-box; height: 80rpx; }
