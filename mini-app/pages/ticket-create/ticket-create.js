@@ -43,7 +43,10 @@ Page({
     this._requestCameraAuth();
     this._loadLocationInfo();
     this._loadUsers();
-    try { const c = wx.getStorageSync('create_photos_cache'); if (c && c.length) this.setData({ photos: c }); } catch(e) {}
+  },
+
+  onUnload() {
+    this._cleanAllTempFiles();
   },
 
   // 加载用户列表（负责人选择）
@@ -217,12 +220,20 @@ Page({
       this.setData({ photos });
       for (let i = baseIdx; i < photos.length; i++) { try { const wm = await this.addWatermark(photos[i]); if (wm !== photos[i]) photos[i] = wm; } catch(err) {} }
       this.setData({ photos: [...photos] });
-      try { wx.setStorageSync('create_photos_cache', photos); } catch(e) {}
     } catch(e) { if (e.errMsg && e.errMsg.indexOf('cancel') === -1) wx.showToast({ title: '拍照失败', icon: 'none' }); }
   },
 
-  removePhoto(e) { const idx = e.currentTarget.dataset.idx; const photos = [...this.data.photos]; photos.splice(idx, 1); this.setData({ photos }); try { wx.setStorageSync('create_photos_cache', photos); } catch(e) {} },
+  removePhoto(e) { const idx = e.currentTarget.dataset.idx; const photos = [...this.data.photos]; const removed = photos.splice(idx, 1)[0]; this.setData({ photos }); this._cleanTempFile(removed); },
   previewImage(e) { wx.previewImage({ urls: this.data.photos, current: e.currentTarget.dataset.src }); },
+
+  // 清理临时文件
+  _cleanTempFile(path) {
+    if (!path) return;
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
+  },
+  _cleanAllTempFiles() {
+    for (const p of this.data.photos) this._cleanTempFile(p);
+  },
 
   async uploadPhotos(filePaths) {
     const urls = [];
@@ -252,10 +263,12 @@ Page({
         url: '/tickets', method: 'POST',
         data: { ...this.data.form, photos: photoUrls, assigneeId: this.data.form.assigneeId || undefined },
       });
-      if (this.data.form.type === 'NEW_BUILD' && res.data?.id) { try { wx.removeStorageSync('create_photos_cache'); } catch(e) {}
-      wx.redirectTo({ url: '/pages/ticket-steps/ticket-steps?id=' + res.data.id }); return; }
+      if (this.data.form.type === 'NEW_BUILD' && res.data?.id) {
+        this._cleanAllTempFiles();
+        wx.redirectTo({ url: '/pages/ticket-steps/ticket-steps?id=' + res.data.id }); return;
+      }
       wx.showToast({ title: '创建成功', icon: 'success' });
-      try { wx.removeStorageSync('create_photos_cache'); } catch(e) {}
+      this._cleanAllTempFiles();
       setTimeout(() => wx.navigateBack(), 1000);
     } catch(err) {} finally { this.setData({ submitting: false }); }
   },

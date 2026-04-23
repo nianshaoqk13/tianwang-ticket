@@ -73,6 +73,15 @@
   color: #8c8c8c;
 }
 
+.bind-hint {
+  margin-top: 12rpx;
+  padding: 8rpx 24rpx;
+  background: rgba(255, 152, 0, 0.15);
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  color: #e6a23c;
+}
+
 /* 统计 */
 .stats-section {
   display: grid;

@@ -7,11 +7,10 @@ Page({
     password: '',
     loading: false,
     showPassword: false,
-    // 绑定微信
+    // 绑定弹窗
     showBindModal: false,
     bindUsername: '',
     bindPassword: '',
-    wxCode: '',
   },
 
   onShow() {
@@ -63,39 +62,29 @@ Page({
         data: { code: loginRes.code },
       });
 
-      if (res.data.needsBinding) {
-        // 未绑定，弹出绑定对话框
-        this.setData({
-          showBindModal: true,
-          wxCode: loginRes.code,
-          loading: false,
-    showPassword: false,
-        });
-        return;
-      }
-
-      // 已绑定，直接登录
       app.globalData.token = res.data.token;
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
 
-      if (res.data.isWxAccount) {
-        // wx_ 自动创建的账号，提示绑定
+      if (res.data.isNewUser || (res.data.user.username && res.data.user.username.startsWith('wx_'))) {
+        // 临时账号，提示绑定
         wx.showModal({
-          title: '绑定系统账号',
-          content: '当前使用微信临时账号，是否绑定到正式系统账号？',
+          title: '微信登录成功',
+          content: '当前为微信临时账号，建议绑定已有系统账号以便管理。是否现在绑定？',
           confirmText: '去绑定',
+          cancelText: '稍后再说',
           success: (r) => {
             if (r.confirm) {
-              this.setData({ showBindModal: true, wxCode: loginRes.code });
+              this.setData({ showBindModal: true, bindUsername: '', bindPassword: '' });
             } else {
               wx.switchTab({ url: '/pages/index/index' });
             }
           },
         });
       } else {
-        wx.switchTab({ url: '/pages/index/index' });
+        wx.showToast({ title: '登录成功', icon: 'success' });
+        setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 500);
       }
     } catch (err) {
       // error handled by request
@@ -111,7 +100,7 @@ Page({
     }
     this.setData({ loading: true });
     try {
-      // 重新获取微信 code（之前的可能已过期）
+      // 重新获取微信 code
       const loginRes = await wx.login();
       if (!loginRes.code) {
         wx.showToast({ title: '微信授权失败', icon: 'none' });
@@ -123,22 +112,26 @@ Page({
         method: 'POST',
         data: { code: loginRes.code, username: bindUsername, password: bindPassword },
       });
+      // 绑定成功，更新 token 和用户信息
       app.globalData.token = res.data.token;
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
+      this.setData({ showBindModal: false });
       wx.showToast({ title: '绑定成功', icon: 'success' });
-      wx.switchTab({ url: '/pages/index/index' });
-    } catch (err) {} finally {
-      this.setData({ loading: false, showBindModal: false });
+      setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 500);
+    } catch (err) {
+      // error handled by request
+    } finally {
+      this.setData({ loading: false });
     }
   },
 
-  togglePassword() { this.setData({ showPassword: !this.data.showPassword }); },
-
-  onModalTap() { /* 阻止冒泡到 mask */ },
-
   cancelBind() {
     this.setData({ showBindModal: false });
+    wx.switchTab({ url: '/pages/index/index' });
   },
+
+  togglePassword() { this.setData({ showPassword: !this.data.showPassword }); },
+  onModalTap() {},
 });

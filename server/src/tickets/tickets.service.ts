@@ -241,6 +241,10 @@ export class TicketsService {
     await this.prisma.operationLog.create({
       data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: 'CLOSED', remark: data.solution },
     });
+
+    // 同步设备状态（工单完成后设备恢复在线）
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+
     return updated;
   }
 
@@ -434,6 +438,9 @@ export class TicketsService {
         newValue: JSON.stringify({ step, status: updateData[`step${step}Status`], isEdit }),
       },
     });
+
+    // 同步设备状态（建设工单完成或步骤变更后）
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
 
     return updated;
   }

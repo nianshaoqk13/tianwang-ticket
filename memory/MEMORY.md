@@ -1664,3 +1664,73 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - v2.3.0 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.3.0.png
 - 下载包: http://yxtx.setbug.cn/uploads/mini-app-20260423094712.tar.gz
 
+
+## 📋 2026-04-23 Bug修复+UI优化+微信登录（v2.5.2）
+
+### 后端修复
+
+1. **工单完成→设备状态同步** (`tickets.service.ts`)
+   - `complete()` 方法漏了 `syncDeviceStatus` 调用，工单完结后设备卡在 MAINTENANCE/FAULT
+   - `completeStep()` 建设工单同理，也补上了 syncDeviceStatus
+   - 修复数据库中 5 台卡住的设备（DX一孵化器东门/南门/中原路师大附九中/深广大夏）
+
+2. **微信登录自动创建账号** (`auth.service.ts`)
+   - 首次微信登录自动创建 `wx_xxx` 临时账号（role=TECHNICIAN），不再返回 needsBinding
+   - 绑定已有账号时，允许从临时 wx_ 账号转移 openid 到正式账号
+   - 转移后自动禁用旧的 wx_ 账号（isActive=false）
+   - 增加微信 API 错误详细日志（errcode + errmsg）
+
+3. **工单列表支持类型筛选** — 后端已有 type 参数，前端新增类型下拉
+
+### Web 前端修复
+
+1. **地图页面** (`map/Index.vue`)
+   - 工具栏高度压缩：padding 10px→6px，搜索框宽度 220→180
+   - 数量显示加文字标签："在线 5"、"故障 3"、"离线 2"
+   - 状态筛选 class 绑定修复：`{{ }}` → `:class`（Vue3语法）
+   - 新增"查看工单"按钮：点击设备后如有活跃工单，显示绿色工单卡片可跳转
+
+2. **工单列表** (`tickets/List.vue`)
+   - 去掉"待审核"状态筛选选项
+   - 新增类型筛选下拉（故障维修/定期维护/新建建设等）
+   - 修复模板结构（dialog 嵌在 table-column 里的 bug）
+   - 类型列加了 tag 样式，NEW_BUILD 用 warning 色
+
+### 小程序修复
+
+1. **登录页** (`login.js + login.wxml`)
+   - 微信登录后如果是临时账号，弹窗提醒绑定已有系统账号
+   - 绑定弹窗内可输入系统账号密码，绑定后跳转首页
+   - "稍后再说"可跳过绑定直接进入
+
+2. **Profile 页** (`profile.wxml + profile.wxss`)
+   - 临时账号（wx_开头）显示橙色提示条："⚠️ 临时账号，点击绑定已有系统账号"
+   - 点击跳转绑定弹窗
+
+3. **工单列表** (`ticket-list.js`)
+   - 去掉"待审核"筛选
+   - 新增"🔧 新建"筛选（按 type=NEW_BUILD 筛选）
+
+### 版本记录
+| 版本 | 修复内容 |
+|------|----------|
+| v2.5.2 | 工单筛选优化+微信登录修复+设备状态同步+地图UI修复 |
+
+### 小程序上传
+- v2.5.3 已上传微信体验版（含临时文件清理）
+- 下载包: http://yxtx.setbug.cn/uploads/mini-app-202604231125.tar.gz
+
+## 📋 2026-04-23 拍照临时文件清理（v2.5.3）
+
+### 问题
+小程序拍照的临时文件（原图+水印图）通过 wx.setStorageSync 缓存路径，导致文件积累
+
+### 修复
+- ticket-create / ticket-steps / ticket-detail 三个页面统一改为：
+  - 去掉 wx.setStorageSync 缓存照片路径
+  - 删除照片时 wx.getFileSystemManager().unlink() 清理
+  - 提交后清理所有临时文件
+  - 页面 onUnload 时清理残留
+
+### 版本
+- v2.5.3 已上传微信体验版

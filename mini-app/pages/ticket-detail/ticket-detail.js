@@ -36,9 +36,11 @@ Page({
     if (options.id) {
       this.ticketId = options.id;
       this.loadDetail();
-      // 恢复上次未提交的照片
-      this._loadPhotosCache();
     }
+  },
+
+  onUnload() {
+    this._cleanAllTempFiles();
   },
 
   onShow() {
@@ -276,8 +278,6 @@ Page({
         }
       }
       this.setData({ completePhotos: [...photos] });
-      // 自动保存照片到本地缓存
-      this._savePhotosCache(photos);
     } catch (err) {
       if (err.errMsg && err.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -285,33 +285,20 @@ Page({
     }
   },
 
-  // 照片本地缓存
-  _savePhotosCache(photos) {
-    try {
-      wx.setStorageSync('ticket_photos_' + this.ticketId, photos);
-    } catch(e) {}
+  // 清理临时文件
+  _cleanTempFile(path) {
+    if (!path) return;
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
   },
-
-  _loadPhotosCache() {
-    try {
-      const cached = wx.getStorageSync('ticket_photos_' + this.ticketId);
-      if (cached && Array.isArray(cached) && cached.length > 0) {
-        this.setData({ completePhotos: cached });
-      }
-    } catch(e) {}
-  },
-
-  _clearPhotosCache() {
-    try {
-      wx.removeStorageSync('ticket_photos_' + this.ticketId);
-    } catch(e) {}
+  _cleanAllTempFiles() {
+    for (const p of (this.data.completePhotos || [])) this._cleanTempFile(p);
   },
 
   removeCompletePhoto(e) {
     const p = [...this.data.completePhotos];
-    p.splice(e.currentTarget.dataset.idx, 1);
+    const removed = p.splice(e.currentTarget.dataset.idx, 1)[0];
     this.setData({ completePhotos: p });
-    this._savePhotosCache(p);
+    this._cleanTempFile(removed);
   },
 
   previewCompletePhoto(e) {
@@ -383,7 +370,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls, longitude: loc.longitude, latitude: loc.latitude },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
-            this._clearPhotosCache();
+            this._cleanAllTempFiles();
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
@@ -395,7 +382,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
-            this._clearPhotosCache();
+            this._cleanAllTempFiles();
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },

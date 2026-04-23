@@ -48,6 +48,10 @@ Page({
     }
   },
 
+  onUnload() {
+    ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(f => this._cleanStepTempFiles(f));
+  },
+
   _requestCameraAuth() {
     wx.getSetting({
       success: (res) => {
@@ -142,15 +146,6 @@ Page({
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';
       this._loadLocationInfo(devName);
-      // 恢复照片缓存
-      ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {
-        try {
-          const cached = wx.getStorageSync('steps_photos_' + this.data.ticketId + '_' + field);
-          if (cached && Array.isArray(cached) && cached.length > 0) {
-            this.setData({ [field]: cached });
-          }
-        } catch(e) {}
-      });
     } catch(e) {} finally {
       this.setData({ loading: false });
     }
@@ -284,7 +279,6 @@ Page({
         }
       }
       this.setData({ [stepField]: [...photos] });
-      try { wx.setStorageSync('steps_photos_' + this.data.ticketId + '_' + stepField, photos); } catch(e) {}
     } catch (e) {
       if (e.errMsg && e.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -338,8 +332,18 @@ Page({
     const stepField = e.currentTarget.dataset.field;
     const idx = e.currentTarget.dataset.idx;
     const photos = [...this.data[stepField]];
-    photos.splice(idx, 1);
+    const removed = photos.splice(idx, 1)[0];
     this.setData({ [stepField]: photos });
+    this._cleanTempFile(removed);
+  },
+
+  // 清理临时文件
+  _cleanTempFile(path) {
+    if (!path) return;
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
+  },
+  _cleanStepTempFiles(stepField) {
+    for (const p of (this.data[stepField] || [])) this._cleanTempFile(p);
   },
 
   onInput(e) {
@@ -494,9 +498,9 @@ Page({
         method: 'POST',
         data: data,
       });
-      // 清除该步骤照片缓存
+      // 清除该步骤照片
       const stepField = 'step' + step + 'Photos';
-      try { wx.removeStorageSync('steps_photos_' + this.data.ticketId + '_' + stepField); } catch(e) {}
+      this._cleanStepTempFiles(stepField);
       if (this.data.editStep) {
         wx.showToast({ title: '保存成功', icon: 'success' });
         this.setData({ editStep: 0 });

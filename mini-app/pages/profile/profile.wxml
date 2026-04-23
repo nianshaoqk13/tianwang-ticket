@@ -12,6 +12,9 @@
         <text>{{userInfo.role === 'TECHNICIAN' ? '🔧 维护人员' : userInfo.role === 'MANAGER' ? '👨‍💼 运维主管' : '👑 管理员'}}</text>
       </view>
       <text class="profile-username">@{{userInfo.username}}</text>
+      <view wx:if="{{userInfo.username && userInfo.username.indexOf('wx_') === 0}}" class="bind-hint" bindtap="showBindModal">
+        <text>⚠️ 临时账号，点击绑定已有系统账号</text>
+      </view>
     </view>
   </view>
 
@@ -71,7 +74,7 @@
 
   <!-- 版本信息 -->
   <view class="version-info">
-    <text class="text-muted text-sm">月馨科技 v2.5.1</text>
+    <text class="text-muted text-sm">月馨科技 v2.5.3</text>
   </view>
 </view>
 
