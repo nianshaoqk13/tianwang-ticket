@@ -108,17 +108,17 @@
   </view>
 
   <!-- 照片 -->
-  <view class="card" wx:if="{{ticket.photos && ticket.photos.length > 0}}">
+  <view class="card" wx:if="{{ticket.attachments && ticket.attachments.length > 0}}">
     <text class="section-title">📷 现场照片</text>
     <view class="photo-grid">
       <image
-        wx:for="{{ticket.photos}}"
+        wx:for="{{ticket.attachments}}"
         wx:key="index"
-        src="{{item}}"
+        src="{{item.filePath}}"
         mode="aspectFill"
         class="photo-item"
         bindtap="previewImage"
-        data-urls="{{ticket.photos}}"
+        data-urls="{{ticket.attachmentUrls}}"
         data-current="{{index}}"
       />
     </view>

@@ -119,11 +119,9 @@ Page({
       const cls = (ticket.status || '').toLowerCase().replace(/_/g, '-');
       ticket.statusClass = 'status-bg-' + cls;
 
-      // 修复: photos 可能是 JSON 字符串
-      if (ticket.photos && typeof ticket.photos === 'string') {
-        try { ticket.photos = JSON.parse(ticket.photos); } catch(e) { ticket.photos = []; }
-      }
-      if (!Array.isArray(ticket.photos)) ticket.photos = [];
+      // 照片附件
+      if (!Array.isArray(ticket.attachments)) ticket.attachments = [];
+      ticket.attachmentUrls = ticket.attachments.map(a => a.filePath);
 
       // 修复: step1Photos/step2Photos/step3Photos 可能是 JSON 字符串
       ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {

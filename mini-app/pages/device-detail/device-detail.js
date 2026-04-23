@@ -202,7 +202,7 @@ Page({
               const photoUrl = data.data[0];
               const field = type === 'reference' ? 'referencePhoto' : 'powerPhoto';
               app.request({
-                url: '/devices/' + this.deviceId,
+                url: '/devices/' + this.deviceId + '/photos',
                 method: 'PUT',
                 data: { [field]: photoUrl },
               }).then(() => {
