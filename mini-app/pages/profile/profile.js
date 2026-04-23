@@ -8,6 +8,7 @@ Page({
     bindPassword: '',
     showBindModal: false,
     myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 },
+    userPermissions: {},
     loading: false,
   },
 
@@ -150,6 +151,7 @@ Page({
         loading: false,
         userInfo: newUser,
         myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 },
+    userPermissions: {},
       });
       wx.showToast({ title: '绑定成功！' + newUser.realName, icon: 'success' });
       // 重新加载统计
@@ -167,7 +169,9 @@ Page({
   async loadPermissions() {
     try {
       const res = await app.request({ url: '/permissions/check' });
-      app.globalData.userPermissions = res.data || {};
+      const perms = res.data || {};
+      app.globalData.userPermissions = perms;
+      this.setData({ userPermissions: perms });
     } catch(e) {}
   },
 
