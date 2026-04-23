@@ -79,4 +79,7 @@
   </view>
 </view>
 
+  <!-- 水印Canvas -->
+  <canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />
+
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;"><text>加载中...</text></view>

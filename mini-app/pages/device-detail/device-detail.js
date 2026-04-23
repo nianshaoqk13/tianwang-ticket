@@ -81,4 +81,143 @@ Page({
   editDevice() {
     wx.navigateTo({ url: "/pages/device-edit/device-edit?id=" + this.deviceId });
   },
+  // ===== 设备照片功能 =====
+  _cachedWmInfo: null,
+
+  _loadLocationInfo() {
+    const d = this.data.device || {};
+    const userInfo = app.globalData.userInfo || {};
+    const baseInfo = { deviceName: d.name || '', userName: userInfo.realName || '' };
+    wx.getLocation({
+      type: 'gcj02',
+      success: (loc) => {
+        baseInfo.latitude = loc.latitude;
+        baseInfo.longitude = loc.longitude;
+        wx.request({
+          url: app.globalData.API_BASE + '/location/reverse-geocode',
+          data: { longitude: loc.longitude, latitude: loc.latitude },
+          success: (res) => {
+            if (res.data && res.data.code === 0 && res.data.data) baseInfo.locationName = res.data.data.address || '';
+            this._cachedWmInfo = baseInfo;
+          },
+          fail: () => { this._cachedWmInfo = baseInfo; },
+        });
+      },
+      fail: () => { this._cachedWmInfo = baseInfo; },
+    });
+  },
+
+  addWatermark(filePath) {
+    return new Promise((resolve) => {
+      const query = wx.createSelectorQuery();
+      query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
+        if (!res || !res[0] || !res[0].node) { resolve(filePath); return; }
+        const canvas = res[0].node;
+        const ctx = canvas.getContext('2d');
+        const img = canvas.createImage();
+        img.onload = () => {
+          try {
+            const MAX = 1280;
+            let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            if (w > MAX || h > MAX) { const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
+            canvas.width = w; canvas.height = h;
+            ctx.drawImage(img, 0, 0, w, h);
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const timeStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            const info = this._cachedWmInfo || {};
+            const lines = ['设备: ' + (info.deviceName || '—'), '时间: ' + timeStr, '地点: ' + (info.locationName || '—'), '操作人: ' + (info.userName || '—')];
+            const fontSize = Math.max(Math.round(w * 0.028), 14);
+            const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.fillRect(0, h - barH, w, barH);
+            ctx.fillStyle = '#fff';
+            ctx.font = fontSize + 'px sans-serif';
+            ctx.textBaseline = 'top';
+            let y = h - barH + Math.round(fontSize * 0.6);
+            for (const line of lines) { ctx.fillText(line, Math.round(fontSize * 0.8), y); y += Math.round(fontSize * 1.4); }
+            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.85, success: r => resolve(r.tempFilePath), fail: () => resolve(filePath) }, this);
+          } catch(e) { resolve(filePath); }
+        };
+        img.onerror = () => resolve(filePath);
+        img.src = filePath;
+      });
+    });
+  },
+
+  async takePhoto(e) {
+    const type = e.currentTarget.dataset.type;
+    try {
+      const res = await wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['camera'], camera: 'back' });
+      let path = res.tempFiles[0].tempFilePath;
+      wx.showLoading({ title: '处理中...' });
+      path = await this.addWatermark(path);
+      await this._uploadAndSave(type, path);
+      wx.hideLoading();
+    } catch(e) {
+      wx.hideLoading();
+      if (!e.errMsg || !e.errMsg.includes('cancel')) wx.showToast({ title: '拍照失败', icon: 'none' });
+    }
+  },
+
+  retakePhoto(e) {
+    const type = e.currentTarget.dataset.type;
+    wx.showActionSheet({
+      itemList: ['重新拍照', '从相册选择'],
+      success: async (res) => {
+        const sourceType = res.tapIndex === 0 ? ['camera'] : ['album'];
+        try {
+          const media = await wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType });
+          let path = media.tempFiles[0].tempFilePath;
+          wx.showLoading({ title: '处理中...' });
+          path = await this.addWatermark(path);
+          await this._uploadAndSave(type, path);
+          wx.hideLoading();
+        } catch(e) {
+          wx.hideLoading();
+          if (!e.errMsg || !e.errMsg.includes('cancel')) wx.showToast({ title: '操作失败', icon: 'none' });
+        }
+      },
+    });
+  },
+
+  previewPhoto(e) {
+    const type = e.currentTarget.dataset.type;
+    const d = this.data.device;
+    const url = type === 'reference' ? d.referencePhoto : d.powerPhoto;
+    if (url) wx.previewImage({ current: url, urls: [url] });
+  },
+
+  _uploadAndSave(type, filePath) {
+    return new Promise((resolve, reject) => {
+      wx.uploadFile({
+        url: app.globalData.API_BASE + '/upload',
+        filePath,
+        name: 'files',
+        header: { Authorization: 'Bearer ' + app.globalData.token },
+        success: (res) => {
+          try {
+            const data = JSON.parse(res.data);
+            if (data.data && data.data.length > 0) {
+              const photoUrl = data.data[0];
+              const field = type === 'reference' ? 'referencePhoto' : 'powerPhoto';
+              app.request({
+                url: '/devices/' + this.deviceId,
+                method: 'PUT',
+                data: { [field]: photoUrl },
+              }).then(() => {
+                wx.showToast({ title: '上传成功', icon: 'success' });
+                this.loadDetail();
+                resolve();
+              }).catch(() => {
+                wx.showToast({ title: '保存失败', icon: 'none' });
+                reject();
+              });
+            } else { reject(); }
+          } catch(e) { reject(); }
+        },
+        fail: () => { wx.showToast({ title: '上传失败', icon: 'none' }); reject(); },
+      });
+    });
+  },
 });
