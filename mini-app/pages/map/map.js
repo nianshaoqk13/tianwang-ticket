@@ -19,7 +19,7 @@ const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt',
   'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count', '_cluster', '_devices']);
 
 // 限制最大显示 markers 数量，超出时按距离截取
-const MAX_MARKERS = 500;
+const MAX_MARKERS = 5000;
 
 Page({
   data: {
@@ -276,6 +276,7 @@ Page({
     this._loadMarkers();
   },
 
+  _searchTimer: null,
   onSearchInput(e) {
     const keyword = (e.detail.value || '').trim();
     this.setData({ searchKeyword: keyword });
@@ -284,15 +285,21 @@ Page({
       this._loadMarkers();
       return;
     }
-    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], searchResults: [] });
-    this._lastSelectedIdx = -1;
-    app.request({ url: '/devices/search', data: { keyword } }).then(res => {
-      this.setData({ searchResults: res.data || [], showSearchResult: true });
-    }).catch(() => {});
+    // 防抖 300ms
+    if (this._searchTimer) clearTimeout(this._searchTimer);
+    this._searchTimer = setTimeout(() => {
+      this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
+      this._lastSelectedIdx = -1;
+      app.request({ url: '/devices/search', data: { keyword } }).then(res => {
+        this._searchResults = res.data || [];
+        this.setData({ searchResults: this._searchResults.map((d, i) => ({ ...d, _idx: i })), showSearchResult: true });
+      }).catch(() => {});
+    }, 300);
   },
 
   onResultTap(e) {
-    const device = e.currentTarget.dataset.device;
+    const idx = Number(e.currentTarget.dataset.idx);
+    const device = (this._searchResults || [])[idx];
     if (!device) return;
     this.setData({ showSearchResult: false, searchKeyword: '', searchResults: [] });
     if (!device.latitude || !device.longitude) { wx.showToast({ title: '该设备无坐标', icon: 'none' }); return; }

@@ -25,7 +25,7 @@
         wx:for="{{searchResults}}"
         wx:key="id"
         bindtap="onResultTap"
-        data-device="{{item}}"
+        data-idx="{{item._idx}}"
       >
         <view class="search-item-status status-{{item.status.toLowerCase()}}"></view>
         <view class="search-item-info">
