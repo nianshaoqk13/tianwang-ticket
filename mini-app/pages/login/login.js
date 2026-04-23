@@ -42,8 +42,12 @@ Page({
       app.globalData.userInfo = res.data.user;
       wx.setStorageSync('token', res.data.token);
       wx.setStorageSync('userInfo', res.data.user);
-      wx.switchTab({ url: '/pages/index/index' });
-    } catch (err) {} finally { this.setData({ loading: false }); }
+      wx.showToast({ title: '登录成功', icon: 'success' });
+      setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 500);
+    } catch (err) {
+      console.error('登录失败:', err);
+      // app.request already shows toast for non-0 code
+    } finally { this.setData({ loading: false }); }
   },
 
   // 微信快捷登录
@@ -113,15 +117,16 @@ Page({
         data: { code: loginRes.code, username: bindUsername, password: bindPassword },
       });
       // 绑定成功，更新 token 和用户信息
+      const newUser = res.data.user;
       app.globalData.token = res.data.token;
-      app.globalData.userInfo = res.data.user;
+      app.globalData.userInfo = newUser;
       wx.setStorageSync('token', res.data.token);
-      wx.setStorageSync('userInfo', res.data.user);
+      wx.setStorageSync('userInfo', newUser);
       this.setData({ showBindModal: false });
-      wx.showToast({ title: '绑定成功', icon: 'success' });
-      setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 500);
+      wx.showToast({ title: '绑定成功: ' + newUser.realName, icon: 'success', duration: 2000 });
+      setTimeout(() => wx.switchTab({ url: '/pages/index/index' }), 1000);
     } catch (err) {
-      // error handled by request
+      console.error('绑定失败:', err);
     } finally {
       this.setData({ loading: false });
     }

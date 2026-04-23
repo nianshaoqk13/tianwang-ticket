@@ -140,15 +140,25 @@ Page({
         data: { code: loginRes.code, username: bindUsername, password: bindPassword },
       });
       // 绑定成功，更新 token 和用户信息
+      const newUser = res.data.user;
       app.globalData.token = res.data.token;
-      app.globalData.userInfo = res.data.user;
+      app.globalData.userInfo = newUser;
       wx.setStorageSync('token', res.data.token);
-      wx.setStorageSync('userInfo', res.data.user);
-      this.setData({ showBindModal: false,
-    myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 }, userInfo: res.data.user });
-      wx.showToast({ title: '绑定成功！', icon: 'success' });
+      wx.setStorageSync('userInfo', newUser);
+      this.setData({
+        showBindModal: false,
+        loading: false,
+        userInfo: newUser,
+        myStats: { pending: 0, inProgress: 0, pendingReview: 0, total: 0 },
+      });
+      wx.showToast({ title: '绑定成功！' + newUser.realName, icon: 'success' });
+      // 重新加载统计
+      this._loadMyStats();
+      this.loadMyStats();
+      return;
     } catch(e) {
-      wx.showToast({ title: e.message || '绑定失败', icon: 'none' });
+      console.error('绑定失败:', e);
+      wx.showToast({ title: (e && e.message) || '绑定失败，请检查账号密码', icon: 'none', duration: 3000 });
     } finally {
       this.setData({ loading: false });
     }
