@@ -27,3 +27,7 @@
 .btn-red { background: #f5222d; color: #fff; }
 .btn-purple { background: #722ed1; color: #fff; }
 .btn-gray { background: #f0f0f0; color: #595959; }
+
+/* 附件展示 */
+.attach-grid { display: flex; flex-wrap: wrap; gap: 16rpx; margin-top: 12rpx; }
+.attach-img { width: 160rpx; height: 160rpx; border-radius: 12rpx; background: #f0f0f0; }

@@ -27,6 +27,14 @@
     </view>
   </view>
 
+  <!-- 附件展示 -->
+  <view class="card" wx:if="{{claim.attachments && claim.attachments.length > 0}}">
+    <text class="section-title">📎 附件</text>
+    <view class="attach-grid">
+      <image wx:for="{{claim.attachments}}" wx:key="index" class="attach-img" src="{{item}}" mode="aspectFill" bindtap="previewAttach" data-idx="{{index}}" />
+    </view>
+  </view>
+
   <view wx:if="{{canSubmit || canApprove || canPay || canCancel}}" class="bottom-bar">
     <button wx:if="{{canSubmit}}" class="btn-action btn-blue" bindtap="handleSubmit">提交</button>
     <button wx:if="{{canApprove}}" class="btn-action btn-green" bindtap="handleApprove">批准</button>

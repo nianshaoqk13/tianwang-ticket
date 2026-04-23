@@ -487,6 +487,7 @@ model ExpenseClaim {
   ticket       Ticket?       @relation(fields: [ticketId], references: [id])
 
   remark       String?
+  attachments  String[]    @default([])  // 报销附件URL列表
   items        ExpenseItem[]
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")

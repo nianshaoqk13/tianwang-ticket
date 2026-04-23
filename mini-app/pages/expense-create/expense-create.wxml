@@ -15,7 +15,7 @@
   <view class="item-card" wx:for="{{items}}" wx:key="index">
     <view class="item-header">
       <text class="item-idx">第{{index + 1}}项</text>
-      <text class="item-del" bindtap="removeItem" data-idx="{{index}}">删除</text>
+      <text class="item-del" wx:if="{{items.length > 1}}" bindtap="removeItem" data-idx="{{index}}">删除</text>
     </view>
     <view class="form-item">
       <text class="form-label">类型</text>
@@ -44,6 +44,22 @@
   <view class="total-bar">
     <text class="total-label">合计</text>
     <text class="total-amount">¥{{totalAmount}}</text>
+  </view>
+
+  <!-- 统一附件区 -->
+  <view class="section-title">📎 附件（发票/收据）</view>
+  <view class="attachment-card">
+    <view class="photo-grid">
+      <view class="photo-item" wx:for="{{attachments}}" wx:key="index">
+        <image class="photo-thumb" src="{{item.tempPath || item.url}}" mode="aspectFill" bindtap="previewPhoto" data-idx="{{index}}" />
+        <view class="photo-del" bindtap="deletePhoto" data-idx="{{index}}">✕</view>
+      </view>
+      <view class="photo-add" wx:if="{{attachments.length < 9}}" bindtap="choosePhoto">
+        <text class="photo-add-icon">📷</text>
+        <text class="photo-add-text">{{attachments.length}}/9</text>
+      </view>
+    </view>
+    <text class="photo-hint" wx:if="{{attachments.length === 0}}">点击拍照或从相册选择发票、收据照片</text>
   </view>
 
   <view class="bottom-actions">

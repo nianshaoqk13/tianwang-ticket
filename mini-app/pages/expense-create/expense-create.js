@@ -11,6 +11,7 @@ Page({
     title: '', remark: '', items: [],
     categoryOptions: CATEGORIES, categoryIndex: 0,
     totalAmount: '0.00',
+    attachments: [], // { tempPath, url, uploaded }
   },
   onLoad() { this.addItem(); },
   onTitleInput(e) { this.setData({ title: e.detail.value }); },
@@ -57,22 +58,117 @@ Page({
     const total = this.data.items.reduce((s, i) => s + (Number(i.amount) || 0), 0);
     this.setData({ totalAmount: total.toFixed(2) });
   },
+
+  // === 附件相关 ===
+  choosePhoto() {
+    const remaining = 9 - this.data.attachments.length;
+    if (remaining <= 0) return;
+    wx.chooseMedia({
+      count: remaining,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      camera: 'back',
+      success: (res) => {
+        const newPhotos = res.tempFiles.map(f => ({ tempPath: f.tempFilePath, url: '', uploaded: false }));
+        this.setData({ attachments: [...this.data.attachments, ...newPhotos] });
+      },
+    });
+  },
+  previewPhoto(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const urls = this.data.attachments.map(a => a.tempPath || a.url);
+    wx.previewImage({ current: urls[idx], urls });
+  },
+  deletePhoto(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const attachments = [...this.data.attachments];
+    const removed = attachments.splice(idx, 1)[0];
+    // 清理临时文件
+    if (removed.tempPath && !removed.uploaded) {
+      try { wx.getFileSystemManager().unlink(removed.tempPath); } catch (e) {}
+    }
+    this.setData({ attachments });
+  },
+
+  // 上传所有附件，返回 URL 数组
+  async uploadAttachments() {
+    const urls = [];
+    for (const att of this.data.attachments) {
+      if (att.uploaded && att.url) {
+        urls.push(att.url);
+        continue;
+      }
+      try {
+        const res = await new Promise((resolve, reject) => {
+          wx.uploadFile({
+            url: app.globalData.API_BASE + '/upload',
+            filePath: att.tempPath,
+            name: 'files',
+            header: { Authorization: 'Bearer ' + wx.getStorageSync('token') },
+            success: (r) => {
+              const data = JSON.parse(r.data);
+              if (data.code === 0 && data.data && data.data.length > 0) resolve(data.data[0]);
+              else reject(new Error(data.message || '上传失败'));
+            },
+            fail: reject,
+          });
+        });
+        urls.push(res);
+      } catch (e) {
+        console.warn('附件上传失败:', e.message);
+      }
+    }
+    return urls;
+  },
+
+  // 清理所有临时文件
+  cleanupTempFiles() {
+    this.data.attachments.forEach(att => {
+      if (att.tempPath && !att.uploaded) {
+        try { wx.getFileSystemManager().unlink(att.tempPath); } catch (e) {}
+      }
+    });
+  },
+
   async saveDraft() {
     if (!this.data.title) { wx.showToast({ title: '请填写标题', icon: 'none' }); return; }
+    wx.showLoading({ title: '保存中...' });
     try {
-      await app.request({ url: '/expenses', method: 'POST', data: { title: this.data.title, remark: this.data.remark, items: this.data.items } });
+      const attachmentUrls = await this.uploadAttachments();
+      await app.request({
+        url: '/expenses', method: 'POST',
+        data: { title: this.data.title, remark: this.data.remark, items: this.data.items, attachments: attachmentUrls },
+      });
+      wx.hideLoading();
+      this.cleanupTempFiles();
       wx.showToast({ title: '已保存', icon: 'success' });
       setTimeout(() => wx.navigateBack(), 800);
-    } catch(e) {}
+    } catch (e) {
+      wx.hideLoading();
+      wx.showToast({ title: e.message || '保存失败', icon: 'none' });
+    }
   },
   async saveAndSubmit() {
     if (!this.data.title) { wx.showToast({ title: '请填写标题', icon: 'none' }); return; }
     if (this.data.items.some(i => !i.amount || Number(i.amount) <= 0)) { wx.showToast({ title: '请填写所有金额', icon: 'none' }); return; }
+    wx.showLoading({ title: '提交中...' });
     try {
-      const res = await app.request({ url: '/expenses', method: 'POST', data: { title: this.data.title, remark: this.data.remark, items: this.data.items } });
+      const attachmentUrls = await this.uploadAttachments();
+      const res = await app.request({
+        url: '/expenses', method: 'POST',
+        data: { title: this.data.title, remark: this.data.remark, items: this.data.items, attachments: attachmentUrls },
+      });
       await app.request({ url: '/expenses/' + res.data.id + '/submit', method: 'POST' });
+      wx.hideLoading();
+      this.cleanupTempFiles();
       wx.showToast({ title: '已提交', icon: 'success' });
       setTimeout(() => wx.navigateBack(), 800);
-    } catch(e) {}
+    } catch (e) {
+      wx.hideLoading();
+      wx.showToast({ title: e.message || '提交失败', icon: 'none' });
+    }
+  },
+  onUnload() {
+    this.cleanupTempFiles();
   },
 });

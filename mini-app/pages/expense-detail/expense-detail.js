@@ -63,4 +63,10 @@ Page({
       }
     });
   },
+
+  previewAttach(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const urls = this.data.claim.attachments || [];
+    wx.previewImage({ current: urls[idx], urls });
+  },
 });

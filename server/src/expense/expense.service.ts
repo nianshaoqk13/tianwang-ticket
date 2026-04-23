@@ -77,6 +77,7 @@ export class ExpenseService {
         creatorId: userId,
         ticketId: data.ticketId || null,
         remark: data.remark || null,
+        attachments: data.attachments || [],
         items: {
           create: (data.items || []).map((item: any) => ({
             category: item.category,
@@ -108,6 +109,7 @@ export class ExpenseService {
         totalAmount,
         ticketId: data.ticketId || null,
         remark: data.remark || null,
+        attachments: data.attachments || [],
         status: 'DRAFT',
         items: {
           create: (data.items || []).map((item: any) => ({
