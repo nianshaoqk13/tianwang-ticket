@@ -20,11 +20,22 @@ export class TicketsService {
   // 同步设备状态
   private async syncDeviceStatus(deviceId: string) {
     if (!deviceId) return;
-    const openTicket = await this.prisma.ticket.findFirst({
-      where: { deviceId, status: { notIn: ['CLOSED', 'COMPLETED'] } },
+    // 查找未关闭的非建设工单
+    const faultTicket = await this.prisma.ticket.findFirst({
+      where: { deviceId, status: { notIn: ['CLOSED', 'COMPLETED'] }, type: { not: 'NEW_BUILD' } },
       select: { id: true },
     });
-    const newStatus = openTicket ? 'FAULT' : 'ONLINE';
+    // 查找未关闭的建设工单
+    const buildTicket = await this.prisma.ticket.findFirst({
+      where: { deviceId, status: { notIn: ['CLOSED', 'COMPLETED'] }, type: 'NEW_BUILD' },
+      select: { id: true },
+    });
+    let newStatus = 'ONLINE';
+    if (faultTicket) {
+      newStatus = 'FAULT';
+    } else if (buildTicket) {
+      newStatus = 'OFFLINE';  // 待新建
+    }
     await this.prisma.device.update({ where: { id: deviceId }, data: { status: newStatus as any } });
     this.logger.log(`设备 ${deviceId} 状态同步为: ${newStatus}`);
   }
