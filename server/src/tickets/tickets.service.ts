@@ -385,26 +385,80 @@ export class TicketsService {
             { code: { contains: description, mode: 'insensitive' } },
           ],
         },
-        select: { id: true, code: true, name: true, location: true, status: true },
+        select: { id: true, code: true, name: true, location: true, status: true, longitude: true, latitude: true },
         take: 5,
       });
     }
     
-    // 推荐处理人（根据当前工单负载）
+    // 推荐处理人（负载 + 位置 proximity）
     const technicians = await this.prisma.user.findMany({
       where: { role: 'TECHNICIAN', isActive: true },
       select: { id: true, username: true, realName: true },
     });
     
+    // 获取目标设备经纬度（从匹配到的设备或描述中提取）
+    let targetLng: number | null = null;
+    let targetLat: number | null = null;
+    if (matchedDevices.length > 0 && matchedDevices[0].longitude) {
+      targetLng = matchedDevices[0].longitude;
+      targetLat = matchedDevices[0].latitude;
+    }
+
     const techLoads = await Promise.all(
       technicians.map(async (t: any) => {
         const count = await this.prisma.ticket.count({
           where: { assigneeId: t.id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
         });
-        return { ...t, activeTickets: count };
+        
+        // 获取该技术员最近一次完成工单的位置
+        let lastLng: number | null = null;
+        let lastLat: number | null = null;
+        if (targetLng && targetLat) {
+          const lastTicket = await this.prisma.ticket.findFirst({
+            where: {
+              assigneeId: t.id,
+              status: 'CLOSED',
+              workLongitude: { not: null },
+              workLatitude: { not: null },
+            },
+            orderBy: { closedAt: 'desc' },
+            select: { workLongitude: true, workLatitude: true },
+          });
+          if (lastTicket) {
+            lastLng = lastTicket.workLongitude;
+            lastLat = lastTicket.workLatitude;
+          }
+        }
+        
+        // 计算距离（Haversine，单位 km）
+        let distanceKm: number | null = null;
+        if (targetLng && targetLat && lastLng && lastLat) {
+          const R = 6371;
+          const dLat = (lastLat - targetLat) * Math.PI / 180;
+          const dLng = (lastLng - targetLng) * Math.PI / 180;
+          const a = Math.sin(dLat/2)**2 + Math.cos(targetLat*Math.PI/180) * Math.cos(lastLat*Math.PI/180) * Math.sin(dLng/2)**2;
+          distanceKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        }
+        
+        return { ...t, activeTickets: count, distanceKm };
       }),
     );
-    techLoads.sort((a: any, b: any) => a.activeTickets - b.activeTickets);
+    
+    // 综合评分：负载权重 0.6 + 距离权重 0.4（无距离数据时仅按负载）
+    const maxLoad = Math.max(...techLoads.map(t => t.activeTickets), 1);
+    const hasDistance = targetLng && targetLat;
+    
+    if (hasDistance) {
+      const maxDist = Math.max(...techLoads.map(t => t.distanceKm || 0), 1);
+      techLoads.forEach((t: any) => {
+        const loadScore = 1 - (t.activeTickets / maxLoad);  // 负载越低分越高
+        const distScore = t.distanceKm !== null ? 1 - (t.distanceKm / maxDist) : 0.5;  // 距离越近分越高
+        t.score = loadScore * 0.6 + distScore * 0.4;
+      });
+      techLoads.sort((a: any, b: any) => (b.score || 0) - (a.score || 0));
+    } else {
+      techLoads.sort((a: any, b: any) => a.activeTickets - b.activeTickets);
+    }
     
     return {
       type,
@@ -412,6 +466,7 @@ export class TicketsService {
       matchedDevices,
       suggestedAssignee: techLoads.length > 0 ? techLoads[0] : null,
       allTechnicians: techLoads,
+      locationHint: hasDistance ? '已根据设备位置就近推荐' : null,
     };
   }
 
