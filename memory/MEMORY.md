@@ -1460,72 +1460,9 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ---
 
-## 📋 2026-04-24 Session 工作汇总（00:00 ~ 00:21 GMT+8）
+## 📋 2026-04-24 Session 工作汇总（00:27-01:05 GMT+8）
 
-**Commits: 3cce6ad → 56fc63e**
-
-### 做了什么
-- **在线率排除建设设备**：2025天网新建/天网新建2026 不计入在线率，77% → 99.8%
-- **各项目在线率分开统计**：按「区域-项目」格式展示（经开区-天网维护 100%）
-- **新建工单排除统计**：NEW_BUILD 完成前不计入超时/离线/故障统计
-- **请求协助功能**：后端 API + 小程序/Web 前端 + Prisma 模型
-- **设备工单历史**：后端 API + 小程序设备详情历史卡片
-- **协助人统计**：报表+仪表盘+CSV 导出计入协助人
-- **每日报表改为 XLSX+Word**：exceljs 生成 Excel（4 sheet，带筛选+颜色），docx 生成 Word 总结
-- **企业微信 webhook 发文件**：上传文件拿 media_id，再发文件消息
-- **报表项目在线率逐行显示**
-- **Web 管理端 UI 重做**：工单详情/列表/地图页
-- **小程序 UI 重做**：审批/库存/报销 9 个页面
-
-### 关键经验
-- 企业微信 webhook markdown 最大 4096 字节，超限 errcode 40058
-- 企业微信 webhook 支持发文件：先 upload_media 拿 media_id，再发 file 消息
-- exceljs 生成 XLSX 支持样式/筛选/冻结/颜色，docx 生成 Word 支持表格/颜色
-- 市区项目智能派单聚类半径 1.5km，指数衰减评分
-- Prisma 新增字段用 @default() 保证向后兼容
-- el-progress color 用函数绑定比三元表达式更可靠
-- 新建工单应排除在超时/故障/离线统计之外
-
-### 定时任务
-- 每天 10:00 早报（XLSX + Word + 文字摘要）
-- 每天 18:00 晚报（XLSX + Word + 文字摘要）
-- Webhook：企业微信群机器人
-
-## 📋 2026-04-24 Session 工作汇总（00:27-00:36 GMT+8）
-
-**Commit: (pending)** — feat: 工单处理方案编辑+日报链路问题明细+早报改10点
-
-### 做了什么
-
-#### 1. 早报时间调整
-- OpenClaw cron 早报从 08:00 改为 10:00
-- MEMORY.md / HANDOVER.md 已同步更新
-
-#### 2. 工单处理方案编辑（Web管理端）
-- Detail.vue 新增「处理方案」按钮（CLOSED/COMPLETED/PENDING_REVIEW/IN_PROGRESS 状态可见）
-- 点击弹出编辑对话框，可修改处理方案
-- 无处理方案时显示「点击添加处理方案」引导文字
-- 后端 tickets.service.ts update 方法新增 solution 字段支持
-
-#### 3. 日报链路问题明细
-- daily-report.js 新增查询：处理方案(solution)以「链路」开头的已关闭工单
-- XLSX 新增 Sheet「链路问题明细」（工单号/标题/处理方案/设备/指派人/时间）
-- Word 新增第五节「链路问题明细」
-- Markdown 摘要新增链路问题工单列表
-- 企业微信已测试发送成功
-
-### 涉及文件
-| 文件 | 改动 |
-|------|------|
-| server/src/tickets/tickets.service.ts | update 方法新增 solution 字段 |
-| web-admin/src/views/tickets/Detail.vue | 处理方案编辑按钮+对话框 |
-| scripts/daily-report.js | 链路问题明细查询+XLSX/Word/MD输出 |
-
-*最后更新: 2026-04-24 00:36 GMT+8*
-
-## 📋 2026-04-24 Session 工作汇总（00:27-00:49 GMT+8）
-
-**Commits: e4eb158 → 829b313**
+**Commits: e4eb158 → 028c8f7（7 commits）**
 
 ### 做了什么
 
@@ -1536,45 +1473,57 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - 新增 Prisma model SolutionTemplate（id/name/category/sortOrder/isActive）
 - 新增后端 SolutionsModule：GET/POST/PUT/DELETE /api/solutions
 - Web管理端新增「处理方案」页面：分类筛选（链路/电力/设备/其他）、增删改查、启用禁用
-- 小程序 ticket-detail 提交完成时从 API 动态加载方案列表，不再硬编码
+- 小程序 ticket-detail 提交完成时从 API 动态加载方案列表，按分类分组显示（🔗/⚡/📹/📋）
 - 预置 17 个方案模板
 
-#### 3. 报表全面升级（8 Sheet）
+#### 3. 报表全面升级（8 Sheet + 月报）
+- Sheet0 今日完结工单（第一个 sheet，所有关闭工单+处理方案，链路问题紫色高亮）
 - Sheet1 工单明细（18列：含区域/项目/设备IP/耗时/是否超时）
 - Sheet2 各项目在线率（9列：含区域/维护中/有效设备）
 - Sheet3 技术员工作量（10列：含待审核/平均耗时）
 - Sheet4 超时工单（11列：含区域/项目/设备信息）
 - Sheet5 链路问题明细（13列）
 - Sheet6 协助工单（9列）
-- Sheet7 设备状态明细（11列：全部有效设备）
+- Sheet7 设备状态明细（11列）
 - Sheet8 月度统计（仅月报，按区域-项目分组）
 - 所有表格含区域+项目列，XLSX 表头带自动筛选
+- 月报定时：每月 28-31 日 18:30
 
-#### 4. 月报定时任务
-- 每月 28-31 日 18:30 自动发送月报
-- node scripts/daily-report.js monthly
-- 包含月度按区域-项目统计
+#### 4. 日报时区修复 🔴
+- **问题**：凌晨跑日报时查的是次日数据（UTC 日期偏移），今日完结工单 sheet 全空
+- **根因**：`new Date().toISOString().slice(0,10)` 返回 UTC 日期，凌晨 00:00-08:00 GMT+8 时 UTC 还是前一天
+- **修复**：`today()` 改用本地日期方法（getFullYear/getMonth/getDate），不用 toISOString
 
 #### 5. 微信用户僵尸账号修复 🔴
-- **问题**：每次微信绑定系统账号后，临时 wx_ 账号只是被禁用(isActive=false)而非删除，导致僵尸账号越积越多
-- **修复1**：bindWxAccount 中改为直接 prisma.user.delete() 删除临时 wx_ 账号
-- **修复2**：wxLogin 中新增检查——如果有同 openid 的禁用账号，直接复用(isActive=true)而非创建新账号
-- **清理**：删除数据库中所有 isActive=false 的 wx_ 账号
-- **根因**：之前设计时考虑「保留数据」所以用禁用，但 wx_ 临时账号没有实际业务数据，应该直接删除
+- **问题**：绑定后临时 wx_ 账号只是禁用而非删除，越积越多
+- **修复**：bindWxAccount 改为 prisma.user.delete()；wxLogin 新增复用禁用账号逻辑
+- **清理**：数据库中所有 isActive=false 的 wx_ 账号已删除
 
-### 涉及文件
+#### 6. WXML 标签平衡修复
+- ticket-create/ticket-list/map 三个文件各有一个多余 `</view>`，已删除
+- 全部 CRLF 已清理
+
+### 涉及文件（16 文件，+999 -158）
 | 文件 | 改动 |
 |------|------|
 | server/prisma/schema.prisma | 新增 SolutionTemplate model |
-| server/src/solutions/* | 新增3个文件（module/controller/service）|
+| server/src/solutions/* | 新增3个文件 |
 | server/src/app.module.ts | 注册 SolutionsModule |
-| server/src/auth/auth.service.ts | 微信绑定删除+复用逻辑 |
+| server/src/auth/auth.service.ts | 微信绑定删除+复用 |
+| server/src/tickets/tickets.service.ts | update 支持 solution |
 | web-admin/src/views/solutions/Index.vue | 处理方案管理页面 |
-| web-admin/src/router/index.ts | 新增 solutions 路由 |
-| web-admin/src/layouts/MainLayout.vue | 新增处理方案菜单 |
+| web-admin/src/views/tickets/Detail.vue | 处理方案编辑按钮 |
+| web-admin/src/router/index.ts | 新增路由 |
+| web-admin/src/layouts/MainLayout.vue | 新增菜单 |
 | web-admin/src/api/index.ts | 新增 solutionApi |
-| mini-app/pages/ticket-detail/ticket-detail.js | 方案从API加载 |
-| scripts/daily-report.js | 全面重写（8 Sheet+月报）|
+| mini-app/pages/ticket-detail/ticket-detail.js | 方案从API加载+分类显示 |
+| mini-app/pages/ticket-detail/ticket-detail.wxml | 方案选择器显示优化 |
+| mini-app/pages/ticket-create/ticket-create.wxml | WXML标签修复 |
+| mini-app/pages/ticket-list/ticket-list.wxml | WXML标签修复 |
+| mini-app/pages/map/map.wxml | WXML标签修复 |
+| scripts/daily-report.js | 全面重写+时区修复+今日完结 |
 
-*最后更新: 2026-04-24 00:49 GMT+8*
-*Git HEAD: 829b313*
+
+*最后更新: 2026-04-24 01:05 GMT+8*
+*Git HEAD: 028c8f7*
+*系统状态: 后端在线，处理方案管理+报表全面升级+微信账号修复已上线*

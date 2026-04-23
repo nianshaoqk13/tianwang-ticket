@@ -90,3 +90,4 @@
   <view wx:if="{{hasMore && tickets.length > 0}}" class="load-more" bindtap="loadMore">
     <text class="text-muted">{{loading ? '加载中...' : '加载更多'}}</text>
   </view>
+</view>
