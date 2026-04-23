@@ -89,6 +89,9 @@ export class UsersService {
   async delete(id: string) {
     // Hard delete - clean up related records first, then delete user
     await this.prisma.$transaction([
+      // 报销单：解绑创建人
+      this.prisma.expenseClaim.updateMany({ where: { creatorId: id }, data: { creatorId: null } }),
+      this.prisma.expenseClaim.updateMany({ where: { approverId: id }, data: { approverId: null } }),
       // 工单：解绑创建人和指派人
       this.prisma.ticket.updateMany({ where: { creatorId: id }, data: { creatorId: null } }),
       this.prisma.ticket.updateMany({ where: { assigneeId: id }, data: { assigneeId: null } }),

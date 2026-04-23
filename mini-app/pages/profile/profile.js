@@ -77,7 +77,7 @@ Page({
     wx.navigateTo({ url: '/pages/inventory-check/inventory-check' });
   },
 
-  goMyStock() {
+  goToMyStock() {
     wx.navigateTo({ url: '/pages/my-stock/my-stock' });
   },
 

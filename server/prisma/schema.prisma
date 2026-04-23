@@ -154,8 +154,8 @@ model Ticket {
 
   deviceId      String?        @map("device_id")
   device        Device?        @relation(fields: [deviceId], references: [id])
-  creatorId     String         @map("creator_id")
-  creator       User           @relation("TicketCreator", fields: [creatorId], references: [id])
+  creatorId     String?        @map("creator_id")
+  creator       User?          @relation("TicketCreator", fields: [creatorId], references: [id])
   assigneeId    String?        @map("assignee_id")
   assignee      User?          @relation("TicketAssignee", fields: [assigneeId], references: [id])
 
