@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && chmod -R 644 dist/ && chmod 755 dist/ dist/assets/",
     "preview": "vite preview"
   },
   "dependencies": {
