@@ -575,6 +575,11 @@ export class TicketsService {
     { field: 'deadline', patterns: ['截止时间', 'deadline', '期限'] },
   ];
 
+  private readonly TYPE_MAP_REVERSE: Record<string, string> = {
+    FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
+    INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他',
+  };
+
   private readonly TYPE_MAP: Record<string, string> = {
     '故障维修': 'FAULT_REPAIR', '故障': 'FAULT_REPAIR', '维修': 'FAULT_REPAIR',
     '定期维护': 'REGULAR_MAINT', '维护': 'REGULAR_MAINT', '巡检': 'INSPECTION',
@@ -630,9 +635,21 @@ export class TicketsService {
       }
     }
 
-    // 标题是必填
+    // 标题是必填 — 智能推断
     if (mapping['title'] === undefined) {
-      throw new Error('无法识别标题列，请确保表头包含"标题"、"工单标题"、"名称"等关键词');
+      // 没有明确的标题列，尝试从其他列推断
+      // 优先级：设备名称 > 设备编号 > 描述 > 位置 > 第一列
+      const fallbacks = ['deviceName', 'deviceCode', 'description', 'location'];
+      for (const fb of fallbacks) {
+        if (mapping[fb] !== undefined) { mapping['title'] = mapping[fb]; break; }
+      }
+      // 最后兜底：用第一列
+      if (mapping['title'] === undefined && headers.length > 0) {
+        mapping['title'] = 0;
+      }
+    }
+    if (mapping['title'] === undefined) {
+      throw new Error('文件至少需要一列数据');
     }
 
     // 3. 预加载设备和用户
@@ -708,12 +725,24 @@ export class TicketsService {
         assigneeId = userMap[assigneeName];
       }
 
+      // 智能组合标题
+      let finalTitle = title;
+      if (resolvedDeviceName && title !== resolvedDeviceName) {
+        // 标题和设备名不同，组合
+        finalTitle = title + ' - ' + resolvedDeviceName;
+      } else if (resolvedDeviceName && title === resolvedDeviceName) {
+        // 标题就是设备名，加类型前缀
+        const typeLabel = this.TYPE_MAP_REVERSE[type] || '维修';
+        finalTitle = resolvedDeviceName + ' ' + typeLabel;
+      }
+      if (!finalTitle.trim()) finalTitle = description || '未命名工单';
+
       try {
         await this.prisma.ticket.create({
           data: {
             ticketNo: this.genTicketNo(),
-            title: resolvedDeviceName ? title + ' - ' + resolvedDeviceName : title,
-            description: description || title,
+            title: finalTitle,
+            description: description || finalTitle,
             type: type as any,
             priority: priority as any,
             status: assigneeId ? 'ASSIGNED' : 'PENDING',
