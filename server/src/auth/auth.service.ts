@@ -74,31 +74,31 @@ export class AuthService {
     this.logger.log(`微信登录成功: openid=${wxData.openid.substring(0,8)}***`);
 
     let user = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid }, select: { id: true, username: true, password: true, realName: true, role: true, avatar: true, phone: true, department: true, isActive: true, permissionGroup: true, wxOpenId: true } });
+    let isNewUser = false;
     if (!user) {
-      // 自动创建微信用户账号
-      const wxUsername = `wx_${wxData.openid.substring(0, 8)}`;
-      const hashed = await bcrypt.hash(wxData.openid.substring(0, 12), 10);
-      user = await this.prisma.user.create({
-        data: {
-          username: wxUsername,
-          password: hashed,
-          realName: realName || '微信用户',
-          phone: phone || null,
-          wxOpenId: wxData.openid,
-          role: 'TECHNICIAN',
-          isActive: true,
-        },
-      });
-      this.logger.log(`自动创建微信用户: ${wxUsername}, openid=${wxData.openid.substring(0,8)}***`);
-      return {
-        token: this.generateToken(user.id, user.role),
-        user: {
-          id: user.id, username: user.username, realName: user.realName,
-          role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
-          permissionGroup: null, permissionGroupName: null,
-        },
-        isNewUser: true,
-      };
+      // 检查是否有同 openid 的禁用账号，有则复用
+      const disabled = await this.prisma.user.findFirst({ where: { wxOpenId: wxData.openid, isActive: false } });
+      if (disabled) {
+        this.logger.log(`复用已禁用微信账号: ${disabled.username}`);
+        user = await this.prisma.user.update({ where: { id: disabled.id }, data: { isActive: true }, select: { id: true, username: true, password: true, realName: true, role: true, avatar: true, phone: true, department: true, isActive: true, permissionGroup: true, wxOpenId: true } });
+      } else {
+        // 自动创建微信用户账号
+        const wxUsername = `wx_${wxData.openid.substring(0, 8)}`;
+        const hashed = await bcrypt.hash(wxData.openid.substring(0, 12), 10);
+        user = await this.prisma.user.create({
+          data: {
+            username: wxUsername,
+            password: hashed,
+            realName: realName || '微信用户',
+            phone: phone || null,
+            wxOpenId: wxData.openid,
+            role: 'TECHNICIAN',
+            isActive: true,
+          },
+        });
+        this.logger.log(`自动创建微信用户: ${wxUsername}, openid=${wxData.openid.substring(0,8)}***`);
+        isNewUser = true;
+      }
     }
 
     const isWxAccount = user.username.startsWith('wx_');
@@ -112,6 +112,7 @@ export class AuthService {
         permissionGroup: user.permissionGroup, permissionGroupName: permGroupName,
       },
       isWxAccount,
+      isNewUser,
     };
   }
 
@@ -162,11 +163,9 @@ export class AuthService {
     if (existing && existing.id !== user.id) {
       // 如果是临时 wx_ 账号，允许转移绑定
       if (existing.username.startsWith('wx_')) {
-        this.logger.log(`转移微信绑定: 从临时账号 ${existing.username} 到 ${user.username}`);
-        // 清除临时账号的 openid
-        await this.prisma.user.update({ where: { id: existing.id }, data: { wxOpenId: null } });
-        // 可选：禁用临时账号
-        await this.prisma.user.update({ where: { id: existing.id }, data: { isActive: false } });
+        this.logger.log(`删除临时微信账号: ${existing.username}，绑定到 ${user.username}`);
+        // 直接删除临时 wx_ 账号（无关联数据）
+        await this.prisma.user.delete({ where: { id: existing.id } });
       } else {
         throw new ConflictException('该微信已绑定其他账号');
       }
