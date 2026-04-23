@@ -18,6 +18,9 @@ const FIELD_LABELS = {
 const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt',
   'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count', '_cluster', '_devices']);
 
+// 限制最大显示 markers 数量，超出时按距离截取
+const MAX_MARKERS = 500;
+
 Page({
   data: {
     latitude: 30.46, longitude: 106.63, scale: 13,
@@ -31,6 +34,8 @@ Page({
     projectList: [{ id: '', name: '全部项目' }],
     areaIndex: 0, projectIndex: 0, filterAreaId: '', filterProjectId: '',
     totalCount: 0, displayCount: 0,
+    truncated: false,  // 是否被截取
+    myLatitude: 0, myLongitude: 0, hasLocation: false,
   },
 
   onShow() {
@@ -43,9 +48,21 @@ Page({
       markers: [], showDevicePanel: false, selectedDevice: null, deviceFields: [],
       filterStatus: '', searchKeyword: '', searchResults: [], showSearchResult: false,
       areaIndex: 0, projectIndex: 0, filterAreaId: '', filterProjectId: '',
-      totalCount: 0, displayCount: 0,
+      totalCount: 0, displayCount: 0, truncated: false,
     });
     this._init();
+    this._getLocation();
+  },
+
+  // 获取用户位置
+  _getLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: r => {
+        this.setData({ myLatitude: r.latitude, myLongitude: r.longitude, hasLocation: true });
+      },
+      fail: () => {},
+    });
   },
 
   async _init() {
@@ -113,13 +130,25 @@ Page({
       const faultCount = rawList.filter(d => d.status === 'FAULT').length;
       const offlineCount = rawList.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
 
-      // 直接构建 markers，不做聚合（避免卡顿和跳动）
-      const ms = this._buildMarkers(rawList);
-      this._lastDevices = rawList;
+      // 截取最近的 MAX_MARKERS 个（按距离屏幕中心排序）
+      let displayList = rawList;
+      let truncated = false;
+      if (rawList.length > MAX_MARKERS) {
+        const clat = this.data.latitude, clng = this.data.longitude;
+        displayList = rawList
+          .filter(d => d.latitude && d.longitude)
+          .map(d => ({ ...d, _dist: Math.pow(Number(d.latitude) - clat, 2) + Math.pow(Number(d.longitude) - clng, 2) }))
+          .sort((a, b) => a._dist - b._dist)
+          .slice(0, MAX_MARKERS);
+        truncated = true;
+      }
+
+      const ms = this._buildMarkers(displayList);
+      this._lastDevices = displayList;
 
       this.setData({
         markers: ms, onlineCount, faultCount, offlineCount, loading: false,
-        totalCount: rawList.length, displayCount: ms.length,
+        totalCount: rawList.length, displayCount: ms.length, truncated,
       });
 
       // 首次加载居中
@@ -134,7 +163,6 @@ Page({
     }
   },
 
-  // 纯构建 markers，无聚合
   _buildMarkers(devices) {
     const ms = [];
     for (let i = 0; i < devices.length; i++) {
@@ -150,23 +178,17 @@ Page({
     return ms;
   },
 
-  // 不做任何处理，只记录 scale 变化，不触发重建
-  onRegionChange(e) {
-    // 空实现 — 不重建 markers，避免跳动
-  },
+  onRegionChange(e) {},
 
-  // 选中 marker 高亮
   _highlightMarker(selectedIdx) {
     const markers = this.data.markers || [];
     const prev = this._lastSelectedIdx;
     const updates = {};
-    // 恢复上一个
     if (prev >= 0 && prev < markers.length && prev !== selectedIdx) {
       updates[`markers[${prev}].width`] = 24;
       updates[`markers[${prev}].height`] = 32;
       updates[`markers[${prev}].zIndex`] = markers[prev].id;
     }
-    // 放大当前
     if (selectedIdx >= 0 && selectedIdx < markers.length) {
       updates[`markers[${selectedIdx}].width`] = 32;
       updates[`markers[${selectedIdx}].height`] = 42;
@@ -231,7 +253,6 @@ Page({
     const marker = markers[markerIdx];
     const device = (this._lastDevices || []).find(d => d.id === marker.deviceId);
     if (!device) return;
-    // 再次点击同一 marker → 跳转详情
     if (this._lastSelectedIdx === markerIdx && this.data.showDevicePanel) {
       wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + device.id });
       return;
@@ -299,11 +320,25 @@ Page({
     if (!d || !d.latitude) return;
     wx.openLocation({ latitude: Number(d.latitude), longitude: Number(d.longitude), name: d.name, scale: 18 });
   },
+
+  // 定位到我的位置
   onLocate() {
-    wx.getLocation({
-      type: 'gcj02',
-      success: r => this.setData({ latitude: r.latitude, longitude: r.longitude, scale: 15 }),
-      fail: () => wx.showToast({ title: '无法获取位置', icon: 'none' }),
-    });
+    if (this.data.hasLocation) {
+      this.setData({ latitude: this.data.myLatitude, longitude: this.data.myLongitude, scale: 15 });
+    } else {
+      wx.getLocation({
+        type: 'gcj02',
+        success: r => {
+          this.setData({ latitude: r.latitude, longitude: r.longitude, scale: 15, myLatitude: r.latitude, myLongitude: r.longitude, hasLocation: true });
+        },
+        fail: () => wx.showToast({ title: '无法获取位置，请检查权限', icon: 'none' }),
+      });
+    }
+  },
+
+  // 刷新地图（重新加载 markers）
+  onRefresh() {
+    this._mapCentered = false;
+    this._loadMarkers();
   },
 });

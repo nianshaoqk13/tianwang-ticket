@@ -13,6 +13,9 @@
       <view class="locate-btn" bindtap="onLocate">
         <text>📍</text>
       </view>
+      <view class="locate-btn" bindtap="onRefresh">
+        <text>🔄</text>
+      </view>
     </view>
 
     <!-- 搜索联想结果 -->
@@ -51,7 +54,7 @@
 
   <!-- 数量提示 -->
   <view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}">
-    <text wx:if="{{showAllWarning}}">显示 {{displayCount}}/{{totalCount}}，请选择区域筛选</text>
+    <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，请筛选或放大查看更多</text>
     <text wx:else>共 {{totalCount}} 台设备</text>
   </view>
 
@@ -100,7 +103,7 @@
     longitude="{{longitude}}"
     scale="{{scale}}"
     markers="{{markers}}"
-    show-location="{{true}}"
+    show-location
     style="width: 100%; height: 100vh;"
     bindmarkertap="onMarkerTap"
     bindtap="onMapTap"
