@@ -118,6 +118,12 @@ export const permissionsApi = {
   update: (data: any) => apiPut('/permissions', data),
   check: () => apiGet('/permissions/check'),
   defaults: () => apiGet('/permissions/defaults'),
+  meta: () => apiGet('/permissions/meta'),
+  // 自定义权限组
+  getGroups: () => apiGet('/permissions/groups'),
+  createGroup: (data: any) => apiPost('/permissions/groups', data),
+  updateGroup: (id: string, data: any) => apiPut('/permissions/groups/' + id, data),
+  deleteGroup: (id: string) => apiDelete('/permissions/groups/' + id),
 };
 
 export const expenseApi = {
