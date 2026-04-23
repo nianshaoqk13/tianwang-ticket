@@ -63,6 +63,13 @@ async function report() {
   md += `| 🆘协助 | **${help}** | ⏰超时 | **${overdue}** |\n`;
   md += `| 🖥️在线率 | **${rate}%** | 设备总数 | ${devTotal} |\n\n`;
 
+  // 各项目在线率
+  if (projRates.length > 1) {
+    md += '**📊 各项目在线率**\n| 项目 | 在线 | 总数 | 在线率 |\n|---|---|---|---|\n';
+    projRates.forEach(p => { md += '| ' + p.n + ' | ' + p.o + ' | ' + p.t + ' | ' + p.r + '% |\n'; });
+    md += '\n';
+  }
+
   // 新增工单表格
   if (newTk.length > 0) {
     const show = newTk.slice(0, 10);

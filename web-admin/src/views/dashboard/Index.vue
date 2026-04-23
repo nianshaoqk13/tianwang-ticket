@@ -186,7 +186,7 @@
         <el-table-column label="总数" prop="total" width="80" />
         <el-table-column label="在线率" width="180">
           <template #default="{ row }">
-            <el-progress :percentage="row.onlineRate" :color="row.onlineRate >= 95 ? '#52c41a' : row.onlineRate >= 80 ? '#faad14' : '#ff4d4f'" :stroke-width="16" :text-inside="true" />
+            <el-progress :percentage="row.onlineRate" :color="getProgressColor(row.onlineRate)" :stroke-width="16" :text-inside="true" />
           </template>
         </el-table-column>
       </el-table>
