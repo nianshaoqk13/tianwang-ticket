@@ -69,6 +69,7 @@
                   <el-dropdown-item v-if="row.status === 'PENDING'" command="assign">指派</el-dropdown-item>
                   <el-dropdown-item v-if="row.status === 'PENDING_REVIEW'" command="close">关闭</el-dropdown-item>
                   <el-dropdown-item v-if="['COMPLETED','CLOSED'].includes(row.status)" command="reopen">重开</el-dropdown-item>
+          <el-dropdown-item v-if="canDelete" command="delete" divided style="color: #f56c6c">🗑️ 删除</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -204,7 +205,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { ticketApi, userApi } from '@/api';
 import { useUserStore } from '@/stores/user';
@@ -212,6 +213,10 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import dayjs from 'dayjs';
 
 const userStore = useUserStore();
+const canDelete = computed(() => {
+  const u = userStore.user;
+  return u && (u.username === 'admin' || u.username === 'zhangjun');
+});
 const loading = ref(false);
 const showImport = ref(false);
 const importing = ref(false);
@@ -304,6 +309,10 @@ function handleAction(cmd: string, row: any) {
   } else if (cmd === 'close') {
     ElMessageBox.confirm('确认关闭该工单？', '提示', { type: 'warning' }).then(async () => {
       await ticketApi.close(row.id); ElMessage.success('已关闭'); loadData();
+    });
+  } else if (cmd === 'delete') {
+    ElMessageBox.confirm('确认删除该工单？此操作不可恢复！', '⚠️ 删除工单', { type: 'error', confirmButtonText: '确认删除', cancelButtonText: '取消' }).then(async () => {
+      await ticketApi.delete(row.id); ElMessage.success('工单已删除'); loadData();
     });
   } else if (cmd === 'reopen') {
     ElMessageBox.confirm('确认重开该工单？', '提示', { type: 'warning' }).then(async () => {

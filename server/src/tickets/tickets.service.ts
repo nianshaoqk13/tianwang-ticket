@@ -1004,6 +1004,35 @@ export class TicketsService {
   }
 
 
+
+  // ========== 删除工单（仅 admin/zhangjun）==========
+  async delete(id: string, userId: string, username: string) {
+    if (!['admin', 'zhangjun'].includes(username)) {
+      throw new Error('权限不足，仅 admin 和 zhangjun 可删除工单');
+    }
+    const ticket = await this.prisma.ticket.findUnique({ where: { id }, select: { id: true, deviceId: true, status: true } });
+    if (!ticket) throw new Error('工单不存在');
+
+    // Delete attachments files
+    const attachments = await this.prisma.ticketAttachment.findMany({ where: { ticketId: id } });
+    const fs = require('fs');
+    const path = require('path');
+    for (const a of attachments) {
+      const filePath = path.join(__dirname, '..', '..', 'uploads', a.fileName);
+      try { fs.unlinkSync(filePath); } catch(e) {}
+      const wmPath = filePath.replace(/\.([^.]+)$/, '_wm.$1');
+      try { fs.unlinkSync(wmPath); } catch(e) {}
+    }
+
+    // Delete ticket (cascades: attachments, comments, operation_logs)
+    await this.prisma.ticket.delete({ where: { id } });
+
+    // Sync device status
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+
+    return { deleted: true };
+  }
+
   // ========== 智能派单 ==========
   async smartDispatch(assigneeIds: string[]) {
     const pendingTickets = await this.prisma.ticket.findMany({

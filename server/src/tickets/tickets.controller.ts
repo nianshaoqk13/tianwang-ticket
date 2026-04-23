@@ -207,7 +207,19 @@ export class TicketsController {
     }
   }
 
-  @Post('smart-dispatch')
+
+  @Delete(':id')
+  @ApiOperation({ summary: '删除工单（仅admin/zhangjun）' })
+  async delete(@Param('id') id: string, @Request() req: any) {
+    try {
+      const data = await this.ticketsService.delete(id, req.user.userId, req.user.username || '');
+      return { code: 0, data, message: '工单已删除' };
+    } catch (e) {
+      throw new HttpException(e.message, 400);
+    }
+  }
+
+    @Post('smart-dispatch')
   @ApiOperation({ summary: '智能派单' })
   async smartDispatch(@Body() body: { assigneeIds: string[] }, @Request() req: any) {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);

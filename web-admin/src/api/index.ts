@@ -23,6 +23,7 @@ export const ticketApi = {
   batchClaim: (ids: string[]) => apiPost('/tickets/batch-claim', { ids }),
   suggest: (description: string) => apiPost('/tickets/suggest', { description }),
   transfer: (id: string, assigneeId: string, reason?: string) => apiPost(`/tickets/${id}/transfer`, { assigneeId, reason }),
+  delete: (id: string) => apiDelete(`/tickets/${id}`),
 };
 
 export const deviceApi = {
