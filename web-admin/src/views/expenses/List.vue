@@ -22,24 +22,24 @@
 
     <!-- Stats cards -->
     <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 16px">
-      <div style="background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #f0f0f0; text-align: center">
-        <div style="font-size: 24px; font-weight: 700; color: #1890ff">{{ stats.total }}</div>
-        <div style="font-size: 12px; color: #8c8c8c">全部</div>
+      <div style="background: linear-gradient(135deg, #e6f7ff, #bae7ff); border-radius: 12px; padding: 16px; text-align: center">
+        <div style="font-size: 28px; font-weight: 700; color: #1890ff">{{ stats.total }}</div>
+        <div style="font-size: 12px; color: #096dd9">全部</div>
       </div>
-      <div style="background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #f0f0f0; text-align: center">
-        <div style="font-size: 24px; font-weight: 700; color: #fa8c16">{{ stats.submitted }}</div>
-        <div style="font-size: 12px; color: #8c8c8c">待审批</div>
+      <div style="background: linear-gradient(135deg, #fff7e6, #ffd591); border-radius: 12px; padding: 16px; text-align: center">
+        <div style="font-size: 28px; font-weight: 700; color: #fa8c16">{{ stats.submitted }}</div>
+        <div style="font-size: 12px; color: #d46b08">待审批</div>
       </div>
-      <div style="background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #f0f0f0; text-align: center">
-        <div style="font-size: 24px; font-weight: 700; color: #52c41a">{{ stats.approved }}</div>
-        <div style="font-size: 12px; color: #8c8c8c">已批准</div>
+      <div style="background: linear-gradient(135deg, #f6ffed, #b7eb8f); border-radius: 12px; padding: 16px; text-align: center">
+        <div style="font-size: 28px; font-weight: 700; color: #52c41a">{{ stats.approved }}</div>
+        <div style="font-size: 12px; color: #389e0d">已批准</div>
       </div>
-      <div style="background: #fff; border-radius: 12px; padding: 16px; border: 1px solid #f0f0f0; text-align: center">
-        <div style="font-size: 24px; font-weight: 700; color: #722ed1">{{ stats.paid }}</div>
-        <div style="font-size: 12px; color: #8c8c8c">已支付</div>
+      <div style="background: linear-gradient(135deg, #f9f0ff, #d3adf7); border-radius: 12px; padding: 16px; text-align: center">
+        <div style="font-size: 28px; font-weight: 700; color: #722ed1">{{ stats.paid }}</div>
+        <div style="font-size: 12px; color: #531dab">已支付</div>
       </div>
       <div style="background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 12px; padding: 16px; text-align: center">
-        <div style="font-size: 24px; font-weight: 700; color: #36cfc9">¥{{ stats.totalAmount.toFixed(2) }}</div>
+        <div style="font-size: 28px; font-weight: 700; color: #36cfc9">¥{{ stats.totalAmount.toFixed(2) }}</div>
         <div style="font-size: 12px; color: rgba(255,255,255,0.6)">总金额</div>
       </div>
     </div>
