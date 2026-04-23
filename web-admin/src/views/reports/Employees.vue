@@ -57,9 +57,10 @@
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="角色" prop="role" width="80">
+        <el-table-column label="角色" width="140">
           <template #default="{ row }">
-            <el-tag :type="roleType(row.role)" size="small">{{ roleText(row.role) }}</el-tag>
+            <el-tag v-if="row.permissionGroup && getGroupName(row.permissionGroup)" size="small" type="warning" effect="plain">{{ getGroupName(row.permissionGroup) }}</el-tag>
+            <el-tag v-else :type="roleType(row.role)" size="small">{{ roleText(row.role) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="部门" prop="department" width="100" />
@@ -123,6 +124,8 @@ let countChart: echarts.ECharts | null = null;
 let avgChart: echarts.ECharts | null = null;
 
 const roleMap: Record<string, string> = { ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' };
+const permGroups = ref<any[]>([]);
+const getGroupName = (id: string) => { const g = permGroups.value.find((x: any) => x.id === id); return g ? g.name : ''; };
 const roleText = (r: string) => roleMap[r] || r;
 const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
 

@@ -17,17 +17,19 @@ export class AuthService {
   }
 
   async login(username: string, password: string) {
-    const user = await this.prisma.user.findUnique({ where: { username } });
+    const user = await this.prisma.user.findUnique({ where: { username }, select: { id: true, username: true, password: true, realName: true, role: true, avatar: true, phone: true, department: true, isActive: true, permissionGroup: true, wxOpenId: true } });
     if (!user || !user.isActive) throw new UnauthorizedException('用户名或密码错误');
 
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) throw new UnauthorizedException('用户名或密码错误');
 
+    const permGroupName = user.permissionGroup ? await this.getPermissionGroupName(user.permissionGroup) : null;
     return {
       token: this.generateToken(user.id, user.role),
       user: {
         id: user.id, username: user.username, realName: user.realName,
         role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+        permissionGroup: user.permissionGroup, permissionGroupName: permGroupName,
       },
     };
   }
@@ -43,7 +45,7 @@ export class AuthService {
 
     return {
       token: this.generateToken(user.id, user.role),
-      user: { id: user.id, username: user.username, realName: user.realName, role: user.role },
+      user: { id: user.id, username: user.username, realName: user.realName, role: user.role, permissionGroup: null, permissionGroupName: null },
     };
   }
 
@@ -71,7 +73,7 @@ export class AuthService {
 
     this.logger.log(`微信登录成功: openid=${wxData.openid.substring(0,8)}***`);
 
-    let user = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid } });
+    let user = await this.prisma.user.findUnique({ where: { wxOpenId: wxData.openid }, select: { id: true, username: true, password: true, realName: true, role: true, avatar: true, phone: true, department: true, isActive: true, permissionGroup: true, wxOpenId: true } });
     if (!user) {
       // 自动创建微信用户账号
       const wxUsername = `wx_${wxData.openid.substring(0, 8)}`;
@@ -93,18 +95,21 @@ export class AuthService {
         user: {
           id: user.id, username: user.username, realName: user.realName,
           role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+          permissionGroup: null, permissionGroupName: null,
         },
         isNewUser: true,
       };
     }
 
     const isWxAccount = user.username.startsWith('wx_');
+    const permGroupName = user.permissionGroup ? await this.getPermissionGroupName(user.permissionGroup) : null;
 
     return {
       token: this.generateToken(user.id, user.role),
       user: {
         id: user.id, username: user.username, realName: user.realName,
         role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+        permissionGroup: user.permissionGroup, permissionGroupName: permGroupName,
       },
       isWxAccount,
     };
@@ -136,7 +141,7 @@ export class AuthService {
     if (!appId || !secret) throw new BadRequestException('微信登录未配置');
 
     // Verify system account credentials
-    const user = await this.prisma.user.findUnique({ where: { username } });
+    const user = await this.prisma.user.findUnique({ where: { username }, select: { id: true, username: true, password: true, realName: true, role: true, avatar: true, phone: true, department: true, isActive: true, permissionGroup: true, wxOpenId: true } });
     if (!user || !user.isActive) throw new UnauthorizedException('用户名或密码错误');
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) throw new UnauthorizedException('用户名或密码错误');
@@ -169,12 +174,24 @@ export class AuthService {
 
     await this.prisma.user.update({ where: { id: user.id }, data: { wxOpenId: wxData.openid } });
 
+    const permGroupName = user.permissionGroup ? await this.getPermissionGroupName(user.permissionGroup) : null;
     return {
       token: this.generateToken(user.id, user.role),
       user: {
         id: user.id, username: user.username, realName: user.realName,
         role: user.role, avatar: user.avatar, phone: user.phone, department: user.department,
+        permissionGroup: user.permissionGroup, permissionGroupName: permGroupName,
       },
     };
+  }
+
+  private async getPermissionGroupName(groupId: string): Promise<string | null> {
+    try {
+      const config = await this.prisma.systemConfig.findUnique({ where: { key: 'permissionGroups' } });
+      if (!config) return null;
+      const groups = JSON.parse(config.value);
+      const g = groups.find((x: any) => x.id === groupId);
+      return g ? g.name : null;
+    } catch { return null; }
   }
 }
