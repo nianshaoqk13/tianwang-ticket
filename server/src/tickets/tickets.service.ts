@@ -164,6 +164,7 @@ export class TicketsService {
         title: data.title, description: data.description, type: data.type,
         priority: data.priority, deviceId: data.deviceId,
         deadline: data.deadline ? new Date(data.deadline) : undefined,
+        solution: data.solution !== undefined ? data.solution : undefined,
       },
     });
 

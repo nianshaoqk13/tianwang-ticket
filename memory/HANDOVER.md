@@ -24,7 +24,7 @@
 
 ### 4. 每日报表推送
 - `scripts/daily-report.js` — 表格格式，企业微信群 webhook
-- 定时任务: 每天 08:00 早报 + 18:00 晚报
+- 定时任务: 每天 10:00 早报 + 18:00 晚报
 - Webhook URL: `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=39a2ef54-d637-4000-80c1-34f31afeb8ad`
 
 ### 5. 协助人统计
@@ -49,7 +49,7 @@
 2. **智能派单**算法已重写，1.5km 聚类半径可按实际效果调整
 3. **每日报表**webhook 已配好，如需调整格式或内容修改 `scripts/daily-report.js`
 4. **协助人统计**已加到报表和仪表盘，CSV 导出也有协助人列
-5. **定时任务**在 OpenClaw cron 中配置（08:00 + 18:00）
+5. **定时任务**在 OpenClaw cron 中配置（10:00 + 18:00）
 
 
 ### 8. 在线率优化
@@ -60,7 +60,7 @@
 
 ### 9. 每日报表
 - `scripts/daily-report.js` — 表格格式，企业微信群 webhook
-- 定时: 08:00 早报 + 18:00 晚报
+- 定时: 10:00 早报 + 18:00 晚报
 - 包含各项目在线率表格
 
 
@@ -68,7 +68,7 @@
 - `scripts/daily-report.js`：生成 XLSX（exceljs）+ Word（docx），通过企业微信群 webhook 发文件
 - XLSX 4 sheet：今日工单/各项目在线率/技术员工作量/超时工单（带筛选+冻结+颜色）
 - Word：概览+项目在线率+工单问题总结+技术员工作量+超时警告
-- 定时：08:00 早报 + 18:00 晚报
+- 定时：10:00 早报 + 18:00 晚报
 - 依赖：exceljs, docx（已安装在 server/node_modules）
 
 ### 关键经验汇总

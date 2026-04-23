@@ -171,6 +171,28 @@ async function generateXlsx(data) {
     });
   }
 
+  // Sheet 5: 链路问题明细
+  if (data.linkIssues.length > 0) {
+    const ws5 = wb.addWorksheet('链路问题明细', { properties: { tabColor: { argb: 'FF722ED1' } } });
+    const cols5 = [
+      { label: '工单号', key: 'ticketNo', width: 18 }, { label: '标题', key: 'title', width: 30 },
+      { label: '处理方案', key: 'solution', width: 30 }, { label: '设备编号', key: 'deviceCode', width: 14 },
+      { label: '设备位置', key: 'deviceLocation', width: 20 },
+      { label: '指派人', key: 'assignee', width: 10 }, { label: '创建人', key: 'creator', width: 10 },
+      { label: '创建时间', key: 'createdAt', width: 18 }, { label: '完成时间', key: 'closedAt', width: 18 },
+    ];
+    styleHeader(ws5, cols5);
+    data.linkIssues.forEach(t => {
+      ws5.addRow({
+        ticketNo: t.ticketNo, title: t.title, solution: t.solution || '',
+        deviceCode: t.device?.code || '', deviceLocation: t.device?.location || '',
+        assignee: t.assignee?.realName || '', creator: t.creator?.realName || '',
+        createdAt: t.createdAt ? new Date(t.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        closedAt: t.closedAt ? new Date(t.closedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+      });
+    });
+  }
+
   const filePath = path.join(UPLOAD_DIR, `天网日报_${today()}.xlsx`);
   await wb.xlsx.writeFile(filePath);
   console.log('XLSX:', filePath);
@@ -240,6 +262,19 @@ async function generateWord(data) {
     });
   }
 
+  // 链路问题明细
+  if (data.linkIssues.length > 0) {
+    children.push(new Paragraph({ children: [new TextRun({ text: `五、链路问题明细（${data.linkIssues.length} 单）`, bold: true, size: 28 })], spacing: { before: 400, after: 200 } }));
+    data.linkIssues.forEach(t => {
+      children.push(new Paragraph({ children: [
+        new TextRun({ text: `• ${t.ticketNo}`, bold: true, size: 20, color: '722ED1' }),
+        new TextRun({ text: ` ${t.title}`, size: 20 }),
+        new TextRun({ text: ` → ${t.solution}`, size: 20, color: '52C41A' }),
+        new TextRun({ text: ` (${t.assignee?.realName || '?'})`, size: 20, color: '8C8C8C' }),
+      ], spacing: { after: 60 } }));
+    });
+  }
+
   const doc = new Document({ sections: [{ children }] });
   const filePath = path.join(UPLOAD_DIR, `天网日报总结_${today()}.docx`);
   const buffer = await Packer.toBuffer(doc);
@@ -272,6 +307,13 @@ async function main() {
   const active = (sm['PENDING']||0)+(sm['ASSIGNED']||0)+(sm['IN_PROGRESS']||0)+(sm['PENDING_REVIEW']||0);
   const onlineRate = devTotal > 0 ? Math.round(devOnline/devTotal*100) : 0;
 
+  // 链路问题工单（处理方案以"链路"开头的已关闭工单）
+  const linkIssues = await prisma.ticket.findMany({
+    where: { solution: { startsWith: '链路' }, status: 'CLOSED', closedAt: { gte: start, lt: end } },
+    include: { assignee: { select: { realName: true } }, creator: { select: { realName: true } }, device: { select: { code: true, name: true, location: true } } },
+    orderBy: { closedAt: 'asc' },
+  });
+
   // Project rates
   const allDevices = await prisma.device.findMany({ select: { status: true, category: { select: { name: true, parent: { select: { name: true } } } } } });
   const eff = allDevices.filter(d => !['2025天网新建','天网新建2026'].some(bn => (d.category?.name||'').includes(bn)));
@@ -298,7 +340,7 @@ async function main() {
     return { realName: emp.realName, role: emp.role, totalAssigned: assigned, totalCreated: emp.createdTickets.length, helpedCount: helped, completed, inProgress, completionRate: assigned > 0 ? Math.round(completed/assigned*100) : 0 };
   }).sort((a, b) => b.totalAssigned - a.totalAssigned);
 
-  const data = { tickets: newTk, projectRates, techStats, overdueTickets: overdueTk, newCount: newTk.length, closedCount: closedTk.length, active, urgent, helpNeeded, overdueCount: overdueTk.length, onlineRate, effectiveTotal: eff.length };
+  const data = { tickets: newTk, projectRates, techStats, overdueTickets: overdueTk, linkIssues, newCount: newTk.length, closedCount: closedTk.length, active, urgent, helpNeeded, overdueCount: overdueTk.length, onlineRate, effectiveTotal: eff.length };
 
   console.log('Generating XLSX...');
   const xlsxPath = await generateXlsx(data);
@@ -319,6 +361,12 @@ async function main() {
   md += `**📊 各项目在线率**\n`;
   projectRates.forEach(p => { md += `> ${p.name}　${p.online}/${p.total}　${p.onlineRate}%\n`; });
   md += `\n`;
+  if (data.linkIssues.length > 0) {
+    md += `🔗 链路问题 **${data.linkIssues.length}** 单已完工单\n`;
+    data.linkIssues.slice(0, 5).forEach(t => { md += `> ${t.ticketNo} ${t.title} → ${t.solution}\n`; });
+    if (data.linkIssues.length > 5) md += `> ...等共 ${data.linkIssues.length} 单\n`;
+    md += `\n`;
+  }
   md += `📎 已发送 **XLSX报表** 和 **Word总结**，请查看文件`;
 
   console.log('Sending markdown...');

@@ -38,6 +38,9 @@
       <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">
         <el-icon><CircleCheck /></el-icon> 关闭工单
       </el-button>
+      <el-button v-if="['CLOSED','COMPLETED','PENDING_REVIEW','IN_PROGRESS'].includes(ticket.status)" type="primary" plain @click="showEditSolution">
+        <el-icon><Edit /></el-icon> 处理方案
+      </el-button>
       <el-button @click="$router.back()" class="back-btn">
         <el-icon><Back /></el-icon> 返回
       </el-button>
@@ -86,6 +89,13 @@
           <div class="info-content">
             <span class="info-label">处理方案</span>
             <span class="info-value">{{ ticket.solution }}</span>
+          </div>
+        </div>
+        <div class="info-item" v-if="!ticket.solution && ['CLOSED','COMPLETED','PENDING_REVIEW','IN_PROGRESS'].includes(ticket.status)">
+          <span class="info-icon">📝</span>
+          <div class="info-content">
+            <span class="info-label">处理方案</span>
+            <span class="info-value" style="color:#bfbfbf;cursor:pointer" @click="showEditSolution">点击添加处理方案</span>
           </div>
         </div>
       </div>
@@ -242,6 +252,15 @@
       </template>
     </el-dialog>
 
+    <!-- 编辑处理方案弹窗 -->
+    <el-dialog v-model="editSolutionVisible" title="编辑处理方案" width="500px">
+      <el-input v-model="editSolutionText" type="textarea" :rows="5" placeholder="输入处理方案，如：链路问题-已修复、无电-空开跳闸" />
+      <template #footer>
+        <el-button @click="editSolutionVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmEditSolution">保存</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 步骤详情弹窗 -->
     <el-dialog v-model="stepDetailVisible" :title="stepDetailTitle" width="600px">
       <template v-if="stepDetailData">
@@ -292,6 +311,7 @@ import { useRoute } from 'vue-router';
 import { ticketApi, userApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
+import { Edit } from '@element-plus/icons-vue';
 import dayjs from 'dayjs';
 
 const route = useRoute();
@@ -308,6 +328,8 @@ const solution = ref('');
 const transferVisible = ref(false);
 const transferAssigneeId = ref('');
 const transferReason = ref('');
+const editSolutionVisible = ref(false);
+const editSolutionText = ref('');
 const stepDetailVisible = ref(false);
 const stepDetailStep = ref(1);
 const stepDetailTitle = ref('');
@@ -404,6 +426,17 @@ async function requestHelp() {
 async function cancelHelp() {
   await ticketApi.cancelHelp(ticket.value.id);
   ElMessage.success('已取消协助');
+  loadDetail();
+}
+
+function showEditSolution() {
+  editSolutionText.value = ticket.value.solution || '';
+  editSolutionVisible.value = true;
+}
+async function confirmEditSolution() {
+  await ticketApi.update(ticket.value.id, { solution: editSolutionText.value });
+  ElMessage.success('处理方案已保存');
+  editSolutionVisible.value = false;
   loadDetail();
 }
 
