@@ -33,14 +33,14 @@
       <el-table :data="devices" v-loading="loading" empty-text="暂无设备数据">
         <el-table-column label="编号" prop="code" width="120"><template #default="{ row }"><b>{{ row.code }}</b></template></el-table-column>
         <el-table-column label="名称" prop="name" />
-        <el-table-column label="分类" width="120"><template #default="{ row }">{{ row.category?.name || '-' }}</template></el-table-column>
+        <el-table-column label="分类" width="130"><template #default="{ row }"><el-tag v-if="row.category?.name" :type="categoryType(row.category.name)" size="small">{{ row.category.name }}</el-tag><span v-else>-</span></template></el-table-column>
         <el-table-column label="位置" prop="location"><template #default="{ row }">{{ row.location || '-' }}</template></el-table-column>
         <el-table-column label="IP" prop="ipAddress" width="130"><template #default="{ row }">{{ row.ipAddress || '-' }}</template></el-table-column>
         <el-table-column label="状态" prop="status" width="100">
           <template #default="{ row }"><el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="工单数" width="80"><template #default="{ row }">{{ row._count?.tickets || 0 }}</template></el-table-column>
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button size="small" @click="showEdit(row)">编辑</el-button>
             <el-popconfirm v-if="userStore.userInfo?.role === 'ADMIN'" title="确认删除？" @confirm="handleDelete(row)">
@@ -210,6 +210,8 @@ const statusMap: Record<string, any> = {
 };
 const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
+const catTypeMap: Record<string, string> = { '天网赋能项目': '', '天网维护': 'success', '雪亮维护': 'warning', '2025天网新建': 'danger' };
+const categoryType = (name: string) => catTypeMap[name] ?? 'info';
 const powerTypeMap: Record<string, string> = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
 const powerTypeText = (s: string) => powerTypeMap[s] || s || '-';
 
