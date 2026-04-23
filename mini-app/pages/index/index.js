@@ -34,44 +34,55 @@ Page({
 
   async loadData() {
     this.setData({ loading: true });
-    try {
-      const [statsRes, recentRes, myTicketsRes] = await Promise.all([
-        app.request({ url: '/dashboard/stats' }),
-        app.request({ url: '/dashboard/recent', data: { limit: 5 } }),
-        app.request({ url: '/tickets', data: { pageSize: 1, status: '' } }).catch(() => ({ data: { total: 0 } })),
-      ]);
+    // 每个 API 独立 try-catch，一个挂不影响其他
+    const safeReq = (opts, fallback) => app.request(opts).catch(() => fallback);
 
+    const [statsRes, recentRes, myTicketsRes] = await Promise.all([
+      safeReq({ url: '/dashboard/stats' }, null),
+      safeReq({ url: '/dashboard/recent', data: { limit: 5 } }, { data: [] }),
+      safeReq({ url: '/tickets', data: { pageSize: 1 } }, { data: { total: 0 } }),
+    ]);
+
+    // 统计卡片
+    if (statsRes && statsRes.data) {
       const d = statsRes.data;
-      const deviceTotal = d.devices.total || 1;
+      const dt = (d.devices && d.devices.total) || 1;
       this.setData({
         stats: {
-          pending: d.tickets.pending,
-          inProgress: d.tickets.inProgress,
-          urgent: d.tickets.urgent,
-          pendingReview: d.tickets.pendingReview || 0,
-          active: d.tickets.active || 0,
-          myTickets: myTicketsRes.data.total || 0,
+          pending: (d.tickets && d.tickets.pending) || 0,
+          inProgress: (d.tickets && d.tickets.inProgress) || 0,
+          urgent: (d.tickets && d.tickets.urgent) || 0,
+          pendingReview: (d.tickets && d.tickets.pendingReview) || 0,
+          active: (d.tickets && d.tickets.active) || 0,
+          myTickets: (myTicketsRes && myTicketsRes.data && myTicketsRes.data.total) || 0,
         },
-        recentTickets: (recentRes.data || []).map(t => ({
-          ...t,
-          statusText: { PENDING: '待处理', ASSIGNED: '已指派', IN_PROGRESS: '处理中', PENDING_REVIEW: '待审核', CLOSED: '已关闭', REOPENED: '已重开' }[t.status] || t.status,
-          typeText: { FAULT_REPAIR: '故障', REGULAR_MAINT: '维护', EMERGENCY: '紧急', NEW_BUILD: '新建', INSPECTION: '巡检', UPGRADE: '升级', OTHER: '其他' }[t.type] || t.type,
-          priorityIcon: t.priority === 'URGENT' ? '🔥' : '',
-          creatorName: t.creator?.realName || '',
-          assigneeName: t.assignee?.realName || '',
-        })),
         deviceStats: {
-          total: d.devices.total,
-          online: d.devices.online,
-          fault: d.devices.fault,
-          onlineRate: d.devices.onlineRate || Math.round(d.devices.online / deviceTotal * 100),
+          total: (d.devices && d.devices.total) || 0,
+          online: (d.devices && d.devices.online) || 0,
+          fault: (d.devices && d.devices.fault) || 0,
+          onlineRate: (d.devices && d.devices.onlineRate) || Math.round(((d.devices && d.devices.online) || 0) / dt * 100),
         },
       });
-    } catch (err) {
-      wx.showToast({ title: '加载失败', icon: 'none' });
-    } finally {
-      this.setData({ loading: false });
     }
+
+    // 最近工单
+    if (recentRes && recentRes.data) {
+      const list = Array.isArray(recentRes.data) ? recentRes.data : [];
+      this.setData({
+        recentTickets: list.map(t => ({
+          id: t.id, ticketNo: t.ticketNo, title: t.title,
+          type: t.type, priority: t.priority, status: t.status,
+          assigneeId: t.assigneeId, createdAt: t.createdAt,
+          statusText: { PENDING:'待处理', ASSIGNED:'已指派', IN_PROGRESS:'处理中', PENDING_REVIEW:'待审核', CLOSED:'已关闭', REOPENED:'已重开' }[t.status] || t.status,
+          typeText: { FAULT_REPAIR:'故障', REGULAR_MAINT:'维护', EMERGENCY:'紧急', NEW_BUILD:'新建', INSPECTION:'巡检', UPGRADE:'升级', OTHER:'其他' }[t.type] || t.type,
+          priorityIcon: t.priority === 'URGENT' ? '🔥' : '',
+          creatorName: (t.creator && t.creator.realName) || '',
+          assigneeName: (t.assignee && t.assignee.realName) || '',
+        })),
+      });
+    }
+
+    this.setData({ loading: false });
   },
 
   goToTicketList(e) {

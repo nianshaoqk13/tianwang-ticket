@@ -79,7 +79,9 @@ export class DashboardService {
     return this.prisma.ticket.findMany({
       take: limit,
       orderBy: { createdAt: 'desc' },
-      include: {
+      select: {
+        id: true, ticketNo: true, title: true, type: true, priority: true,
+        status: true, assigneeId: true, createdAt: true, updatedAt: true,
         creator: { select: { realName: true } },
         assignee: { select: { realName: true } },
         device: { select: { code: true, name: true, location: true } },
