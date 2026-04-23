@@ -9,8 +9,13 @@
           </el-select>
         </el-form-item>
         <el-form-item label="区域">
-          <el-select v-model="filters.categoryId" clearable placeholder="全部" style="width: 150px">
+          <el-select v-model="filterRegion" clearable placeholder="全部区域" style="width: 130px" @change="onFilterRegionChange">
             <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="项目">
+          <el-select v-model="filters.categoryId" clearable placeholder="全部项目" style="width: 160px" @change="loadData">
+            <el-option v-for="c in filterProjects" :key="c.id" :label="c.name" :value="c.id" />
           </el-select>
         </el-form-item>
         <el-form-item><el-input v-model="filters.keyword" placeholder="编号/名称/位置" clearable /></el-form-item>
@@ -179,6 +184,8 @@ const newBuildFileList = ref<any[]>([])
 const newBuildImporting = ref(false);
 const devices = ref<any[]>([]);
 const categories = ref<any[]>([]);
+const filterProjects = ref<any[]>([]);
+const filterRegion = ref('');
 const childCategories = ref<any[]>([]);
 const selectedRegion = ref('');
 const modalVisible = ref(false);
@@ -248,6 +255,17 @@ function onChildCategoryChange(childId: string) {
   form.categoryId = childId;
   const child = childCategories.value.find((c: any) => c.id === childId);
   form.type = child ? child.name : '';
+}
+
+async function onFilterRegionChange(regionId: string) {
+  filterRegion.value = regionId;
+  filters.categoryId = '';
+  filterProjects.value = [];
+  if (regionId) {
+    const res = await categoryApi.projects(regionId);
+    filterProjects.value = res.data;
+  }
+  loadData();
 }
 
 function showCreate() {
