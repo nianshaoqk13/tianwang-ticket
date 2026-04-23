@@ -288,17 +288,25 @@ Page({
         this.setData({ calibrating: true });
         wx.getLocation({
           type: 'gcj02',
-          success: async (loc) => {
-            try {
-              await app.request({
-                url: '/devices/' + this.deviceId + '/photos',
-                method: 'PUT',
-                data: { longitude: loc.longitude, latitude: loc.latitude },
-              });
-              wx.showToast({ title: '校准成功', icon: 'success' });
-              this.loadDetail();
-            } catch(e) { wx.showToast({ title: '校准失败', icon: 'none' }); }
-            finally { this.setData({ calibrating: false }); }
+          success: (loc) => {
+            // 二次确认：展示实际坐标
+            wx.showModal({
+              title: '确认更新坐标',
+              content: '经度: ' + loc.longitude.toFixed(6) + '\n纬度: ' + loc.latitude.toFixed(6) + '\n\n确认更新设备位置？',
+              success: async (res2) => {
+                if (!res2.confirm) { this.setData({ calibrating: false }); return; }
+                try {
+                  await app.request({
+                    url: '/devices/' + this.deviceId + '/photos',
+                    method: 'PUT',
+                    data: { longitude: loc.longitude, latitude: loc.latitude },
+                  });
+                  wx.showToast({ title: '校准成功', icon: 'success' });
+                  this.loadDetail();
+                } catch(e) { wx.showToast({ title: '校准失败', icon: 'none' }); }
+                finally { this.setData({ calibrating: false }); }
+              },
+            });
           },
           fail: () => { wx.showToast({ title: '获取位置失败', icon: 'none' }); this.setData({ calibrating: false }); },
         });
