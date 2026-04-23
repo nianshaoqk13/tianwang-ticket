@@ -16,7 +16,8 @@ const PT_TEXT = { open_meter: "开表", negotiate: "协商用电", other: "其�
 const SKIP = new Set(["id", "name", "longitude", "latitude", "createdAt", "updatedAt",
   "statusColor", "statusText", "statusColorVal", "statusText",
   "categoryId", "category", "tickets", "_count",
-  "cableMeters", "powerType", "meterNo", "contactName", "contactPhone", "poleInstalled"]);
+  "cableMeters", "powerType", "meterNo", "contactName", "contactPhone", "poleInstalled",
+  "referencePhoto", "powerPhoto"]);
 
 Page({
   data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false, calibrating: false },
@@ -60,6 +61,11 @@ Page({
       if ((d.powerType === "open_meter" || d.powerType === "negotiate") && d.contactName) buildFields.push({ key: "contactName", label: "联系人", value: d.contactName });
       if ((d.powerType === "open_meter" || d.powerType === "negotiate") && d.contactPhone) buildFields.push({ key: "contactPhone", label: "联系方式", value: d.contactPhone });
       if (d.poleInstalled) buildFields.push({ key: "poleInstalled", label: "立杆", value: "已立杆" });
+
+      // Prefix photo URLs
+      const IMG_BASE = app.globalData.API_BASE.replace('/api', '');
+      if (d.referencePhoto && !d.referencePhoto.startsWith('http')) d.referencePhoto = IMG_BASE + d.referencePhoto;
+      if (d.powerPhoto && !d.powerPhoto.startsWith('http')) d.powerPhoto = IMG_BASE + d.powerPhoto;
 
       const hasActiveTicket = d.tickets && d.tickets.length > 0;
       this.setData({ device: d, baseFields, buildFields, showBuildInfo: buildFields.length > 0, hasActiveTicket });
