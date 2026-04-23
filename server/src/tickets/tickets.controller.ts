@@ -53,7 +53,23 @@ export class TicketsController {
     }
   }
 
-  @Get(':id')
+  
+  @Post('adaptive-import')
+  @ApiOperation({ summary: '自适应批量导入工单（支持CSV/XLS/XLSX）' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async adaptiveImport(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    if (!file) throw new HttpException('请选择文件（支持 CSV/XLS/XLSX）', HttpStatus.BAD_REQUEST);
+    try {
+      const data = await this.ticketsService.adaptiveImport(file.buffer, file.originalname, req.user.userId);
+      return { code: 0, data, message: `导入完成: 成功${data.success}条, 失败${data.failed}条` };
+    } catch (e: any) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+@Get(':id')
   @ApiOperation({ summary: '工单详情' })
   async detail(@Param('id') id: string) {
     const data = await this.ticketsService.detail(id);

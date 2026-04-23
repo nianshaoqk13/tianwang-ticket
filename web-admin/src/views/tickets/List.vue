@@ -91,17 +91,35 @@
     </el-dialog>
 
     <!-- 导入弹窗 -->
-    <el-dialog v-model="showImport" title="CSV批量导入工单" width="500px">
-      <div style="margin-bottom:16px">
-        <p>必填: <code>工单标题</code> | 可选: <code>设备编号</code> <code>工单类型</code> <code>优先级</code> <code>负责人</code></p>
+    <el-dialog v-model="showImport" title="自适应批量导入工单" width="560px">
+      <div style="margin-bottom:16px; padding:12px; background:#f0f9ff; border-radius:8px; border:1px solid #bae6fd">
+        <p style="margin:0 0 8px; font-weight:600; color:#0369a1">📋 支持任意格式表格</p>
+        <p style="margin:0; font-size:13px; color:#64748b">
+          CSV / XLS / XLSX 均可，自动识别列名映射。<br/>
+          必填: <code>标题</code> | 可选: <code>设备编号/名称</code> <code>类型</code> <code>优先级</code> <code>描述</code> <code>负责人</code>
+        </p>
       </div>
-      <el-upload drag :auto-upload="false" :limit="1" accept=".csv" :on-change="onImportFile">
+      <el-upload drag :auto-upload="false" :limit="1" accept=".csv,.xls,.xlsx" :on-change="onImportFile" :file-list="importFileList">
         <el-icon size="40"><Upload /></el-icon>
-        <div>点击选择CSV文件</div>
+        <div>拖拽或点击选择文件</div>
+        <template #tip>
+          <div style="font-size:12px; color:#909399; margin-top:8px">支持 .csv .xls .xlsx 格式，自动识别编码（UTF-8/GBK）</div>
+        </template>
       </el-upload>
+      <div v-if="importResult" style="margin-top:16px; padding:12px; border-radius:8px;" :style="importResult.failed > 0 ? 'background:#fef3c7;border:1px solid #fcd34d' : 'background:#dcfce7;border:1px solid #86efac'">
+        <p style="margin:0 0 4px; font-weight:600">{{ importResult.failed > 0 ? '⚠️ 部分导入' : '✅ 导入成功' }}</p>
+        <p style="margin:0; font-size:13px">共 {{ importResult.totalRows }} 行，成功 {{ importResult.success }} 条{{ importResult.failed > 0 ? '，失败 ' + importResult.failed + ' 条' : '' }}</p>
+        <div v-if="importResult.mapping" style="margin-top:8px; font-size:12px; color:#64748b">
+          列映射：<span v-for="(v, k) in importResult.mapping" :key="k" style="margin-right:8px">{{ k }}→{{ v }}</span>
+        </div>
+        <div v-if="importResult.errors?.length" style="margin-top:8px; font-size:12px; color:#dc2626">
+          <p v-for="e in importResult.errors" :key="e" style="margin:2px 0">{{ e }}</p>
+        </div>
+      </div>
       <template #footer>
-        <el-button @click="showImport=false">取消</el-button>
-        <el-button type="primary" @click="handleImport" :loading="importing">导入</el-button>
+        <el-button @click="showImport=false; importResult=null">关闭</el-button>
+        <el-button v-if="!importResult" type="primary" @click="handleImport" :loading="importing">开始导入</el-button>
+        <el-button v-else type="primary" @click="importResult=null; importFile=null; importFileList=[]">继续导入</el-button>
       </template>
     </el-dialog>
   </div>
@@ -118,6 +136,8 @@ const userStore = useUserStore();
 const loading = ref(false);
 const showImport = ref(false);
 const importing = ref(false);
+const importResult = ref<any>(null);
+const importFileList = ref<any[]>([]);
 let importFile: File|null = null;
 const tickets = ref<any[]>([]);
 const filters = reactive({ status: '', type: '', priority: '', keyword: '' });
@@ -224,23 +244,29 @@ function downloadTemplate() {
     });
 }
 
-function onImportFile(f: any) { importFile = f.raw; }
+function onImportFile(f: any) {
+  importFile = f.raw;
+  importFileList.value = [f];
+  importResult.value = null;
+}
 
 async function handleImport() {
   if (!importFile) { ElMessage.warning('请选择文件'); return; }
   importing.value = true;
+  importResult.value = null;
   const fd = new FormData(); fd.append('file', importFile);
   try {
-    const r = await fetch('/api/tickets/import', {
+    const r = await fetch('/api/tickets/adaptive-import', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
       body: fd,
     });
     const d = await r.json();
+    if (d.code !== 0) { ElMessage.error(d.message || '导入失败'); return; }
+    importResult.value = d.data;
     ElMessage.success(d.message);
-    showImport.value = false;
     loadData();
-  } catch(e: any) { ElMessage.error('导入失败'); }
+  } catch(e: any) { ElMessage.error('导入失败: ' + (e.message || '未知错误')); }
   finally { importing.value = false; }
 }
 

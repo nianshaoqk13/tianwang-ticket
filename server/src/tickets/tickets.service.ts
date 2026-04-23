@@ -559,5 +559,189 @@ export class TicketsService {
     this.logger.log('工单批量导入: 成功 ' + success + ', 失败 ' + failed);
     return { success, failed, errors: errors.slice(0, 20) };
   }
-}
 
+
+  // ========== 自适应导入（支持 CSV/XLS/XLSX）==========
+
+  private readonly ADAPTIVE_FIELD_MAPPINGS: { field: string; patterns: string[] }[] = [
+    { field: 'deviceCode', patterns: ['设备编号', '设备编码', '设备id', '设备号', '编号', 'device_code', 'device code', 'deviceid', 'code'] },
+    { field: 'title', patterns: ['标题', '工单标题', '名称', '工单名称', 'title', 'name'] },
+    { field: 'type', patterns: ['类型', '工单类型', 'type', 'ticket_type'] },
+    { field: 'priority', patterns: ['优先级', 'priority', '紧急程度'] },
+    { field: 'description', patterns: ['描述', '问题描述', '备注', '说明', 'description', 'remark', 'note'] },
+    { field: 'assignee', patterns: ['负责人', '处理人', '技术员', '指派人', 'assignee', 'handler'] },
+    { field: 'deviceName', patterns: ['设备名称', '设备名', 'device_name', 'device name', '点位名称'] },
+    { field: 'location', patterns: ['位置', '地址', '安装位置', 'location', 'address'] },
+    { field: 'deadline', patterns: ['截止时间', 'deadline', '期限'] },
+  ];
+
+  private readonly TYPE_MAP: Record<string, string> = {
+    '故障维修': 'FAULT_REPAIR', '故障': 'FAULT_REPAIR', '维修': 'FAULT_REPAIR',
+    '定期维护': 'REGULAR_MAINT', '维护': 'REGULAR_MAINT', '巡检': 'INSPECTION',
+    '紧急抢修': 'EMERGENCY', '紧急': 'EMERGENCY',
+    '升级改造': 'UPGRADE', '升级': 'UPGRADE',
+    '新建建设': 'NEW_BUILD', '新建': 'NEW_BUILD', '建设': 'NEW_BUILD',
+    '其他': 'OTHER',
+  };
+
+  private readonly PRIORITY_MAP: Record<string, string> = {
+    '低': 'LOW', '普通': 'NORMAL', '正常': 'NORMAL', '中': 'NORMAL', '高': 'HIGH', '紧急': 'URGENT',
+  };
+
+  async adaptiveImport(fileBuffer: Buffer, originalName: string, creatorId: string) {
+    // 1. 解析文件
+    let allRows: string[][] = [];
+    const ext = originalName.toLowerCase();
+
+    if (ext.endsWith('.xlsx') || ext.endsWith('.xls')) {
+      const XLSX = require('xlsx');
+      const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      allRows = data.map((row: any[]) => row.map((cell: any) => String(cell).trim()));
+    } else {
+      // CSV
+      let csvContent: string;
+      const buf = fileBuffer;
+      if (buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+        csvContent = buf.toString('utf-8').slice(1);
+      } else {
+        const utf8 = buf.toString('utf-8');
+        csvContent = utf8.includes('\uFFFD') ? require('iconv-lite').decode(buf, 'gbk') : utf8;
+      }
+      allRows = this.parseCsvRows(csvContent);
+    }
+
+    // 过滤空行
+    allRows = allRows.filter(row => row.some(cell => cell.trim()));
+    if (allRows.length < 2) throw new Error('文件为空或只有表头');
+
+    const headers = allRows[0].map(h => h.trim());
+    const dataRows = allRows.slice(1);
+
+    // 2. 自动映射列
+    const mapping: Record<string, number> = {};
+    for (const fm of this.ADAPTIVE_FIELD_MAPPINGS) {
+      for (let i = 0; i < headers.length; i++) {
+        const h = headers[i].toLowerCase();
+        if (fm.patterns.some(p => h.includes(p.toLowerCase()))) {
+          if (mapping[fm.field] === undefined) { mapping[fm.field] = i; break; }
+        }
+      }
+    }
+
+    // 标题是必填
+    if (mapping['title'] === undefined) {
+      throw new Error('无法识别标题列，请确保表头包含"标题"、"工单标题"、"名称"等关键词');
+    }
+
+    // 3. 预加载设备和用户
+    const devices = await this.prisma.device.findMany({ select: { id: true, code: true, name: true } });
+    const deviceMap: Record<string, { id: string; name: string }> = {};
+    devices.forEach(d => {
+      deviceMap[d.code] = { id: d.id, name: d.name };
+      deviceMap[d.name] = { id: d.id, name: d.name };
+    });
+
+    const users = await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true, username: true } });
+    const userMap: Record<string, string> = {};
+    users.forEach(u => { userMap[u.username] = u.id; });
+
+    // 4. 逐行导入
+    let success = 0, failed = 0;
+    const errors: string[] = [];
+    const preview: any[] = [];
+
+    for (let i = 0; i < dataRows.length; i++) {
+      const cols = dataRows[i];
+      const getVal = (field: string) => {
+        const idx = mapping[field];
+        return idx !== undefined && idx < cols.length ? cols[idx].trim() : '';
+      };
+
+      const title = getVal('title');
+      if (!title) { failed++; errors.push('第' + (i + 2) + '行: 标题为空'); continue; }
+
+      const deviceCode = getVal('deviceCode');
+      const deviceNameVal = getVal('deviceName');
+      const rawType = getVal('type');
+      const rawPriority = getVal('priority');
+      const description = getVal('description');
+      const assigneeName = getVal('assignee');
+
+      // 匹配设备
+      let deviceId: string | undefined;
+      let resolvedDeviceName = '';
+      if (deviceCode && deviceMap[deviceCode]) {
+        deviceId = deviceMap[deviceCode].id;
+        resolvedDeviceName = deviceMap[deviceCode].name;
+      } else if (deviceNameVal && deviceMap[deviceNameVal]) {
+        deviceId = deviceMap[deviceNameVal].id;
+        resolvedDeviceName = deviceMap[deviceNameVal].name;
+      }
+
+      // 解析类型
+      let type = 'FAULT_REPAIR';
+      if (rawType) {
+        const upper = rawType.toUpperCase().replace(/[-\s]/g, '_');
+        if (['FAULT_REPAIR', 'REGULAR_MAINT', 'EMERGENCY', 'INSPECTION', 'UPGRADE', 'NEW_BUILD', 'OTHER'].includes(upper)) {
+          type = upper;
+        } else {
+          type = this.TYPE_MAP[rawType] || 'FAULT_REPAIR';
+        }
+      }
+
+      // 解析优先级
+      let priority = 'NORMAL';
+      if (rawPriority) {
+        const upper = rawPriority.toUpperCase();
+        if (['LOW', 'NORMAL', 'HIGH', 'URGENT'].includes(upper)) {
+          priority = upper;
+        } else {
+          priority = this.PRIORITY_MAP[rawPriority] || 'NORMAL';
+        }
+      }
+
+      // 匹配负责人
+      let assigneeId: string | undefined;
+      if (assigneeName && userMap[assigneeName]) {
+        assigneeId = userMap[assigneeName];
+      }
+
+      try {
+        await this.prisma.ticket.create({
+          data: {
+            ticketNo: this.genTicketNo(),
+            title: resolvedDeviceName ? title + ' - ' + resolvedDeviceName : title,
+            description: description || title,
+            type: type as any,
+            priority: priority as any,
+            status: assigneeId ? 'ASSIGNED' : 'PENDING',
+            deviceId,
+            creatorId,
+            assigneeId,
+          },
+        });
+        success++;
+        if (preview.length < 3) {
+          preview.push({ title: resolvedDeviceName ? title + ' - ' + resolvedDeviceName : title, type, priority, device: resolvedDeviceName || deviceCode || '-', assignee: assigneeName || '-' });
+        }
+      } catch (e: any) {
+        failed++;
+        errors.push('第' + (i + 2) + '行: ' + e.message);
+      }
+    }
+
+    this.logger.log(`自适应工单导入(${ext}): 成功 ${success}, 失败 ${failed}`);
+    return {
+      success,
+      failed,
+      totalRows: dataRows.length,
+      headers,
+      mapping: Object.fromEntries(Object.entries(mapping).map(([k, v]) => [k, headers[v as number]])),
+      preview,
+      errors: errors.slice(0, 20),
+    };
+  }
+
+}
