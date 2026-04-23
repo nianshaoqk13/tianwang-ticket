@@ -57,6 +57,16 @@
     </view>
   </view>
 
+  <!-- 校准经纬度 -->
+  <view class="card">
+    <button class="calibrate-btn" bindtap="calibrateLocation" loading="{{calibrating}}">
+      📍 校准经纬度（使用当前位置）
+    </button>
+    <view wx:if="{{device.longitude && device.latitude}}" class="coord-info">
+      <text class="coord-text">当前: {{device.longitude}}, {{device.latitude}}</text>
+    </view>
+  </view>
+
   <!-- 关联工单 -->
   <view class="card" wx:if="{{device.tickets && device.tickets.length > 0}}">
     <text class="card-title">关联工单 ({{device._count.tickets || device.tickets.length}})</text>

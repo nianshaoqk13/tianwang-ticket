@@ -117,3 +117,24 @@
   background: #e6f7ff;
   border-radius: 8rpx;
 }
+
+.calibrate-btn {
+  background: linear-gradient(135deg, #1890ff, #36cfc9) !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 16rpx !important;
+  height: 88rpx !important;
+  font-size: 28rpx !important;
+  line-height: 88rpx !important;
+}
+.coord-info {
+  margin-top: 12rpx;
+  padding: 12rpx 16rpx;
+  background: #f5f7fa;
+  border-radius: 8rpx;
+}
+.coord-text {
+  font-size: 22rpx;
+  color: #8c8c8c;
+  font-family: monospace;
+}

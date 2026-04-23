@@ -121,7 +121,7 @@ Page({
 
       // 照片附件
       if (!Array.isArray(ticket.attachments)) ticket.attachments = [];
-      ticket.attachmentUrls = ticket.attachments.map(a => a.filePath);
+      ticket.attachmentUrls = ticket.attachments.map(a => a.filePath && a.filePath.startsWith('http') ? a.filePath : (app.globalData.API_BASE.replace('/api','') + (a.filePath || '')));
 
       // 修复: step1Photos/step2Photos/step3Photos 可能是 JSON 字符串
       ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {
@@ -133,6 +133,12 @@ Page({
 
       this.setData({ ticket });
       // 预加载位置信息
+      // Prefix device photo URLs
+      if (ticket.device) {
+        const BASE = app.globalData.API_BASE.replace('/api', '');
+        if (ticket.device.referencePhoto && !ticket.device.referencePhoto.startsWith('http')) ticket.device.referencePhoto = BASE + ticket.device.referencePhoto;
+        if (ticket.device.powerPhoto && !ticket.device.powerPhoto.startsWith('http')) ticket.device.powerPhoto = BASE + ticket.device.powerPhoto;
+      }
       const devName = ticket.device ? (ticket.device.name || ticket.device.code || '') : '';
       this._loadLocationInfo(devName);
     } catch (err) {} finally {

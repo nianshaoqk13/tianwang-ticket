@@ -19,7 +19,7 @@ const SKIP = new Set(["id", "name", "longitude", "latitude", "createdAt", "updat
   "cableMeters", "powerType", "meterNo", "contactName", "contactPhone", "poleInstalled"]);
 
 Page({
-  data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false },
+  data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false, calibrating: false },
 
   onLoad(options) { if (options.id) { this.deviceId = options.id; this.loadDetail(); } },
   onShow() { if (this.deviceId) this.loadDetail(); },
@@ -186,6 +186,33 @@ Page({
     const d = this.data.device;
     const url = type === 'reference' ? d.referencePhoto : d.powerPhoto;
     if (url) wx.previewImage({ current: url, urls: [url] });
+  },
+
+  calibrateLocation() {
+    wx.showModal({
+      title: '校准经纬度',
+      content: '将使用您当前GPS位置更新设备经纬度，确认？',
+      success: (res) => {
+        if (!res.confirm) return;
+        this.setData({ calibrating: true });
+        wx.getLocation({
+          type: 'gcj02',
+          success: async (loc) => {
+            try {
+              await app.request({
+                url: '/devices/' + this.deviceId + '/photos',
+                method: 'PUT',
+                data: { longitude: loc.longitude, latitude: loc.latitude },
+              });
+              wx.showToast({ title: '校准成功', icon: 'success' });
+              this.loadDetail();
+            } catch(e) { wx.showToast({ title: '校准失败', icon: 'none' }); }
+            finally { this.setData({ calibrating: false }); }
+          },
+          fail: () => { wx.showToast({ title: '获取位置失败', icon: 'none' }); this.setData({ calibrating: false }); },
+        });
+      },
+    });
   },
 
   _uploadAndSave(type, filePath) {

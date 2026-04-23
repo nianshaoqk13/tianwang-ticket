@@ -43,6 +43,40 @@ Page({
     this.setData({ 'filters.status': this.data.filters.status === status ? '' : status });
     this.loadData(true);
   },
+  onDeviceLongPress(e) {
+    const device = this.data.devices[e.currentTarget.dataset.idx];
+    if (!device) return;
+    wx.showActionSheet({
+      itemList: ['📍 校准经纬度'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.showModal({
+            title: '校准经纬度',
+            content: '将 ' + device.name + ' 的经纬度更新为当前位置？',
+            success: (r) => {
+              if (!r.confirm) return;
+              wx.getLocation({
+                type: 'gcj02',
+                success: async (loc) => {
+                  try {
+                    await app.request({
+                      url: '/devices/' + device.id + '/photos',
+                      method: 'PUT',
+                      data: { longitude: loc.longitude, latitude: loc.latitude },
+                    });
+                    wx.showToast({ title: '校准成功', icon: 'success' });
+                    this.loadDevices();
+                  } catch(e) { wx.showToast({ title: '校准失败', icon: 'none' }); }
+                },
+                fail: () => wx.showToast({ title: '获取位置失败', icon: 'none' }),
+              });
+            },
+          });
+        }
+      },
+    });
+  },
+
   goToDetail(e) { wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + e.currentTarget.dataset.id }); },
   goCreate() { wx.navigateTo({ url: '/pages/device-create/device-create' }); },
   onReachBottom() { if (this.data.hasMore && !this.data.loading) this.loadData(); },

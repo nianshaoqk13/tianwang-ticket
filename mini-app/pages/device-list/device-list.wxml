@@ -22,7 +22,7 @@
     <text class="empty-text">暂无设备</text>
   </view>
 
-  <view class="dc" wx:for="{{devices}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+  <view class="dc" wx:for="{{devices}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}" bindlongpress="onDeviceLongPress" data-idx="{{index}}">
     <view class="dc-header">
       <view class="status-light sl-{{item.status.toLowerCase()}}"></view>
       <text class="dc-code">{{item.code}}</text>
