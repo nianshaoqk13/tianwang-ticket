@@ -77,11 +77,13 @@ export class ReportsService {
     });
     const projectMap: Record<string, { total: number; online: number; fault: number }> = {};
     effective.forEach((d: any) => {
-      const name = d.category?.parent?.name || d.category?.name || '未分类';
-      if (!projectMap[name]) projectMap[name] = { total: 0, online: 0, fault: 0 };
-      projectMap[name].total++;
-      if (d.status === 'ONLINE') projectMap[name].online++;
-      else if (d.status === 'FAULT') projectMap[name].fault++;
+      const region = d.category?.parent?.name || '';
+      const project = d.category?.name || '未分类';
+      const key = region ? region + '-' + project : project;
+      if (!projectMap[key]) projectMap[key] = { total: 0, online: 0, fault: 0 };
+      projectMap[key].total++;
+      if (d.status === 'ONLINE') projectMap[key].online++;
+      else if (d.status === 'FAULT') projectMap[key].fault++;
     });
     return Object.entries(projectMap).map(([name, s]) => ({
       name, total: s.total, online: s.online, fault: s.fault,

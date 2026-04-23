@@ -54,15 +54,17 @@ export class DashboardService {
     });
     devices.onlineRate = devices.total > 0 ? Math.round(devices.online / devices.total * 100) : 0;
 
-    // 按项目分组在线率
+    // 按区域+项目分组在线率
     const projectMap: Record<string, { total: number; online: number; fault: number; offline: number }> = {};
     effectiveDevices.forEach((d: any) => {
-      const projectName = d.category?.parent?.name || d.category?.name || '未分类';
-      if (!projectMap[projectName]) projectMap[projectName] = { total: 0, online: 0, fault: 0, offline: 0 };
-      projectMap[projectName].total++;
-      if (d.status === 'ONLINE') projectMap[projectName].online++;
-      else if (d.status === 'FAULT') projectMap[projectName].fault++;
-      else if (d.status === 'OFFLINE') projectMap[projectName].offline++;
+      const region = d.category?.parent?.name || '';
+      const project = d.category?.name || '未分类';
+      const key = region ? region + '-' + project : project;
+      if (!projectMap[key]) projectMap[key] = { total: 0, online: 0, fault: 0, offline: 0 };
+      projectMap[key].total++;
+      if (d.status === 'ONLINE') projectMap[key].online++;
+      else if (d.status === 'FAULT') projectMap[key].fault++;
+      else if (d.status === 'OFFLINE') projectMap[key].offline++;
     });
     const projectRates = Object.entries(projectMap).map(([name, s]) => ({
       name, total: s.total, online: s.online, fault: s.fault, offline: s.offline,
