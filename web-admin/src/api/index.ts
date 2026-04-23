@@ -87,6 +87,10 @@ export const logApi = {
 
 export const inventoryApi = {
   items: (p?: any) => apiGet('/inventory/items', p),
+  // 导出
+  exportTransactions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/transactions/export' + (q ? '?' + q : ''), '_blank'); },
+  exportRequisitions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/requisitions/export' + (q ? '?' + q : ''), '_blank'); },
+  exportTransfers: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/transfers/export' + (q ? '?' + q : ''), '_blank'); },
   getItem: (id: string) => apiGet(`/inventory/items/${id}`),
   createItem: (d: any) => apiPost('/inventory/items', d),
   updateItem: (id: string, d: any) => apiPut(`/inventory/items/${id}`, d),
@@ -128,6 +132,7 @@ export const permissionsApi = {
 
 export const expenseApi = {
   list: (params?: any) => apiGet('/expenses', params),
+  exportCsv: (params?: any) => { const q = new URLSearchParams(params || {}).toString(); window.open('/api/expenses/export' + (q ? '?' + q : ''), '_blank'); },
   detail: (id: string) => apiGet('/expenses/' + id),
   create: (data: any) => apiPost('/expenses', data),
   update: (id: string, data: any) => apiPut('/expenses/' + id, data),

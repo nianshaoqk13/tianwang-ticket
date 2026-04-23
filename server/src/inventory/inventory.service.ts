@@ -1,10 +1,19 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
+import * as dayjs from 'dayjs';
 
 @Injectable()
 export class InventoryService {
   private readonly logger = new Logger(InventoryService.name);
   constructor(private prisma: PrismaService) {}
+
+  private readonly typeMap: Record<string, string> = {
+    INBOUND: '入库', OUTBOUND: '领用出库', RETURN: '退还入库', USE: '确认使用', ADJUST: '盘点调整',
+    TRANSFER_OUT: '调拨出库', TRANSFER_IN: '调拨入库',
+  };
+  private readonly reqTypeMap: Record<string, string> = { REQUISITION: '领用', RETURN: '退还' };
+  private readonly reqStatusMap: Record<string, string> = { PENDING: '待审批', APPROVED: '已批准', REJECTED: '已拒绝' };
+  private readonly transferStatusMap: Record<string, string> = { PENDING: '待审核', APPROVED: '已批准', COMPLETED: '已完成', REJECTED: '已拒绝', CANCELLED: '已取消' };
 
   // ========== 物料 CRUD ==========
   async listItems(query: any) {
@@ -68,29 +77,24 @@ export class InventoryService {
     });
   }
 
-  // 入库
   async inbound(itemId: string, quantity: number, operatorId: string, remark?: string, serialNo?: string) {
     return this.changeStock(itemId, quantity, 'INBOUND', operatorId, { remark: remark || '入库', serialNo });
   }
 
-  // 出库领用（库管直接操作）
   async outbound(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string, serialNo?: string) {
     return this.changeStock(itemId, -quantity, 'OUTBOUND', operatorId, { technicianId, ticketId, remark: remark || '领用出库', serialNo });
   }
 
-  // 退还入库（库管直接操作）
   async returnItem(itemId: string, quantity: number, operatorId: string, technicianId: string, ticketId?: string, remark?: string, serialNo?: string) {
     return this.changeStock(itemId, quantity, 'RETURN', operatorId, { technicianId, ticketId, remark: remark || '退还入库', serialNo });
   }
 
-  // 确认使用（记录消耗，不改库存）
   async useItem(itemId: string, quantity: number, operatorId: string, ticketId?: string, remark?: string) {
     return this.prisma.inventoryTransaction.create({
       data: { itemId, type: 'USE', quantity, beforeQty: 0, afterQty: 0, operatorId, ticketId, remark: remark || '确认使用' },
     });
   }
 
-  // 盘点调整
   async adjustStock(itemId: string, newQty: number, operatorId: string, remark?: string) {
     const item = await this.prisma.inventoryItem.findUnique({ where: { id: itemId } });
     if (!item) throw new Error('物料不存在');
@@ -139,10 +143,15 @@ export class InventoryService {
   }
 
   async listTransfers(query: any) {
-    const { page = 1, pageSize = 20, status, itemId } = query;
+    const { page = 1, pageSize = 20, status, itemId, startDate, endDate } = query;
     const where: any = {};
     if (status) where.status = status;
     if (itemId) where.itemId = itemId;
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
     const skip = (Number(page) - 1) * Number(pageSize);
     const [list, total] = await Promise.all([
       this.prisma.inventoryTransfer.findMany({
@@ -159,7 +168,7 @@ export class InventoryService {
     return { list, total, page: Number(page), pageSize: Number(pageSize) };
   }
 
-  // ========== 小程序技术员领用/退还（保留兼容，改为走申请流程）==========
+  // ========== 小程序技术员领用/退还 ==========
   async technicianOutbound(data: any, technicianId: string) {
     const results = [];
     for (const item of data.items) {
@@ -204,6 +213,112 @@ export class InventoryService {
     return { list, total, page: Number(page), pageSize: Number(pageSize) };
   }
 
+  // ========== 导出 CSV ==========
+  async exportTransactionsCsv(query: any) {
+    const { itemId, technicianId, type, startDate, endDate } = query;
+    const where: any = {};
+    if (itemId) where.itemId = itemId;
+    if (technicianId) where.technicianId = technicianId;
+    if (type) where.type = type;
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
+    const list = await this.prisma.inventoryTransaction.findMany({
+      where, orderBy: { createdAt: 'desc' },
+      include: {
+        item: { select: { code: true, name: true, unit: true } },
+        operator: { select: { realName: true } },
+        technician: { select: { realName: true } },
+        ticket: { select: { ticketNo: true } },
+      },
+    });
+    const header = '时间,物料编码,物料名称,类型,数量,库存变化,操作人,领用工单,序列号,备注';
+    const rows = list.map(r => [
+      dayjs(r.createdAt).format('YYYY-MM-DD HH:mm:ss'),
+      r.item?.code || '', r.item?.name || '',
+      this.typeMap[r.type] || r.type,
+      String(r.quantity),
+      r.beforeQty + ' → ' + r.afterQty,
+      r.operator?.realName || '',
+      r.ticket?.ticketNo || '',
+      r.serialNo || '',
+      (r.remark || '').replace(/"/g, '""'),
+    ].map(v => '"' + String(v) + '"').join(','));
+    return [header, ...rows].join('\\n');
+  }
+
+  async exportRequisitionsCsv(query: any) {
+    const { status, type, requesterId, startDate, endDate } = query;
+    const where: any = {};
+    if (status) where.status = status;
+    if (type) where.type = type;
+    if (requesterId) where.requesterId = requesterId;
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
+    const list = await this.prisma.requisition.findMany({
+      where, orderBy: { createdAt: 'desc' },
+      include: {
+        items: { include: { item: { select: { code: true, name: true, unit: true } } } },
+        requester: { select: { realName: true } },
+        approver: { select: { realName: true } },
+      },
+    });
+    const header = '类型,申请人,物料详情,数量,状态,审批人,备注,申请时间,审批时间';
+    const rows = list.map(r => {
+      const itemDetails = r.items.map(i => (i.item?.name || '') + '(' + i.quantity + (i.item?.unit || '') + ')').join('; ');
+      const itemQty = r.items.reduce((s, i) => s + i.quantity, 0);
+      return [
+        this.reqTypeMap[r.type] || r.type,
+        r.requester?.realName || '',
+        itemDetails,
+        String(itemQty),
+        this.reqStatusMap[r.status] || r.status,
+        r.approver?.realName || '-',
+        (r.remark || '').replace(/"/g, '""'),
+        dayjs(r.createdAt).format('YYYY-MM-DD HH:mm'),
+        r.approvedAt ? dayjs(r.approvedAt).format('YYYY-MM-DD HH:mm') : '-',
+      ].map(v => '"' + String(v) + '"').join(',');
+    });
+    return [header, ...rows].join('\\n');
+  }
+
+  async exportTransfersCsv(query: any) {
+    const { status, startDate, endDate } = query;
+    const where: any = {};
+    if (status) where.status = status;
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
+    const list = await this.prisma.inventoryTransfer.findMany({
+      where, orderBy: { createdAt: 'desc' },
+      include: {
+        item: { select: { code: true, name: true, unit: true } },
+        requester: { select: { realName: true } },
+        approver: { select: { realName: true } },
+        toUser: { select: { realName: true } },
+      },
+    });
+    const header = '时间,物料编码,物料名称,数量,调出位置,调入位置,接收人,申请人,状态,原因';
+    const rows = list.map(r => [
+      dayjs(r.createdAt).format('YYYY-MM-DD HH:mm'),
+      r.item?.code || '', r.item?.name || '',
+      String(r.quantity),
+      r.fromLocation || '', r.toLocation || '',
+      r.toUser?.realName || '-',
+      r.requester?.realName || '',
+      this.transferStatusMap[r.status] || r.status,
+      (r.reason || '').replace(/"/g, '""'),
+    ].map(v => '"' + String(v) + '"').join(','));
+    return [header, ...rows].join('\\n');
+  }
+
   async alerts() {
     const items = await this.prisma.inventoryItem.findMany({ where: { isActive: true }, orderBy: { stockQty: 'asc' } });
     return items.filter(i => i.stockQty <= i.minQty);
@@ -225,7 +340,6 @@ export class InventoryService {
     return items.map(i => i.category).filter(Boolean);
   }
 
-  // ========== 师傅个人库存 ==========
   async getMyStock(userId: string) {
     const stock = await this.prisma.technicianInventory.findMany({
       where: { userId, quantity: { gt: 0 } },
@@ -235,7 +349,6 @@ export class InventoryService {
     return stock;
   }
 
-  // ========== 领用申请（师傅发起）==========
   async createRequisition(data: { items: Array<{ itemId: string; quantity: number }>; remark?: string; ticketId?: string }, requesterId: string) {
     if (!data.items || data.items.length === 0) throw new Error('请至少选择一种物料');
     for (const item of data.items) {
@@ -245,10 +358,7 @@ export class InventoryService {
     }
     const req = await this.prisma.requisition.create({
       data: {
-        type: 'REQUISITION',
-        requesterId,
-        remark: data.remark || '领用申请',
-        ticketId: data.ticketId,
+        type: 'REQUISITION', requesterId, remark: data.remark || '领用申请', ticketId: data.ticketId,
         items: { create: data.items.map(i => ({ itemId: i.itemId, quantity: i.quantity })) },
       },
       include: {
@@ -260,7 +370,6 @@ export class InventoryService {
     return req;
   }
 
-  // ========== 退还申请（师傅发起）==========
   async createReturnRequest(data: { items: Array<{ itemId: string; quantity: number }>; remark?: string }, requesterId: string) {
     if (!data.items || data.items.length === 0) throw new Error('请至少选择一种物料');
     for (const item of data.items) {
@@ -274,9 +383,7 @@ export class InventoryService {
     }
     const req = await this.prisma.requisition.create({
       data: {
-        type: 'RETURN',
-        requesterId,
-        remark: data.remark || '退还申请',
+        type: 'RETURN', requesterId, remark: data.remark || '退还申请',
         items: { create: data.items.map(i => ({ itemId: i.itemId, quantity: i.quantity })) },
       },
       include: {
@@ -288,11 +395,9 @@ export class InventoryService {
     return req;
   }
 
-  // ========== 审批申请 ==========
   async approveRequisition(id: string, approverId: string, approved: boolean, items?: Array<{ itemId: string; approvedQty: number }>, rejectReason?: string) {
     const req = await this.prisma.requisition.findUnique({
-      where: { id },
-      include: { items: { include: { item: true } } },
+      where: { id }, include: { items: { include: { item: true } } },
     });
     if (!req) throw new Error('申请单不存在');
     if (req.status !== 'PENDING') throw new Error('该申请已处理');
@@ -356,7 +461,6 @@ export class InventoryService {
     });
   }
 
-  // ========== 从个人库存使用备件（工单场景）==========
   async useFromStock(data: { itemId: string; quantity: number; ticketId?: string; remark?: string }, userId: string) {
     const techStock = await this.prisma.technicianInventory.findUnique({
       where: { itemId_userId: { itemId: data.itemId, userId } },
@@ -374,13 +478,17 @@ export class InventoryService {
     });
   }
 
-  // ========== 查询申请单列表 ==========
   async listRequisitions(query: any) {
-    const { page = 1, pageSize = 20, status, type, requesterId } = query;
+    const { page = 1, pageSize = 20, status, type, requesterId, startDate, endDate } = query;
     const where: any = {};
     if (status) where.status = status;
     if (type) where.type = type;
     if (requesterId) where.requesterId = requesterId;
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
     const skip = (Number(page) - 1) * Number(pageSize);
     const [list, total] = await Promise.all([
       this.prisma.requisition.findMany({

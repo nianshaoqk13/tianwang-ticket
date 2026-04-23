@@ -9,57 +9,69 @@
     </el-row>
 
     <!-- 操作栏 -->
-    <el-row style="margin-bottom: 16px">
-      <el-col :span="18">
-        <el-input v-model="keyword" placeholder="搜索物料名称/编码" clearable style="width: 220px; margin-right: 8px" @clear="loadData" />
-        <el-select v-model="category" placeholder="全部分类" clearable style="width: 140px; margin-right: 8px">
-          <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
-        </el-select>
-        <el-checkbox v-model="lowStockOnly" label="仅显示低库存" @change="loadData" />
-        <el-button type="primary" style="margin-left: 8px" @click="loadData">查询</el-button>
-      </el-col>
-      <el-col :span="6" style="text-align: right">
-        <el-button type="success" @click="quickInbound = true"><el-icon><Plus /></el-icon> 快速入库</el-button>
+    <el-card style="margin-bottom: 16px">
+      <el-form inline>
+        <el-form-item>
+          <el-input v-model="keyword" placeholder="搜索物料名称/编码" clearable style="width: 200px" @clear="loadData" />
+        </el-form-item>
+        <el-form-item>
+          <el-select v-model="category" placeholder="全部分类" clearable style="width: 140px">
+            <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="lowStockOnly" label="仅显示低库存" @change="loadData" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+        </el-form-item>
+        <el-form-item style="float: right">
+          <el-button type="success" @click="quickInbound = true"><el-icon><Plus /></el-icon> 快速入库</el-button>
           <el-button type="primary" @click="showDialog('create')"><el-icon><Plus /></el-icon> 新建物料</el-button>
-      </el-col>
-    </el-row>
+        </el-form-item>
+      </el-form>
+    </el-card>
 
     <!-- 物料表格 -->
-    <el-table :data="list" v-loading="loading" size="small" stripe>
-      <el-table-column label="编码" prop="code" width="110" />
-      <el-table-column label="名称" prop="name" width="140" />
-      <el-table-column label="分类" prop="category" width="90" />
-      <el-table-column label="规格" prop="specification" show-overflow-tooltip />
-      <el-table-column label="单位" prop="unit" width="55" />
-      <el-table-column label="库存" width="80" sortable>
-        <template #default="{ row }">
-          <el-tag :type="row.stockQty <= row.minQty ? 'danger' : 'success'" size="small" effect="dark">{{ row.stockQty }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="最低" prop="minQty" width="55" />
-      <el-table-column label="单价" width="75">
-        <template #default="{ row }">{{ row.price ? '¥' + row.price : '-' }}</template>
-      </el-table-column>
-      <el-table-column label="位置" prop="location" width="80" />
-      <el-table-column label="操作" width="280" fixed="right">
-        <template #default="{ row }">
-          <el-button-group>
-            <el-button size="small" type="success" plain @click="showDialog('inbound', row)">入库</el-button>
-            <el-button size="small" type="warning" plain @click="showDialog('outbound', row)">出库</el-button>
-            <el-button size="small" type="primary" plain @click="showDialog('transfer', row)">调拨</el-button>
-          </el-button-group>
-          <el-button-group style="margin-left: 4px">
-            <el-button size="small" @click="showDialog('edit', row)">编辑</el-button>
-            <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
-          </el-button-group>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination style="margin-top: 16px; justify-content: flex-end" v-model:current-page="page" :total="total" :page-size="20" layout="total, prev, pager, next" @current-change="loadData" />
+    <el-card>
+      <el-table :data="list" v-loading="loading" size="small" stripe empty-text="暂无物料数据">
+        <el-table-column label="编码" prop="code" width="110" />
+        <el-table-column label="名称" prop="name" width="140" />
+        <el-table-column label="分类" prop="category" width="90" />
+        <el-table-column label="规格" prop="specification" show-overflow-tooltip />
+        <el-table-column label="单位" prop="unit" width="55" />
+        <el-table-column label="库存" width="80" sortable>
+          <template #default="{ row }">
+            <el-tag :type="row.stockQty <= row.minQty ? 'danger' : 'success'" size="small" effect="dark">{{ row.stockQty }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="最低" prop="minQty" width="55" />
+        <el-table-column label="单价" width="75">
+          <template #default="{ row }">{{ row.price ? '¥' + row.price : '-' }}</template>
+        </el-table-column>
+        <el-table-column label="位置" prop="location" width="80" />
+        <el-table-column label="操作" width="280" fixed="right">
+          <template #default="{ row }">
+            <el-button-group>
+              <el-button size="small" type="success" plain @click="showDialog('inbound', row)">入库</el-button>
+              <el-button size="small" type="warning" plain @click="showDialog('outbound', row)">出库</el-button>
+              <el-button size="small" type="primary" plain @click="showDialog('transfer', row)">调拨</el-button>
+            </el-button-group>
+            <el-button-group style="margin-left: 4px">
+              <el-button size="small" @click="showDialog('edit', row)">编辑</el-button>
+              <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
+            </el-button-group>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+        <el-pagination v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10,20,50,100]" layout="total, sizes, prev, pager, next" @change="loadData" />
+      </div>
+    </el-card>
 
     <!-- 统一对话框 -->
     <el-dialog v-model="dialogVisible" :title="dialogTitle" :width="dialogType === 'transfer' ? 500 : 450">
-      <!-- 新建/编辑 -->
       <el-form v-if="dialogType === 'create' || dialogType === 'edit'" :model="form" label-width="80px">
         <el-form-item label="编码"><el-input v-model="form.code" :disabled="dialogType === 'edit'" /></el-form-item>
         <el-form-item label="名称"><el-input v-model="form.name" /></el-form-item>
@@ -74,14 +86,12 @@
         <el-form-item label="单价"><el-input-number v-model="form.price" :min="0" :precision="2" /></el-form-item>
         <el-form-item label="位置"><el-input v-model="form.location" /></el-form-item>
       </el-form>
-      <!-- 入库 -->
       <el-form v-if="dialogType === 'inbound'" :model="inboundForm" label-width="80px">
         <el-form-item label="物料"><el-text>{{ currentRow?.name }} ({{ currentRow?.code }})</el-text></el-form-item>
         <el-form-item label="数量"><el-input-number v-model="inboundForm.quantity" :min="1" style="width:100%" /></el-form-item>
         <el-form-item label="序列号"><el-input v-model="inboundForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
-      <el-form-item label="备注"><el-input v-model="inboundForm.remark" placeholder="如：采购入库/退货入库" /></el-form-item>
+        <el-form-item label="备注"><el-input v-model="inboundForm.remark" placeholder="如：采购入库/退货入库" /></el-form-item>
       </el-form>
-      <!-- 出库 -->
       <el-form v-if="dialogType === 'outbound'" :model="outboundForm" label-width="80px">
         <el-form-item label="物料"><el-text>{{ currentRow?.name }} (库存: {{ currentRow?.stockQty }})</el-text></el-form-item>
         <el-form-item label="数量"><el-input-number v-model="outboundForm.quantity" :min="1" :max="currentRow?.stockQty" style="width:100%" /></el-form-item>
@@ -90,13 +100,10 @@
             <el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" />
           </el-select>
         </el-form-item>
-        <el-form-item label="关联工单">
-          <el-input v-model="outboundForm.ticketId" placeholder="工单ID（可选）" />
-        </el-form-item>
+        <el-form-item label="关联工单"><el-input v-model="outboundForm.ticketId" placeholder="工单ID（可选）" /></el-form-item>
         <el-form-item label="序列号"><el-input v-model="outboundForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
-      <el-form-item label="备注"><el-input v-model="outboundForm.remark" placeholder="如：维修领用" /></el-form-item>
+        <el-form-item label="备注"><el-input v-model="outboundForm.remark" placeholder="如：维修领用" /></el-form-item>
       </el-form>
-      <!-- 调拨 -->
       <el-form v-if="dialogType === 'transfer'" :model="transferForm" label-width="80px">
         <el-form-item label="物料"><el-text>{{ currentRow?.name }} (库存: {{ currentRow?.stockQty }})</el-text></el-form-item>
         <el-form-item label="数量"><el-input-number v-model="transferForm.quantity" :min="1" :max="currentRow?.stockQty" style="width:100%" /></el-form-item>
@@ -108,14 +115,15 @@
           </el-select>
         </el-form-item>
         <el-form-item label="序列号"><el-input v-model="transferForm.serialNo" placeholder="可选，设备序列号" /></el-form-item>
-      <el-form-item label="原因"><el-input v-model="transferForm.reason" type="textarea" :rows="2" placeholder="调拨原因" /></el-form-item>
+        <el-form-item label="原因"><el-input v-model="transferForm.reason" type="textarea" :rows="2" placeholder="调拨原因" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleDialogSubmit">确认</el-button>
       </template>
     </el-dialog>
-  <!-- 快速入库对话框 -->
+
+    <!-- 快速入库对话框 -->
     <el-dialog v-model="quickInbound" title="快速入库" width="550px">
       <el-alert title="选择已有物料入库，或直接新建物料并入库" type="info" :closable="false" style="margin-bottom: 16px" />
       <el-form :model="quickForm" label-width="80px">
@@ -157,6 +165,7 @@ const loading = ref(false);
 const list = ref<any[]>([]);
 const total = ref(0);
 const page = ref(1);
+const pageSize = ref(20);
 const keyword = ref('');
 const category = ref('');
 const lowStockOnly = ref(false);
@@ -173,6 +182,7 @@ const inboundForm = reactive({ quantity: 1, remark: '', serialNo: '' });
 const outboundForm = reactive({ quantity: 1, technicianId: '', ticketId: '', remark: '', serialNo: '' });
 const quickForm = reactive({ itemId: '', code: '', name: '', category: '', specification: '', unit: '个', quantity: 1, serialNo: '', remark: '' });
 const quickSearchResults = ref<any[]>([]);
+const transferForm = reactive({ quantity: 1, fromLocation: '', toLocation: '', toUserId: '', reason: '', serialNo: '' });
 
 async function searchItems(query: string) {
   if (!query) { quickSearchResults.value = []; return; }
@@ -188,10 +198,8 @@ function onQuickItemSelect(id: string) {
 async function handleQuickInbound() {
   try {
     if (quickForm.itemId) {
-      // Existing item
       await inventoryApi.inbound({ itemId: quickForm.itemId, quantity: quickForm.quantity, serialNo: quickForm.serialNo, remark: quickForm.remark });
     } else {
-      // Create new item then inbound
       if (!quickForm.code || !quickForm.name) return ElMessage.warning('请填写编码和名称');
       const res = await inventoryApi.createItem(quickForm);
       await inventoryApi.inbound({ itemId: res.data.id, quantity: quickForm.quantity, serialNo: quickForm.serialNo, remark: quickForm.remark });
@@ -204,14 +212,12 @@ async function handleQuickInbound() {
   } catch(e) {}
 }
 
-const transferForm = reactive({ quantity: 1, fromLocation: '', toLocation: '', toUserId: '', reason: '', serialNo: '' });
-
 const dialogTitle = computed(() => ({ create: '新建物料', edit: '编辑物料', inbound: '入库', outbound: '出库领用', transfer: '调拨申请' }[dialogType.value] || ''));
 
 const loadData = async () => {
   loading.value = true;
   try {
-    const params: any = { page: page.value, pageSize: 20 };
+    const params: any = { page: page.value, pageSize: pageSize.value };
     if (keyword.value) params.keyword = keyword.value;
     if (category.value) params.category = category.value;
     if (lowStockOnly.value) params.lowStock = '1';
@@ -220,6 +226,9 @@ const loadData = async () => {
     total.value = res.data.total;
   } finally { loading.value = false; }
 };
+
+function search() { page.value = 1; loadData(); }
+function resetFilters() { keyword.value = ''; category.value = ''; lowStockOnly.value = false; page.value = 1; loadData(); }
 
 const loadStats = async () => {
   const res = await inventoryApi.stats();
@@ -254,7 +263,7 @@ const handleDialogSubmit = async () => {
 };
 
 const handleDelete = (row: any) => {
-  ElMessageBox.confirm(`确认删除 ${row.name}？`, '提示', { type: 'warning' }).then(async () => {
+  ElMessageBox.confirm('确认删除 ' + row.name + '？', '提示', { type: 'warning' }).then(async () => {
     await inventoryApi.deleteItem(row.id);
     ElMessage.success('已删除');
     loadData();

@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-card class="card-container" style="margin-bottom: 16px">
+    <el-card style="margin-bottom: 16px">
       <el-form :inline="true" :model="filters">
         <el-form-item label="状态">
           <el-select v-model="filters.status" clearable placeholder="全部" style="width: 120px">
@@ -8,11 +8,15 @@
           </el-select>
         </el-form-item>
         <el-form-item>
+          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 260px" />
+        </el-form-item>
+        <el-form-item>
           <el-input v-model="filters.keyword" placeholder="报销单号/标题" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button>
-          <el-button @click="filters.status = ''; filters.keyword = ''; loadData()">重置</el-button>
+          <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+          <el-button type="success" @click="handleExport"><el-icon><Download /></el-icon> 导出</el-button>
         </el-form-item>
         <el-form-item style="float: right">
           <el-button type="primary" @click="$router.push('/expenses/create')"><el-icon><Plus /></el-icon> 新建报销</el-button>
@@ -44,7 +48,7 @@
       </div>
     </div>
 
-    <el-card class="card-container">
+    <el-card>
       <el-table :data="list" v-loading="loading" empty-text="暂无报销记录" @row-click="(row: any) => $router.push('/expenses/' + row.id)" style="cursor: pointer">
         <el-table-column label="报销单号" prop="claimNo" width="160" />
         <el-table-column label="标题" prop="title" show-overflow-tooltip />
@@ -74,7 +78,9 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-pagination v-model:current-page="page" v-model:page-size="pageSize" :total="total" layout="total, prev, pager, next" @change="loadData" style="margin-top: 12px; justify-content: flex-end" />
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+        <el-pagination v-model:current-page="page" v-model:page-size="pageSize" :total="total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" @change="loadData" />
+      </div>
     </el-card>
   </div>
 </template>
@@ -93,7 +99,7 @@ const page = ref(1);
 const pageSize = ref(20);
 const total = ref(0);
 const stats = ref({ total: 0, submitted: 0, approved: 0, paid: 0, totalAmount: 0 });
-const filters = reactive({ status: '', keyword: '' });
+const filters = reactive({ status: '', keyword: '', dateRange: null as any });
 
 const statusOptions = [
   { value: 'DRAFT', label: '草稿' },
@@ -114,14 +120,28 @@ const statusType = (s: string) => statusMap[s]?.type || '';
 async function loadData() {
   loading.value = true;
   try {
+    const params: any = { page: page.value, pageSize: pageSize.value };
+    if (filters.status) params.status = filters.status;
+    if (filters.keyword) params.keyword = filters.keyword;
+    if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
     const [listRes, statsRes] = await Promise.all([
-      expenseApi.list({ page: page.value, pageSize: pageSize.value, ...filters }),
+      expenseApi.list(params),
       expenseApi.stats(),
     ]);
     list.value = listRes.data.list;
     total.value = listRes.data.total;
     stats.value = statsRes.data;
   } finally { loading.value = false; }
+}
+
+function search() { page.value = 1; loadData(); }
+function resetFilters() { filters.status = ''; filters.keyword = ''; filters.dateRange = null; page.value = 1; loadData(); }
+function handleExport() {
+  const params: any = {};
+  if (filters.status) params.status = filters.status;
+  if (filters.keyword) params.keyword = filters.keyword;
+  if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
+  expenseApi.exportCsv(params);
 }
 
 async function handleApprove(row: any) {
@@ -137,7 +157,6 @@ async function handleApprove(row: any) {
     }
     loadData();
   }).catch(() => {
-    // Cancel button clicked - reject
     ElMessageBox.prompt('请输入拒绝原因', '拒绝报销', { confirmButtonText: '确认拒绝', cancelButtonText: '取消' }).then(async ({ value }) => {
       if (value) { await expenseApi.approve(row.id, false, value); ElMessage.success('已拒绝'); loadData(); }
     }).catch(() => {});

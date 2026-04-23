@@ -19,11 +19,15 @@
           </el-select>
         </el-form-item>
         <el-form-item>
+          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 260px" />
+        </el-form-item>
+        <el-form-item>
           <el-input v-model="filters.keyword" placeholder="工单号/标题" clearable />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button>
+          <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
           <el-button @click="resetFilters">重置</el-button>
+          <el-button type="success" @click="handleExport"><el-icon><Download /></el-icon> 导出</el-button>
         </el-form-item>
         <el-form-item style="float: right">
           <el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
@@ -224,7 +228,7 @@ const importResult = ref<any>(null);
 const importFileList = ref<any[]>([]);
 let importFile: File|null = null;
 const tickets = ref<any[]>([]);
-const filters = reactive({ status: '', type: '', priority: '', keyword: '' });
+const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const assignVisible = ref(false);
 const assignLoading = ref(false);
@@ -288,16 +292,35 @@ const typeText = (t: string) => typeMap[t] || t;
 async function loadData() {
   loading.value = true;
   try {
-    const res = await ticketApi.list({ page: pagination.page, pageSize: pagination.pageSize, ...filters });
+    const params: any = { page: pagination.page, pageSize: pagination.pageSize };
+    if (filters.status) params.status = filters.status;
+    if (filters.type) params.type = filters.type;
+    if (filters.priority) params.priority = filters.priority;
+    if (filters.keyword) params.keyword = filters.keyword;
+    if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
+    const res = await ticketApi.list(params);
     tickets.value = res.data.list;
     pagination.total = res.data.total;
   } finally { loading.value = false; }
 }
 
+function search() { pagination.page = 1; loadData(); }
 function resetFilters() {
-  Object.assign(filters, { status: '', type: '', priority: '', keyword: '' });
+  Object.assign(filters, { status: '', type: '', priority: '', keyword: '', dateRange: null });
   pagination.page = 1;
   loadData();
+}
+function handleExport() {
+  const params: any = { range: 'custom' };
+  if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
+  else {
+    const now = new Date();
+    const start = new Date(now.getTime() - 30 * 86400000);
+    params.startDate = start.toISOString().slice(0, 10);
+    params.endDate = now.toISOString().slice(0, 10);
+  }
+  const q = new URLSearchParams(params).toString();
+  window.open('/api/reports/tickets/export?' + q, '_blank');
 }
 
 function handleAction(cmd: string, row: any) {

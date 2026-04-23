@@ -1,6 +1,6 @@
 <template>
   <div>
-    <el-card class="card-container" style="margin-bottom: 16px">
+    <el-card style="margin-bottom: 16px">
       <el-form :inline="true">
         <el-form-item label="类型">
           <el-select v-model="filters.type" clearable placeholder="全部" style="width: 120px">
@@ -15,11 +15,18 @@
             <el-option label="已拒绝" value="REJECTED" />
           </el-select>
         </el-form-item>
-        <el-form-item><el-button type="primary" @click="loadData"><el-icon><Search /></el-icon> 查询</el-button></el-form-item>
+        <el-form-item>
+          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" style="width: 260px" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+          <el-button type="success" @click="handleExport"><el-icon><Download /></el-icon> 导出</el-button>
+        </el-form-item>
       </el-form>
     </el-card>
 
-    <el-card class="card-container">
+    <el-card>
       <div style="margin-bottom: 12px; display: flex; gap: 8px;">
         <el-button type="success" :disabled="selectedIds.length === 0" @click="batchApprove">
           <el-icon><Check /></el-icon> 批量批准 ({{ selectedIds.length }})
@@ -28,7 +35,7 @@
           <el-icon><Close /></el-icon> 批量拒绝 ({{ selectedIds.length }})
         </el-button>
       </div>
-      <el-table :data="list" v-loading="loading" @selection-change="onSelectionChange">
+      <el-table :data="list" v-loading="loading" @selection-change="onSelectionChange" empty-text="暂无领用/退还记录">
         <el-table-column type="selection" width="45" :selectable="(row: any) => row.status === 'PENDING'" />
         <el-table-column label="类型" width="80">
           <template #default="{ row }">
@@ -71,7 +78,7 @@
         </el-table-column>
       </el-table>
       <div style="margin-top: 16px; display: flex; justify-content: flex-end">
-        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total" layout="total, prev, pager, next" @change="loadData" />
+        <el-pagination v-model:current-page="pagination.page" v-model:page-size="pagination.pageSize" :total="pagination.total" :page-sizes="[10,20,50]" layout="total, sizes, prev, pager, next" @change="loadData" />
       </div>
     </el-card>
 
@@ -147,7 +154,7 @@ const selectedIds = ref<string[]>([]);
 function onSelectionChange(rows: any[]) { selectedIds.value = rows.map(r => r.id); }
 const approveForm = reactive<{ quantities: Record<string, number> }>({ quantities: {} });
 
-const filters = reactive({ type: '', status: '' });
+const filters = reactive({ type: '', status: '', dateRange: null as any });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 
 const statusMap: Record<string, any> = {
@@ -162,16 +169,29 @@ const formatTime = (t: string) => t ? new Date(t).toLocaleString('zh-CN') : '-';
 async function loadData() {
   loading.value = true;
   try {
-    const res = await inventoryApi.listRequisitions({ ...filters, page: pagination.page, pageSize: pagination.pageSize });
+    const params: any = { page: pagination.page, pageSize: pagination.pageSize };
+    if (filters.type) params.type = filters.type;
+    if (filters.status) params.status = filters.status;
+    if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
+    const res = await inventoryApi.listRequisitions(params);
     list.value = res.data.list;
     pagination.total = res.data.total;
   } finally { loading.value = false; }
 }
 
+function search() { pagination.page = 1; loadData(); }
+function resetFilters() { filters.type = ''; filters.status = ''; filters.dateRange = null; pagination.page = 1; loadData(); }
+function handleExport() {
+  const params: any = {};
+  if (filters.type) params.type = filters.type;
+  if (filters.status) params.status = filters.status;
+  if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
+  inventoryApi.exportRequisitions(params);
+}
+
 function handleApprove(row: any) {
   currentReq.value = row;
   approveAction.value = 'approve';
-  // Initialize quantities with full amounts
   approveForm.quantities = {};
   row.items.forEach((item: any) => { approveForm.quantities[item.itemId] = item.quantity; });
   approveVisible.value = true;
@@ -240,7 +260,3 @@ async function batchReject() {
 
 onMounted(() => { loadData(); });
 </script>
-
-<style scoped>
-.card-container { margin-bottom: 0; }
-</style>

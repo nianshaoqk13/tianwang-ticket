@@ -21,7 +21,7 @@ export class ExpenseService {
   }
 
   async list(query: any, userId: string, role: string) {
-    const { page = 1, pageSize = 20, status, creatorId, keyword } = query;
+    const { page = 1, pageSize = 20, status, creatorId, keyword, startDate, endDate } = query;
     const where: any = {};
     if (status) where.status = status;
     if (creatorId) where.creatorId = creatorId;
@@ -30,6 +30,11 @@ export class ExpenseService {
         { claimNo: { contains: keyword } },
         { title: { contains: keyword } },
       ];
+    }
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
     }
     if (!['ADMIN', 'MANAGER'].includes(role)) {
       where.creatorId = userId;
@@ -71,21 +76,14 @@ export class ExpenseService {
     const totalAmount = (data.items || []).reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0);
     return this.prisma.expenseClaim.create({
       data: {
-        claimNo,
-        title: data.title,
-        totalAmount,
-        creatorId: userId,
-        ticketId: data.ticketId || null,
-        remark: data.remark || null,
+        claimNo, title: data.title, totalAmount, creatorId: userId,
+        ticketId: data.ticketId || null, remark: data.remark || null,
         attachments: data.attachments || [],
         items: {
           create: (data.items || []).map((item: any) => ({
-            category: item.category,
-            amount: Number(item.amount),
-            expenseDate: new Date(item.expenseDate),
-            description: item.description,
-            receiptPhoto: item.receiptPhoto || null,
-            location: item.location || null,
+            category: item.category, amount: Number(item.amount),
+            expenseDate: new Date(item.expenseDate), description: item.description,
+            receiptPhoto: item.receiptPhoto || null, location: item.location || null,
           })),
         },
       },
@@ -98,27 +96,18 @@ export class ExpenseService {
     if (!claim) throw new Error('报销单不存在');
     if (claim.status !== 'DRAFT' && claim.status !== 'REJECTED') throw new Error('只能编辑草稿或被拒绝的报销单');
     if (claim.creatorId !== userId) throw new Error('只能编辑自己的报销单');
-
     const totalAmount = (data.items || []).reduce((sum: number, i: any) => sum + (Number(i.amount) || 0), 0);
-
     await this.prisma.expenseItem.deleteMany({ where: { claimId: id } });
     return this.prisma.expenseClaim.update({
       where: { id },
       data: {
-        title: data.title,
-        totalAmount,
-        ticketId: data.ticketId || null,
-        remark: data.remark || null,
-        attachments: data.attachments || [],
-        status: 'DRAFT',
+        title: data.title, totalAmount, ticketId: data.ticketId || null,
+        remark: data.remark || null, attachments: data.attachments || [], status: 'DRAFT',
         items: {
           create: (data.items || []).map((item: any) => ({
-            category: item.category,
-            amount: Number(item.amount),
-            expenseDate: new Date(item.expenseDate),
-            description: item.description,
-            receiptPhoto: item.receiptPhoto || null,
-            location: item.location || null,
+            category: item.category, amount: Number(item.amount),
+            expenseDate: new Date(item.expenseDate), description: item.description,
+            receiptPhoto: item.receiptPhoto || null, location: item.location || null,
           })),
         },
       },
@@ -141,12 +130,7 @@ export class ExpenseService {
     if (claim.status !== 'SUBMITTED') throw new Error('只能审批已提交的报销单');
     return this.prisma.expenseClaim.update({
       where: { id },
-      data: {
-        status: approved ? 'APPROVED' : 'REJECTED',
-        approverId,
-        approvedAt: new Date(),
-        rejectReason: approved ? null : rejectReason,
-      },
+      data: { status: approved ? 'APPROVED' : 'REJECTED', approverId, approvedAt: new Date(), rejectReason: approved ? null : rejectReason },
     });
   }
 
@@ -216,5 +200,55 @@ export class ExpenseService {
 
   categoryLabels() {
     return Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label }));
+  }
+
+  private readonly statusMap: Record<string, string> = {
+    DRAFT: '草稿', SUBMITTED: '已提交', APPROVED: '已批准',
+    REJECTED: '已拒绝', PAID: '已支付', CANCELLED: '已取消',
+  };
+
+  async exportCsv(query: any, userId: string, role: string) {
+    const { status, creatorId, keyword, startDate, endDate } = query;
+    const where: any = {};
+    if (status) where.status = status;
+    if (creatorId) where.creatorId = creatorId;
+    if (keyword) {
+      where.OR = [
+        { claimNo: { contains: keyword } },
+        { title: { contains: keyword } },
+      ];
+    }
+    if (startDate || endDate) {
+      where.createdAt = {};
+      if (startDate) where.createdAt.gte = new Date(startDate);
+      if (endDate) where.createdAt.lte = new Date(endDate);
+    }
+    if (!['ADMIN', 'MANAGER'].includes(role)) {
+      where.creatorId = userId;
+    }
+    const list = await this.prisma.expenseClaim.findMany({
+      where,
+      include: {
+        creator: { select: { realName: true } },
+        approver: { select: { realName: true } },
+        items: true,
+        ticket: { select: { ticketNo: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    const header = '报销单号,标题,金额,状态,报销人,审批人,关联工单,创建时间,审批时间,支付时间';
+    const rows = list.map(c => [
+      c.claimNo,
+      (c.title || '').replace(/"/g, '""'),
+      String(c.totalAmount),
+      this.statusMap[c.status] || c.status,
+      c.creator?.realName || '',
+      c.approver?.realName || '-',
+      c.ticket?.ticketNo || '-',
+      dayjs(c.createdAt).format('YYYY-MM-DD HH:mm'),
+      c.approvedAt ? dayjs(c.approvedAt).format('YYYY-MM-DD HH:mm') : '-',
+      c.paidAt ? dayjs(c.paidAt).format('YYYY-MM-DD HH:mm') : '-',
+    ].map(v => '"' + String(v) + '"').join(','));
+    return [header, ...rows].join('\n');
   }
 }

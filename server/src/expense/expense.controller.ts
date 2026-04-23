@@ -1,8 +1,10 @@
-import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, Request, HttpException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, Request, HttpException, Res } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ExpenseService } from './expense.service';
 import { PrismaService } from '../common/prisma.service';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
+import { Response } from 'express';
+import * as dayjs from 'dayjs';
 
 @ApiTags('报销管理')
 @Controller('expenses')
@@ -35,6 +37,16 @@ export class ExpenseController {
     return { code: 0, data: this.svc.categoryLabels() };
   }
 
+  @Get('export')
+  @ApiOperation({ summary: '导出报销记录CSV' })
+  async exportExpenses(@Res() res: Response, @Query() query: any, @Request() req: any) {
+    const csv = await this.svc.exportCsv(query, req.user.userId, req.user.role);
+    const filename = '报销记录_' + dayjs().format('YYYYMMDDHHmm') + '.csv';
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(filename));
+    res.send('\uFEFF' + csv);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '报销单详情' })
   async detail(@Param('id') id: string) {
@@ -65,7 +77,6 @@ export class ExpenseController {
   @Post(':id/approve')
   @ApiOperation({ summary: '审批报销单' })
   async approve(@Param('id') id: string, @Body() body: any, @Request() req: any) {
-    // 管理员或有审批权限的角色可审批
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.expenseApprove || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.approve(id, req.user.userId, body.approved !== false, body.rejectReason), message: body.approved !== false ? '已批准' : '已拒绝' }; }
     catch (e) { throw new HttpException(e.message, 400); }
@@ -74,7 +85,6 @@ export class ExpenseController {
   @Post(':id/pay')
   @ApiOperation({ summary: '标记已支付' })
   async pay(@Param('id') id: string, @Request() req: any) {
-    // 管理员或有审批权限的角色可审批
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.expenseApprove || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.pay(id), message: '已标记支付' }; }
     catch (e) { throw new HttpException(e.message, 400); }

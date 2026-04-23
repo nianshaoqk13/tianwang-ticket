@@ -26,6 +26,11 @@
       <el-form inline>
         <el-form-item><el-input v-model="keyword" placeholder="搜索物料" clearable style="width: 200px" @clear="loadData" /></el-form-item>
         <el-form-item>
+          <el-select v-model="categoryFilter" placeholder="全部分类" clearable style="width: 140px">
+            <el-option v-for="c in categories" :key="c" :label="c" :value="c" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
           <el-select v-model="showMode" style="width: 140px">
             <el-option label="全部物料" value="all" />
             <el-option label="仅差异" value="diff" />
@@ -40,7 +45,7 @@
 
     <!-- 盘点表格 -->
     <el-card>
-      <el-table :data="filteredItems" v-loading="loading" size="small" stripe row-key="id">
+      <el-table :data="pagedItems" v-loading="loading" size="small" stripe row-key="id" empty-text="暂无物料数据">
         <el-table-column label="编码" prop="code" width="100" fixed />
         <el-table-column label="名称" prop="name" width="150" fixed />
         <el-table-column label="分类" prop="category" width="90" />
@@ -69,6 +74,9 @@
           </template>
         </el-table-column>
       </el-table>
+      <div style="margin-top: 16px; display: flex; justify-content: flex-end">
+        <el-pagination v-model:current-page="page" v-model:page-size="pageSize" :total="filteredItems.length" :page-sizes="[20,50,100]" layout="total, sizes, prev, pager, next" />
+      </div>
     </el-card>
 
     <!-- 结果弹窗 -->
@@ -92,10 +100,14 @@ const loading = ref(false);
 const submitting = ref(false);
 const items = ref<any[]>([]);
 const keyword = ref('');
+const categoryFilter = ref('');
 const showMode = ref('all');
+const categories = ref<string[]>([]);
 const actualCounts = reactive<Record<string, number>>({});
 const resultVisible = ref(false);
 const resultData = ref({ success: 0, failed: 0 });
+const page = ref(1);
+const pageSize = ref(20);
 
 const getDiff = (row: any) => {
   const actual = actualCounts[row.id];
@@ -113,15 +125,21 @@ const filteredItems = computed(() => {
     const kw = keyword.value.toLowerCase();
     list = list.filter(i => i.name.toLowerCase().includes(kw) || i.code.toLowerCase().includes(kw));
   }
+  if (categoryFilter.value) {
+    list = list.filter(i => i.category === categoryFilter.value);
+  }
   if (showMode.value === 'diff') list = list.filter(i => getDiff(i) !== 0);
   else if (showMode.value === 'profit') list = list.filter(i => getDiff(i) > 0);
   else if (showMode.value === 'loss') list = list.filter(i => getDiff(i) < 0);
   return list;
 });
 
-function onCountChange(row: any) {
-  // reactively tracked via v-model
-}
+const pagedItems = computed(() => {
+  const start = (page.value - 1) * pageSize.value;
+  return filteredItems.value.slice(start, start + pageSize.value);
+});
+
+function onCountChange(row: any) {}
 
 function resetAll() {
   items.value.forEach(i => { actualCounts[i.id] = i.stockQty; });
@@ -132,20 +150,21 @@ async function loadData() {
   try {
     const res = await inventoryApi.items({ pageSize: 500 });
     items.value = res.data.list;
-    // Initialize actual counts with system counts
     items.value.forEach(i => { if (actualCounts[i.id] === undefined) actualCounts[i.id] = i.stockQty; });
+    const catRes = await inventoryApi.categories();
+    categories.value = catRes.data;
   } finally { loading.value = false; }
 }
 
 async function batchAdjust() {
   const changes = changedItems.value;
   if (changes.length === 0) return;
-  await ElMessageBox.confirm(`确认提交 ${changes.length} 项盘点调整？`, '盘点确认', { type: 'warning' });
+  await ElMessageBox.confirm('确认提交 ' + changes.length + ' 项盘点调整？', '盘点确认', { type: 'warning' });
   submitting.value = true;
   let success = 0, failed = 0;
   for (const item of changes) {
     try {
-      await inventoryApi.adjust({ itemId: item.id, newQty: actualCounts[item.id], remark: `盘点调整: ${item.stockQty} → ${actualCounts[item.id]}` });
+      await inventoryApi.adjust({ itemId: item.id, newQty: actualCounts[item.id], remark: '盘点调整: ' + item.stockQty + ' → ' + actualCounts[item.id] });
       item.stockQty = actualCounts[item.id];
       success++;
     } catch { failed++; }
