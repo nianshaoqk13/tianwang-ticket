@@ -41,15 +41,12 @@ export class TicketsService {
     const where: any = {};
 
     if (userRole === 'TECHNICIAN') {
-      // 技术员：看自己创建的 + 指派给自己的 + 待处理未指派的
+      // 技术员：看自己创建的 + 指派给自己的 + 未指派的工单
       const orConditions: any[] = [
         { creatorId: userId },
         { assigneeId: userId },
+        { assigneeId: null },  // 未指派的工单所有技术员都能看到
       ];
-      // 如果有状态筛选，只加未指派条件（让筛选生效）
-      if (!status) {
-        orConditions.push({ status: 'PENDING', assigneeId: null });
-      }
       where.OR = orConditions;
     }
 

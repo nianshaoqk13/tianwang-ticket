@@ -402,3 +402,27 @@ L.Icon.Default.mergeOptions({
 **根因：** 微信客户端会缓存小程序代码，即使服务端更新了也不会立即刷新
 **修复：** 删除小程序重新扫码打开；或在开发者工具中「清缓存」
 **教训：** 告诉用户测试新版本时先删小程序再扫码，不要直接扫码覆盖
+
+### 坑 43：app.js 无 upload 方法（04-23新增）
+**症状：** device-detail.js 调用 app.upload() 报错 is not a function
+**根因：** app.js 只封装了 request 方法，没有 upload 方法。其他页面（ticket-steps/ticket-detail）都用 wx.uploadFile 直接调
+**修复：** 用 wx.uploadFile + app.globalData.API_BASE + 手动拼 Authorization header
+**教训：** 小程序上传文件统一用 wx.uploadFile，不要假设 app.js 有封装
+
+### 坑 44：技术员筛选看不到未指派工单（04-23新增）
+**症状：** 技术员选"待处理"筛选，列表为空（实际有28条PENDING工单）
+**根因**：后端 TECHNICIAN 查询逻辑：有状态筛选时 OR = [creatorId=me, assigneeId=me]，不包含 assigneeId=null。28条PENDING全是admin创建未指派
+**修复：** 技术员 OR 条件始终包含 { assigneeId: null }，不限状态
+**教训：** 未指派工单应该对所有技术员可见，这是"可接单"的基础
+
+### 坑 45：Prisma schema 双重写入（04-23新增）
+**症状：** tsc 报错 TS1117: An object literal cannot have multiple properties with the same name
+**根因：** 用字符串替换添加字段时，两次 replace 都在 create data 中添加了同一字段
+**修复：** 检查替换结果，确保没有重复字段
+**教训：** 用字符串替换修改代码时，先 grep 确认没有重复
+
+### 坑 46：设备坐标异常检测（04-23新增）
+**症状：** 2台设备经度为160.x（太平洋），实际应为106.x（四川广安）
+**根因：** 原始Excel数据录入错误，前导1多打
+**修复：** 手动修正为106.x
+**教训：** 批量导入时应自动检测坐标异常（经度>130或<95，纬度>45或<20），导入后跑一次异常检查脚本

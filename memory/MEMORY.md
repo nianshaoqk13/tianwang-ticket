@@ -1808,3 +1808,58 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - **OperationLog 字段**：只有 ticketId/userId/action/remark，没有 targetType/targetId
 - **自适应导入标题**：没有"标题"列时要智能推断，不能直接报错
 
+
+
+## 📋 2026-04-23 Session 工作汇总（13:38-14:32 GMT+8）
+
+**Commits: c7803a1 → 3976e49 → 0dd30dc** — 3 commits, 坐标修复+设备照片+看板修复+筛选优化
+
+### 做了什么
+
+#### 1. 雪亮设备坐标修复
+- XJ-172-31-31-12 纬度 30.890766 → 30.440766（数据录入错误）
+- 2台异常设备经度 160.x → 106.x（前导1多打）
+- 400台雪亮设备坐标验证为 WGS84，无需转换
+
+#### 2. 设备照片功能（v2.6.0）
+- 数据库新增 reference_photo + power_photo 字段
+- Prisma schema 更新
+- 小程序设备详情：参考位置+接电位置照片（拍照上传/重拍/预览）
+- 小程序工单详情：显示设备照片，无照片提示添加
+- **注意**：app.js 无 upload 方法，用 wx.uploadFile 直接调用
+
+#### 3. 数据看板修复（v2.7.0）
+- 小程序首页最近工单：/tickets → /dashboard/recent
+- 后端 trend API created 字段赋值
+- Web工单列表添加 PENDING_REVIEW 选项 + URL query 参数支持
+- 工单列表 batchClaim apiBase 大小写修复
+
+#### 4. 技术员工单筛选修复（关键 bug）
+- **问题**：技术员选"待处理"看到空列表
+- **根因**：28条PENDING工单全是admin创建未指派，技术员查询条件不包含未指派工单
+- **修复**：技术员始终能看到所有未指派工单（assigneeId=null）
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/prisma/schema.prisma | 新增 referencePhoto + powerPhoto |
+| server/src/devices/devices.service.ts | create/update/select 支持照片字段 |
+| server/src/tickets/tickets.service.ts | 技术员筛选逻辑：始终包含未指派工单 |
+| server/src/dashboard/dashboard.service.ts | trend API created 字段赋值 |
+| web-admin/src/views/devices/List.vue | 分类tag颜色+操作列加宽 |
+| web-admin/src/views/tickets/List.vue | PENDING_REVIEW选项+URL query参数 |
+| mini-app/pages/index/index.js | 最近工单API改为dashboard/recent |
+| mini-app/pages/index/index.wxml | 工单卡片显示类型+指派人 |
+| mini-app/pages/device-detail/* | 照片功能（wxml/js/wxss） |
+| mini-app/pages/ticket-detail/* | 设备照片显示 |
+| mini-app/pages/ticket-list/ticket-list.js | apiBase大小写修复 |
+
+### 教训
+- **app.js 无 upload 方法**：小程序上传文件用 wx.uploadFile，不能用 app.upload
+- **技术员筛选逻辑**：未指派工单应该对所有技术员可见，不只是无筛选时
+- **坐标异常检测**：经度>140 或 纬度>55 的设备应自动标记异常
+- **el-tag 颜色映射**：新增分类时记得更新 catTypeMap
+
+*最后更新: 2026-04-23 14:32 GMT+8*
+*Git HEAD: 0dd30dc
+*系统状态: 后端在线，设备照片功能+看板修复+筛选优化已上线
