@@ -50,7 +50,6 @@
   <view class="section">
     <view class="section-header">
       <text class="section-title">📹 设备概览</text>
-      <text class="section-link" bindtap="goToDeviceList">管理</text>
     </view>
     <view class="device-row">
       <view class="dv"><text class="dv-num">{{deviceStats.total}}</text><text class="dv-label">总数</text></view>

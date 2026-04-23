@@ -5,7 +5,7 @@
         <div class="logo-icon">
           <img src="/logo.svg" style="width:28px;height:28px;" />
         </div>
-        <span v-show="!collapsed" class="logo-text">月馨科技</span>
+        <span v-show="!collapsed" class="logo-text">天网运维</span>
       </div>
       <el-menu :default-active="activeMenu" router background-color="transparent" text-color="rgba(255,255,255,0.6)" active-text-color="#fff" :collapse="collapsed">
         <template v-for="item in menuItems" :key="item.path">
