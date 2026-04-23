@@ -62,3 +62,19 @@
 - `scripts/daily-report.js` — 表格格式，企业微信群 webhook
 - 定时: 08:00 早报 + 18:00 晚报
 - 包含各项目在线率表格
+
+
+### 10. 每日报表（XLSX + Word）
+- `scripts/daily-report.js`：生成 XLSX（exceljs）+ Word（docx），通过企业微信群 webhook 发文件
+- XLSX 4 sheet：今日工单/各项目在线率/技术员工作量/超时工单（带筛选+冻结+颜色）
+- Word：概览+项目在线率+工单问题总结+技术员工作量+超时警告
+- 定时：08:00 早报 + 18:00 晚报
+- 依赖：exceljs, docx（已安装在 server/node_modules）
+
+### 关键经验汇总
+- 企业微信 markdown 最大 4096 字节
+- 企业微信发文件：upload_media → media_id → file 消息
+- el-progress color 用函数绑定
+- 新建工单排除超时/故障/离线统计
+- 智能派单：1.5km 聚类 + 指数衰减 + 距离优先
+- Prisma 新增字段用 @default()
