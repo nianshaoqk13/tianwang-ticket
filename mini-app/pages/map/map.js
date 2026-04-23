@@ -8,9 +8,8 @@ const FIELD_LABELS = {
   cableMeters:'放线(米)', meterNo:'表号', contactName:'联系人', contactPhone:'联系方式',
   poleInstalled:'立杆', remark:'备注', categoryName:'设备分类',
 };
-const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices']);
+const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 
-// 聚合配置
 const MIN_ZOOM_INDIVIDUAL = 16;
 const MAX_MARKERS = 500;
 const ICON_CACHE = {};
@@ -23,6 +22,7 @@ Page({
     filterStatus: '',
     onlineCount:0, faultCount:0, offlineCount:0,
     selectedDevice: null, showDevicePanel: false, deviceFields: [],
+    panelRefPhoto: '', panelPowerPhoto: '',
     loading: false,
     areaList: [{id:'',name:'全部区域'}], projectList: [{id:'',name:'全部项目'}],
     areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
@@ -40,6 +40,7 @@ Page({
     this._zoomTimer = null;
     this.setData({
       markers:[], showDevicePanel:false, selectedDevice:null, deviceFields:[],
+      panelRefPhoto:'', panelPowerPhoto:'',
       filterStatus:'', searchKeyword:'', searchResults:[], showSearchResult:false,
       areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
       totalCount:0, displayCount:0, truncated:false,
@@ -95,7 +96,7 @@ Page({
   },
 
   async _loadMarkers() {
-    this.setData({ loading:true, showDevicePanel:false, selectedDevice:null, deviceFields:[] });
+    this.setData({ loading:true, showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     this._lastSelectedIdx = -1;
     const params = { lightweight:'1' };
     if (this.data.filterStatus) params.status = this.data.filterStatus;
@@ -116,7 +117,6 @@ Page({
     } catch(e) { this.setData({loading:false}); }
   },
 
-  // ========== 聚合核心 ==========
   _buildMarkers(devices) {
     const zoom = this.data.scale || 13;
     if (zoom >= MIN_ZOOM_INDIVIDUAL || devices.length <= 60) {
@@ -154,7 +154,6 @@ Page({
   },
 
   _clusterMarkers(devices, zoom) {
-    // 根据缩放级别和设备数量动态网格
     let gridSize;
     if (zoom <= 10) gridSize = 0.1;
     else if (zoom <= 12) gridSize = 0.05;
@@ -203,7 +202,6 @@ Page({
     return ms;
   },
 
-  // ========== 交互 ==========
   onRegionChange(e) {
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
@@ -247,8 +245,14 @@ Page({
     this._lastSelectedIdx = -1;
   },
 
+  _prefixPhotoUrl(url) {
+    if (!url) return '';
+    if (url.startsWith('http')) return url;
+    return app.globalData.API_BASE.replace('/api', '') + url;
+  },
+
   async _openPanel(device, markerIdx) {
-    this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[] });
+    this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     if (markerIdx !== undefined) this._highlightMarker(markerIdx);
     if (device.latitude && device.longitude) {
       this.setData({ latitude:Number(device.latitude), longitude:Number(device.longitude), scale:17 });
@@ -258,11 +262,23 @@ Page({
       const full = res.data;
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
-      this.setData({ selectedDevice:full, deviceFields:this._buildFields(full), showDevicePanel:true });
+      this.setData({
+        selectedDevice:full,
+        deviceFields:this._buildFields(full),
+        panelRefPhoto: this._prefixPhotoUrl(full.referencePhoto),
+        panelPowerPhoto: this._prefixPhotoUrl(full.powerPhoto),
+        showDevicePanel:true
+      });
     } catch(e) {
       device.statusText = STATUS_TEXT[device.status] || device.status;
       device.statusColor = STATUS_COLOR[device.status] || '#909399';
-      this.setData({ selectedDevice:device, deviceFields:this._buildFields(device), showDevicePanel:true });
+      this.setData({
+        selectedDevice:device,
+        deviceFields:this._buildFields(device),
+        panelRefPhoto: this._prefixPhotoUrl(device.referencePhoto),
+        panelPowerPhoto: this._prefixPhotoUrl(device.powerPhoto),
+        showDevicePanel:true
+      });
     }
   },
 
@@ -306,7 +322,7 @@ Page({
   onMapTap() {
     if (this.data.showDevicePanel) {
       this._resetHighlight();
-      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[] });
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     }
   },
 
@@ -324,7 +340,7 @@ Page({
     if (!kw) { this.setData({ searchResults:[], showSearchResult:false }); this._loadMarkers(); return; }
     if (this._searchTimer) clearTimeout(this._searchTimer);
     this._searchTimer = setTimeout(() => {
-      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[] });
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
       this._lastSelectedIdx = -1;
       app.request({url:'/devices/search', data:{keyword:kw}}).then(res => {
         const list = res.data || [];
@@ -346,7 +362,7 @@ Page({
     this._openPanel(device, 0);
   },
 
-  onClosePanel() { this._resetHighlight(); this.setData({showDevicePanel:false,selectedDevice:null,deviceFields:[]}); },
+  onClosePanel() { this._resetHighlight(); this.setData({showDevicePanel:false,selectedDevice:null,deviceFields:[],panelRefPhoto:'',panelPowerPhoto:''}); },
   onPanelDetail() { if(this.data.selectedDevice) wx.navigateTo({url:'/pages/device-detail/device-detail?id='+this.data.selectedDevice.id}); },
   onPanelTicket() { const d=this.data.selectedDevice; if(d) wx.navigateTo({url:'/pages/ticket-create/ticket-create?deviceId='+d.id+'&deviceName='+d.name}); },
   onNavigate() { const d=this.data.selectedDevice; if(d&&d.latitude) wx.openLocation({latitude:Number(d.latitude),longitude:Number(d.longitude),name:d.name,scale:18}); },
@@ -359,4 +375,9 @@ Page({
   },
 
   onRefresh() { this._mapCentered=false; this._loadMarkers(); },
+
+  previewPanelPhoto(e) {
+    const url = e.currentTarget.dataset.url;
+    if (url) wx.previewImage({ current: url, urls: [url] });
+  },
 });

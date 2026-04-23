@@ -11,7 +11,7 @@
     </view>
   </view>
 
-  <!-- 设备基础信息（不含搭电相关） -->
+  <!-- 设备基础信息 -->
   <view class="card">
     <text class="card-title">设备信息</text>
     <view class="info-row" wx:for="{{baseFields}}" wx:key="key">
@@ -21,7 +21,7 @@
     </view>
   </view>
 
-  <!-- 建设信息（搭电方式相关） -->
+  <!-- 建设信息 -->
   <view class="card" wx:if="{{showBuildInfo}}">
     <text class="card-title">建设信息</text>
     <view class="info-row" wx:for="{{buildFields}}" wx:key="key">
@@ -34,17 +34,17 @@
   <view class="card">
     <text class="card-title">设备照片</text>
     <view class="photo-section">
-      <view class="photo-item" bindtap="previewPhoto" data-type="reference">
+      <view class="photo-item">
         <text class="photo-label">📍 参考位置</text>
-        <image wx:if="{{device.referencePhoto}}" class="photo-img" src="{{device.referencePhoto}}" mode="aspectFill" />
+        <image wx:if="{{device.referencePhoto}}" class="photo-img" src="{{device.referencePhoto}}" mode="aspectFill" bindtap="previewPhoto" data-type="reference" />
         <view wx:else class="photo-placeholder" bindtap="takePhoto" data-type="reference">
           <text class="photo-add-icon">📷</text>
           <text class="photo-add-text">拍照</text>
         </view>
       </view>
-      <view class="photo-item" bindtap="previewPhoto" data-type="power">
+      <view class="photo-item">
         <text class="photo-label">⚡ 接电位置</text>
-        <image wx:if="{{device.powerPhoto}}" class="photo-img" src="{{device.powerPhoto}}" mode="aspectFill" />
+        <image wx:if="{{device.powerPhoto}}" class="photo-img" src="{{device.powerPhoto}}" mode="aspectFill" bindtap="previewPhoto" data-type="power" />
         <view wx:else class="photo-placeholder" bindtap="takePhoto" data-type="power">
           <text class="photo-add-icon">📷</text>
           <text class="photo-add-text">拍照</text>
@@ -76,6 +76,10 @@
     </view>
   </view>
 
+  <!-- 水印 Canvas（放在 container 内，确保页面渲染时节点存在） -->
+  <canvas type="2d" id="wm-canvas" style="position:fixed;left:-9999px;top:0;width:200px;height:200px;"></canvas>
+
+  <!-- 底部操作栏 -->
   <view class="action-bar">
     <view class="action-btn btn-edit" bindtap="editDevice">
       <text>✏️</text><text>编辑</text>
@@ -88,8 +92,5 @@
     </view>
   </view>
 </view>
-
-  <!-- 水印Canvas -->
-  <canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;"><text>加载中...</text></view>

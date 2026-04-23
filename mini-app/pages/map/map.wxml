@@ -82,6 +82,17 @@
         <text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}" style="color: {{selectedDevice.statusColor}};">{{item.value}}</text>
         <text class="panel-value" wx:else>{{item.value}}</text>
       </view>
+      <!-- 设备照片（图片显示，不是文本链接） -->
+      <view wx:if="{{panelRefPhoto || panelPowerPhoto}}" class="panel-photos">
+        <view wx:if="{{panelRefPhoto}}" class="panel-photo-item" bindtap="previewPanelPhoto" data-url="{{panelRefPhoto}}">
+          <text class="panel-photo-label">📍 参考位置</text>
+          <image class="panel-photo-img" src="{{panelRefPhoto}}" mode="aspectFill" />
+        </view>
+        <view wx:if="{{panelPowerPhoto}}" class="panel-photo-item" bindtap="previewPanelPhoto" data-url="{{panelPowerPhoto}}">
+          <text class="panel-photo-label">⚡ 接电位置</text>
+          <image class="panel-photo-img" src="{{panelPowerPhoto}}" mode="aspectFill" />
+        </view>
+      </view>
     </view>
     <view class="panel-actions">
       <view class="panel-btn" bindtap="onNavigate"><text>🧭 导航</text></view>

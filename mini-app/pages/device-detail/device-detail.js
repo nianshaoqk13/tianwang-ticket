@@ -2,7 +2,6 @@ const app = getApp();
 const statusMap = { ONLINE: "在线", OFFLINE: "待新建", FAULT: "故障", MAINTENANCE: "维护中", DECOMMISSIONED: "已停用" };
 const statusColor = { ONLINE: "#67c23a", OFFLINE: "#909399", FAULT: "#f56c6c", MAINTENANCE: "#e6a23c", DECOMMISSIONED: "#909399" };
 
-// 基础信息字段
 const BASE_FIELDS = {
   code: "编号", type: "类型", location: "位置", status: "状态",
   ipAddress: "IP地址", manufacturer: "品牌", model: "型号",
@@ -10,11 +9,10 @@ const BASE_FIELDS = {
   remark: "备注",
 };
 
-// 搭电方式文本
 const PT_TEXT = { open_meter: "开表", negotiate: "协商用电", other: "其他" };
 
 const SKIP = new Set(["id", "name", "longitude", "latitude", "createdAt", "updatedAt",
-  "statusColor", "statusText", "statusColorVal", "statusText",
+  "statusColor", "statusText", "statusColorVal",
   "categoryId", "category", "tickets", "_count",
   "cableMeters", "powerType", "meterNo", "contactName", "contactPhone", "poleInstalled",
   "referencePhoto", "powerPhoto"]);
@@ -22,8 +20,29 @@ const SKIP = new Set(["id", "name", "longitude", "latitude", "createdAt", "updat
 Page({
   data: { device: null, loading: false, baseFields: [], buildFields: [], showBuildInfo: false, hasActiveTicket: false, calibrating: false },
 
-  onLoad(options) { if (options.id) { this.deviceId = options.id; this.loadDetail(); } },
+  onLoad(options) {
+    if (options.id) { this.deviceId = options.id; this.loadDetail(); }
+    this._warmupCanvas();
+  },
   onShow() { if (this.deviceId) this.loadDetail(); },
+
+  // 预热 Canvas 节点（页面加载后立即获取，避免拍照时节点未就绪）
+  _wmCanvas: null,
+  _wmCtx: null,
+  _warmupCanvas() {
+    setTimeout(() => {
+      const query = wx.createSelectorQuery();
+      query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
+        if (res && res[0] && res[0].node) {
+          this._wmCanvas = res[0].node;
+          this._wmCtx = this._wmCanvas.getContext('2d');
+          console.log('[WM] Canvas 预热成功');
+        } else {
+          console.warn('[WM] Canvas 预热失败，将在拍照时重试');
+        }
+      });
+    }, 500);
+  },
 
   async loadDetail() {
     this.setData({ loading: true });
@@ -33,7 +52,6 @@ Page({
       d.statusText = statusMap[d.status] || d.status;
       d.statusColorVal = statusColor[d.status] || "#909399";
 
-      // 基础字段
       const baseFields = [];
       for (const key of Object.keys(d)) {
         if (SKIP.has(key)) continue;
@@ -47,13 +65,11 @@ Page({
         baseFields.push({ key, label, value: String(value), isStatus: key === "status" });
       }
 
-      // 设备分类
       if (d.category) {
         const catName = d.category.name || (d.category.region + " - " + (d.category.project || ""));
         if (catName) baseFields.splice(2, 0, { key: "category", label: "设备分类", value: catName, isStatus: false });
       }
 
-      // 搭电相关字段（条件显示）
       const buildFields = [];
       if (d.cableMeters) buildFields.push({ key: "cableMeters", label: "放线(米)", value: d.cableMeters + "m" });
       if (d.powerType) buildFields.push({ key: "powerType", label: "搭电方式", value: PT_TEXT[d.powerType] || d.powerType });
@@ -62,7 +78,6 @@ Page({
       if ((d.powerType === "open_meter" || d.powerType === "negotiate") && d.contactPhone) buildFields.push({ key: "contactPhone", label: "联系方式", value: d.contactPhone });
       if (d.poleInstalled) buildFields.push({ key: "poleInstalled", label: "立杆", value: "已立杆" });
 
-      // Prefix photo URLs
       const IMG_BASE = app.globalData.API_BASE.replace('/api', '');
       if (d.referencePhoto && !d.referencePhoto.startsWith('http')) d.referencePhoto = IMG_BASE + d.referencePhoto;
       if (d.powerPhoto && !d.powerPhoto.startsWith('http')) d.powerPhoto = IMG_BASE + d.powerPhoto;
@@ -87,7 +102,8 @@ Page({
   editDevice() {
     wx.navigateTo({ url: "/pages/device-edit/device-edit?id=" + this.deviceId });
   },
-  // ===== 设备照片功能 =====
+
+  // ===== 水印 =====
   _cachedWmInfo: null,
 
   _loadLocationInfo() {
@@ -115,39 +131,97 @@ Page({
 
   addWatermark(filePath) {
     return new Promise((resolve) => {
-      const query = wx.createSelectorQuery();
-      query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
-        if (!res || !res[0] || !res[0].node) { resolve(filePath); return; }
-        const canvas = res[0].node;
-        const ctx = canvas.getContext('2d');
+      // 优先使用预热好的 canvas
+      let canvas = this._wmCanvas;
+      let ctx = this._wmCtx;
+
+      const doWatermark = (canvas, ctx) => {
+        if (!canvas || !ctx) {
+          console.warn('[WM] Canvas 不可用，返回原图');
+          resolve(filePath);
+          return;
+        }
         const img = canvas.createImage();
         img.onload = () => {
           try {
             const MAX = 1280;
-            let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
             if (w > MAX || h > MAX) { const s = MAX / Math.max(w, h); w = Math.round(w * s); h = Math.round(h * s); }
-            canvas.width = w; canvas.height = h;
+            canvas.width = w;
+            canvas.height = h;
             ctx.drawImage(img, 0, 0, w, h);
+
             const now = new Date();
             const pad = n => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
             const info = this._cachedWmInfo || {};
-            const lines = ['设备: ' + (info.deviceName || '—'), '时间: ' + timeStr, '地点: ' + (info.locationName || '—'), '操作人: ' + (info.userName || '—')];
+            const lines = [
+              '设备: ' + (info.deviceName || '—'),
+              '时间: ' + timeStr,
+              '地点: ' + (info.locationName || '—'),
+              '操作人: ' + (info.userName || '—'),
+            ];
+
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
+
             ctx.fillStyle = 'rgba(0,0,0,0.55)';
             ctx.fillRect(0, h - barH, w, barH);
+
             ctx.fillStyle = '#fff';
             ctx.font = fontSize + 'px sans-serif';
             ctx.textBaseline = 'top';
+            const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
-            for (const line of lines) { ctx.fillText(line, Math.round(fontSize * 0.8), y); y += Math.round(fontSize * 1.4); }
-            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.85, success: r => resolve(r.tempFilePath), fail: () => resolve(filePath) }, this);
-          } catch(e) { resolve(filePath); }
+            for (const line of lines) {
+              ctx.fillText(line, padding, y);
+              y += Math.round(fontSize * 1.4);
+            }
+
+            wx.canvasToTempFilePath({
+              canvas: canvas,
+              fileType: 'jpg',
+              quality: 0.85,
+              success: r => {
+                console.log('[WM] 水印生成成功');
+                resolve(r.tempFilePath);
+              },
+              fail: (err) => {
+                console.error('[WM] 导出失败:', JSON.stringify(err));
+                resolve(filePath);
+              },
+            }, this);
+          } catch(e) {
+            console.error('[WM] 绘制异常:', e.message);
+            resolve(filePath);
+          }
         };
-        img.onerror = () => resolve(filePath);
+        img.onerror = (err) => {
+          console.error('[WM] 图片加载失败:', filePath, JSON.stringify(err));
+          resolve(filePath);
+        };
         img.src = filePath;
-      });
+      };
+
+      if (canvas && ctx) {
+        doWatermark(canvas, ctx);
+      } else {
+        // 预热失败，重新获取
+        console.log('[WM] 重新获取 Canvas 节点');
+        const query = wx.createSelectorQuery();
+        query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
+          if (res && res[0] && res[0].node) {
+            this._wmCanvas = res[0].node;
+            this._wmCtx = this._wmCanvas.getContext('2d');
+            doWatermark(this._wmCanvas, this._wmCtx);
+          } else {
+            console.error('[WM] Canvas 节点获取失败');
+            resolve(filePath);
+          }
+        });
+      }
     });
   },
 
@@ -157,6 +231,12 @@ Page({
       const res = await wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType: ['camera'], camera: 'back' });
       let path = res.tempFiles[0].tempFilePath;
       wx.showLoading({ title: '处理中...' });
+      // 先加载位置信息，再加水印
+      await new Promise(r => {
+        if (this._cachedWmInfo) { r(); return; }
+        this._loadLocationInfo();
+        setTimeout(r, 1000);
+      });
       path = await this.addWatermark(path);
       await this._uploadAndSave(type, path);
       wx.hideLoading();
@@ -176,6 +256,11 @@ Page({
           const media = await wx.chooseMedia({ count: 1, mediaType: ['image'], sourceType });
           let path = media.tempFiles[0].tempFilePath;
           wx.showLoading({ title: '处理中...' });
+          await new Promise(r => {
+            if (this._cachedWmInfo) { r(); return; }
+            this._loadLocationInfo();
+            setTimeout(r, 1000);
+          });
           path = await this.addWatermark(path);
           await this._uploadAndSave(type, path);
           wx.hideLoading();
