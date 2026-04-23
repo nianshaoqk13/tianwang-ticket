@@ -14,11 +14,10 @@ Page({
   data: {
     ticket: null,
     loading: false,
-    commentText: '',
     solutionText: '',
     completePhotos: [],
     completing: false,
-    showCompletePanel: false,
+    
     myId: '',
     userInfo: null,
     solutionOptions: [
@@ -37,6 +36,8 @@ Page({
     if (options.id) {
       this.ticketId = options.id;
       this.loadDetail();
+      // 恢复上次未提交的照片
+      this._loadPhotosCache();
     }
   },
 
@@ -275,6 +276,8 @@ Page({
         }
       }
       this.setData({ completePhotos: [...photos] });
+      // 自动保存照片到本地缓存
+      this._savePhotosCache(photos);
     } catch (err) {
       if (err.errMsg && err.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -282,10 +285,33 @@ Page({
     }
   },
 
+  // 照片本地缓存
+  _savePhotosCache(photos) {
+    try {
+      wx.setStorageSync('ticket_photos_' + this.ticketId, photos);
+    } catch(e) {}
+  },
+
+  _loadPhotosCache() {
+    try {
+      const cached = wx.getStorageSync('ticket_photos_' + this.ticketId);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        this.setData({ completePhotos: cached });
+      }
+    } catch(e) {}
+  },
+
+  _clearPhotosCache() {
+    try {
+      wx.removeStorageSync('ticket_photos_' + this.ticketId);
+    } catch(e) {}
+  },
+
   removeCompletePhoto(e) {
     const p = [...this.data.completePhotos];
     p.splice(e.currentTarget.dataset.idx, 1);
     this.setData({ completePhotos: p });
+    this._savePhotosCache(p);
   },
 
   previewCompletePhoto(e) {
@@ -357,7 +383,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls, longitude: loc.longitude, latitude: loc.latitude },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
-            this.setData({ showCompletePanel: false });
+            this._clearPhotosCache();
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
@@ -369,7 +395,7 @@ Page({
               data: { solution: finalSolution, photos: photoUrls },
             });
             wx.showToast({ title: '已提交', icon: 'success' });
-            this.setData({ showCompletePanel: false });
+            this._clearPhotosCache();
             this.loadDetail();
           } catch(e) { wx.showToast({ title: '提交失败', icon: 'none' }); }
         },
@@ -380,18 +406,6 @@ Page({
 
   onCommentInput(e) {
     this.setData({ commentText: e.detail.value });
-  },
-
-  async submitComment() {
-    if (!this.data.commentText) return;
-    await app.request({
-      url: '/tickets/' + this.ticketId + '/comments',
-      method: 'POST',
-      data: { content: this.data.commentText },
-    });
-    this.setData({ commentText: '' });
-    wx.showToast({ title: '评论成功', icon: 'success' });
-    this.loadDetail();
   },
 
 
@@ -426,20 +440,6 @@ Page({
   onCustomSolutionInput(e) {
     this.setData({ customSolution: e.detail.value });
   },
-
-  handleApprove() {
-    wx.showModal({
-      title: '审批通过',
-      content: '确认关闭该工单？关闭后设备状态将更新为在线。',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            await app.request({ url: '/tickets/' + this.ticketId + '/close', method: 'POST' });
-            wx.showToast({ title: '已关闭', icon: 'success' });
-            this.loadDetail();
-          } catch (e) {
-            wx.showToast({ title: e.message || '操作失败', icon: 'none' });
-          }
         }
       },
     });
@@ -452,9 +452,6 @@ Page({
   // WXML method aliases
   claimTicket() { return this.handleClaim(); },
   startTicket() { return this.handleStart(); },
-  showComplete() { this.setData({ showCompletePanel: true }); },
-  hideComplete() { this.setData({ showCompletePanel: false }); },
-  closeTicket() { return this.handleApprove(); },
   showAssign() {
     wx.showActionSheet({
       itemList: ['林鹏', '符浩'],

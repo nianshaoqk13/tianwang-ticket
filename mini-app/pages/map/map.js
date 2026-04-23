@@ -124,41 +124,32 @@ Page({
 
     try {
       const res = await app.request({ url: '/devices/map', data: params });
-      const list = res.data || [];
-      this._lastDevices = list;
+      const rawList = res.data || [];
+      this._rawDevices = rawList; // 保存原始数据
 
       // 统计
-      const onlineCount = list.filter(d => d.status === 'ONLINE').length;
-      const faultCount = list.filter(d => d.status === 'FAULT' || d.status === 'CLUSTER_FAULT').length;
-      const offlineCount = list.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE' || d.status === 'CLUSTER_OFFLINE').length;
+      const onlineCount = rawList.filter(d => d.status === 'ONLINE').length;
+      const faultCount = rawList.filter(d => d.status === 'FAULT').length;
+      const offlineCount = rawList.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
 
-      // 构建 markers
-      const ms = [];
-      for (let i = 0; i < list.length; i++) {
-        const d = list[i];
-        if (d._cluster) {
-          ms.push({
-            id: i, isCluster: true, clusterDevices: d._devices,
-            latitude: Number(d.latitude), longitude: Number(d.longitude),
-            width: 32, height: 32,
-            iconPath: d.status === 'CLUSTER_FAULT' ? '/static/marker-cluster-fault.png' :
-                      d.status === 'CLUSTER_OFFLINE' ? '/static/marker-cluster-offline.png' :
-                      '/static/marker-cluster.png',
-            label: { content: String(d._count), fontSize: 10, color: '#fff', anchorX: 16, anchorY: 16, borderRadius: 16, bgColor: 'transparent', padding: 0 },
-          });
+      // 智能聚合：根据当前 scale 动态决定网格大小
+      const scale = this.data.scale || 13;
+      const gridSize = this._getGridSize(scale);
+      const clustered = this._clusterDevices(rawList, gridSize);
+      const ms = this._buildMarkers(clustered);
+
+      this._lastDevices = [];
+      clustered.forEach(item => {
+        if (item._cluster) {
+          this._lastDevices.push(...item._devices);
         } else {
-          ms.push({
-            id: i, deviceId: d.id,
-            latitude: Number(d.latitude), longitude: Number(d.longitude),
-            iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
-            width: 24, height: 32,
-          });
+          this._lastDevices.push(item);
         }
-      }
+      });
 
       this.setData({
         markers: ms, onlineCount, faultCount, offlineCount, loading: false,
-        totalCount: list.length, displayCount: ms.length,
+        totalCount: rawList.length, displayCount: ms.length,
       });
 
       if (ms.length > 0 && !this._mapCentered) {
@@ -172,25 +163,120 @@ Page({
     }
   },
 
-  _buildFields(device) {
-    const fields = [];
-    for (const key of Object.keys(device)) {
-      if (SKIP_FIELDS.has(key)) continue;
-      let v = device[key];
-      if (v === null || v === undefined || v === '') continue;
-      if (typeof v === 'object') continue;
-      let label = FIELD_LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
-      if (key === 'status') v = STATUS_TEXT[v] || v;
-      else if (key === 'poleInstalled') v = v ? '已立杆' : '未立杆';
-      else if (['installDate', 'lastCheckAt'].includes(key)) v = v ? v.split('T')[0] : '';
-      else if (key === 'powerType') v = { open_meter: '开表', negotiate: '协商用电', other: '其他' }[v] || v;
-      else if (['cableMeters', 'altitude'].includes(key)) v = v + 'm';
-      if (!v && v !== 0) continue;
-      fields.push({ key, label, value: String(v), isStatus: key === 'status' });
-    }
-    return fields;
+  // 根据地图缩放级别计算聚合网格大小（度数）
+  _getGridSize(scale) {
+    // scale 3-5 (全国): 大网格聚合
+    // scale 6-10 (城市级): 中等聚合
+    // scale 11-14 (区级): 小网格聚合
+    // scale 15-18 (街道级): 不聚合或极小网格
+    if (scale <= 5) return 0.5;    // ~50km
+    if (scale <= 8) return 0.1;    // ~10km
+    if (scale <= 10) return 0.05;  // ~5km
+    if (scale <= 12) return 0.02;  // ~2km
+    if (scale <= 14) return 0.005; // ~500m
+    if (scale <= 16) return 0.001; // ~100m
+    return 0;  // scale 17-18 不聚合，显示全部
   },
 
+  // 聚合设备到网格
+  _clusterDevices(devices, gridSize) {
+    if (gridSize === 0 || devices.length <= 50) return devices;
+
+    const grid = {};
+    devices.forEach(d => {
+      const lat = Number(d.latitude);
+      const lng = Number(d.longitude);
+      if (isNaN(lat) || isNaN(lng)) return;
+      const key = Math.floor(lat / gridSize) + '_' + Math.floor(lng / gridSize);
+      if (!grid[key]) grid[key] = [];
+      grid[key].push(d);
+    });
+
+    const result = [];
+    for (const key in grid) {
+      const group = grid[key];
+      if (group.length === 1) {
+        result.push(group[0]);
+      } else {
+        // 计算聚合中心点
+        const avgLat = group.reduce((s, d) => s + Number(d.latitude), 0) / group.length;
+        const avgLng = group.reduce((s, d) => s + Number(d.longitude), 0) / group.length;
+        // 判断聚合状态：有故障>有离线>在线
+        let clusterStatus = 'CLUSTER';
+        if (group.some(d => d.status === 'FAULT')) clusterStatus = 'CLUSTER_FAULT';
+        else if (group.some(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE')) clusterStatus = 'CLUSTER_OFFLINE';
+        result.push({
+          id: group[0].id,
+          name: group[0].name,
+          status: clusterStatus,
+          latitude: avgLat,
+          longitude: avgLng,
+          _cluster: true,
+          _count: group.length,
+          _devices: group,
+        });
+      }
+    }
+    return result;
+  },
+
+  // 将设备数据转为地图 markers
+  _buildMarkers(devices) {
+    const ms = [];
+    devices.forEach((d, i) => {
+      const lat = Number(d.latitude);
+      const lng = Number(d.longitude);
+      if (isNaN(lat) || isNaN(lng)) return;
+
+      if (d._cluster) {
+        ms.push({
+          id: i, isCluster: true, clusterDevices: d._devices,
+          latitude: lat, longitude: lng,
+          width: 40, height: 40,
+          iconPath: d.status === 'CLUSTER_FAULT' ? '/static/marker-cluster-fault.png' :
+                    d.status === 'CLUSTER_OFFLINE' ? '/static/marker-cluster-offline.png' :
+                    '/static/marker-cluster.png',
+          label: {
+            content: String(d._count),
+            fontSize: 11, color: '#fff',
+            anchorX: 20, anchorY: 20,
+            borderRadius: 20, bgColor: 'transparent', padding: 0,
+          },
+        });
+      } else {
+        ms.push({
+          id: i, deviceId: d.id,
+          latitude: lat, longitude: lng,
+          iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
+          width: 24, height: 32,
+        });
+      }
+    });
+    return ms;
+  },
+
+  // 地图区域变化时重新聚合
+  onRegionChange(e) {
+    if (e.type === 'end' && e.detail) {
+      const newScale = e.detail.scale;
+      if (newScale && Math.abs(newScale - (this._lastScale || 13)) >= 1) {
+        this._lastScale = newScale;
+        this.setData({ scale: newScale });
+        // 用原始数据重新聚合
+        if (this._rawDevices) {
+          const gridSize = this._getGridSize(newScale);
+          const clustered = this._clusterDevices(this._rawDevices, gridSize);
+          const ms = this._buildMarkers(clustered);
+          this._lastDevices = [];
+          clustered.forEach(item => {
+            if (item._cluster) { this._lastDevices.push(...item._devices); }
+            else { this._lastDevices.push(item); }
+          });
+          this.setData({ markers: ms, displayCount: ms.length });
+        }
+      }
+    }
+  },
   _highlightMarker(markers, selectedIdx) {
     return markers.map((m, i) => {
       if (i === selectedIdx) return Object.assign({}, m, { width: 32, height: 42, zIndex: 99 });

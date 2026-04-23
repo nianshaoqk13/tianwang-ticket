@@ -79,13 +79,11 @@
         <view class="step-dot">{{(ticket.currentStep || 0) > index + 1 ? '✓' : index + 1}}</view>
         <text class="step-text">{{item}}</text>
       </view>
-      <!-- 全部完成标记 -->
       <view wx:if="{{!ticket.currentStep || ticket.currentStep <= 0}}" class="step-item done">
         <view class="step-dot">✓</view>
         <text class="step-text">全部步骤已完成</text>
       </view>
     </view>
-    <!-- 进入步骤页按钮 -->
     <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="step-enter-btn" bindtap="goToSteps">
       <text>进入步骤详情 →</text>
     </view>
@@ -108,41 +106,13 @@
     </view>
   </view>
 
-  <!-- 评论 -->
-  <view class="card">
-    <text class="section-title">💬 评论 ({{ticket.comments ? ticket.comments.length : 0}})</text>
-
-    <view wx:if="{{ticket.comments && ticket.comments.length > 0}}">
-      <view class="comment-item" wx:for="{{ticket.comments}}" wx:key="id">
-        <view class="avatar-circle avatar-sm">{{item.user ? item.user.realName[0] : '?'}}</view>
-        <view class="comment-body">
-          <view class="comment-header">
-            <text class="comment-author">{{item.user ? item.user.realName : '未知'}}</text>
-            <text class="comment-time">{{item.createdAt ? item.createdAt.substring(5, 16) : ''}}</text>
-          </view>
-          <text class="comment-text">{{item.content}}</text>
-        </view>
-      </view>
-    </view>
-    <view wx:else class="text-center text-muted p-24">暂无评论</view>
-
-    <!-- 添加评论 -->
-    <view class="comment-input-row">
-      <input class="form-input comment-input" placeholder="添加评论..." value="{{commentText}}" bindinput="onCommentInput" />
-      <view class="comment-send {{commentText ? 'active' : ''}}" bindtap="submitComment">发送</view>
-    </view>
-  </view>
-
-  <!-- 完成工单面板 -->
-  <view wx:if="{{showCompletePanel}}" class="complete-panel">
-    <view class="complete-panel-header">
-      <text class="complete-panel-title">提交完成</text>
-      <text class="complete-panel-close" bindtap="hideComplete">✕</text>
-    </view>
+  <!-- ========== 内联完成表单（非弹窗，直接在详情页展示） ========== -->
+  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && ticket.assigneeId === myId}}" class="card complete-card">
+    <text class="section-title">✅ 完成工单</text>
 
     <!-- 处理方案选择 -->
     <view class="form-item">
-      <text class="form-label required">处理方案 *</text>
+      <text class="form-label">处理方案</text>
       <picker mode="selector" range="{{solutionOptions}}" bindchange="onSolutionChange">
         <view class="picker-field">
           {{solutionIndex >= 0 ? solutionOptions[solutionIndex] : '请选择处理方案'}}
@@ -153,13 +123,13 @@
 
     <!-- 自定义方案输入 -->
     <view wx:if="{{showCustomSolution}}" class="form-item">
-      <text class="form-label required">自定义方案 *</text>
+      <text class="form-label">具体方案</text>
       <input class="input-field" placeholder="请填写具体处理方案" value="{{customSolution}}" bindinput="onCustomSolutionInput" />
     </view>
 
     <!-- 完成照片 -->
     <view class="form-item">
-      <text class="form-label required">现场照片 * <text class="photo-count">({{completePhotos.length}}/9)</text></text>
+      <text class="form-label">现场照片 <text class="photo-count">({{completePhotos.length}}/9)</text></text>
       <view class="photo-list">
         <view wx:for="{{completePhotos}}" wx:key="index" class="photo-item">
           <image src="{{item}}" mode="aspectFill" bindtap="previewCompletePhoto" data-src="{{item}}" />
@@ -180,23 +150,10 @@
 
   <!-- 操作按钮 -->
   <view class="action-bar safe-bottom">
-    <!-- 技术员：接单 -->
     <button wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}" class="btn-primary" bindtap="claimTicket">接 单</button>
-
-    <!-- 管理员：指派 -->
     <button wx:if="{{ticket.status === 'PENDING' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="btn-primary" bindtap="showAssign">指派工单</button>
-
-    <!-- 指派人：开始处理 -->
     <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="startTicket">开始处理</button>
-
-    <!-- 指派人：继续处理步骤 -->
     <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="goToSteps">继续处理步骤</button>
-
-    <!-- 指派人：提交完成 -->
-    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="showComplete">提交完成</button>
-
-    <!-- 管理员/主管：审批关闭 -->
-    <button wx:if="{{ticket.status === 'PENDING_REVIEW' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="btn-primary" bindtap="closeTicket">审批通过</button>
   </view>
 </view>
 

@@ -120,14 +120,17 @@
   width: 100%;
   border: 1rpx solid #dcdfe6;
   border-radius: 8rpx;
-  padding: 18rpx;
+  padding: 24rpx 20rpx;
   font-size: 28rpx;
+  min-height: 44px;
+  line-height: 1.5;
   box-sizing: border-box;
 }
 .picker-field {
   border: 1rpx solid #dcdfe6;
   border-radius: 8rpx;
-  padding: 18rpx;
+  padding: 24rpx 20rpx;
+  min-height: 44px;
   font-size: 28rpx;
   display: flex;
   justify-content: space-between;
@@ -236,4 +239,51 @@
 .photo-thumb image {
   width: 100%;
   height: 100%;
+}
+
+
+/* 编辑模式 */
+.edit-badge {
+  font-size: 22rpx;
+  color: #fa8c16;
+  background: #fff7e6;
+  padding: 4rpx 16rpx;
+  border-radius: 8rpx;
+  margin-left: 12rpx;
+}
+
+.step-item.editing .step-num {
+  background: #fa8c16 !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 4rpx rgba(250, 140, 22, 0.2);
+}
+
+.done-hint {
+  display: block;
+  font-size: 26rpx;
+  color: #909399;
+  margin-top: 16rpx;
+}
+
+.btn-save {
+  background: #fa8c16 !important;
+}
+
+.btn-cancel {
+  background: #fff;
+  color: #909399;
+  border: 2rpx solid #d9d9d9;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  padding: 20rpx 0;
+  margin-top: 16rpx;
+  width: 100%;
+  text-align: center;
+}
+
+/* 加高文本框 */
+.textarea-tall {
+  min-height: 160rpx !important;
+  padding: 24rpx !important;
+  line-height: 1.6 !important;
 }

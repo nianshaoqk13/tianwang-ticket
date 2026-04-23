@@ -37,6 +37,7 @@ Page({
 
     step4IpAddress: '',
     step4Photos: [],
+    editStep: 0,  // 0=非编辑模式, 1-4=编辑哪个步骤
   },
 
   onLoad(options) {
@@ -141,6 +142,15 @@ Page({
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';
       this._loadLocationInfo(devName);
+      // 恢复照片缓存
+      ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {
+        try {
+          const cached = wx.getStorageSync('steps_photos_' + this.data.ticketId + '_' + field);
+          if (cached && Array.isArray(cached) && cached.length > 0) {
+            this.setData({ [field]: cached });
+          }
+        } catch(e) {}
+      });
     } catch(e) {} finally {
       this.setData({ loading: false });
     }
@@ -274,6 +284,7 @@ Page({
         }
       }
       this.setData({ [stepField]: [...photos] });
+      try { wx.setStorageSync('steps_photos_' + this.data.ticketId + '_' + stepField, photos); } catch(e) {}
     } catch (e) {
       if (e.errMsg && e.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -357,6 +368,24 @@ Page({
     });
   },
 
+  // ========== 点击步骤条 ==========
+  onStepTap(e) {
+    const step = Number(e.currentTarget.dataset.step);
+    const cs = this.data.currentStep;
+    // 只能编辑已完成的步骤（step < currentStep）或当前步骤
+    if (step < cs || (cs === 0)) {
+      // 已完成步骤 → 进入补拍模式
+      this.setData({ editStep: step });
+    }
+    // 当前步骤不需要 editStep，直接显示表单
+  },
+
+  cancelEdit() {
+    this.setData({ editStep: 0 });
+    // 重新加载数据恢复原始状态
+    this.loadTicket();
+  },
+
   // ========== 上传照片 ==========
   uploadPhotos(filePaths) {
     return new Promise((resolve, reject) => {
@@ -397,11 +426,12 @@ Page({
   async submitStep(e) {
     const step = e.currentTarget.dataset.step;
     let data = {};
+    const isEdit = !!this.data.editStep;
 
     switch(step) {
       case 1: {
         let u1 = [];
-        if (this.data.step1Status !== 'skipped') {
+        if (this.data.step1Status !== 'skipped' && !isEdit) {
           if (this.data.step1Photos.length === 0) {
             wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
           }
@@ -411,8 +441,10 @@ Page({
         break;
       }
       case 2: {
-        if (!this.data.step2CableMeters) { wx.showToast({ title: '请填写放线米数', icon: 'none' }); return; }
-        if (!this.data.step2PowerType) { wx.showToast({ title: '请选择搭电方式', icon: 'none' }); return; }
+        if (!isEdit) {
+          if (!this.data.step2CableMeters) { wx.showToast({ title: '请填写放线米数', icon: 'none' }); return; }
+          if (!this.data.step2PowerType) { wx.showToast({ title: '请选择搭电方式', icon: 'none' }); return; }
+        }
         if (this.data.step2PowerType === 'open_meter' && !this.data.step2MeterNo) {
           wx.showToast({ title: '开表需填写表号', icon: 'none' }); return;
         }
@@ -430,7 +462,7 @@ Page({
       }
       case 3: {
         let u3 = [];
-        if (this.data.step3Status !== 'skipped') {
+        if (this.data.step3Status !== 'skipped' && !isEdit) {
           if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
           u3 = await this.uploadPhotos(this.data.step3Photos);
         }
@@ -445,8 +477,10 @@ Page({
         break;
       }
       case 4: {
-        if (!this.data.step4IpAddress) { wx.showToast({ title: '请填写IP地址', icon: 'none' }); return; }
-        if (this.data.step4Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
+        if (!isEdit) {
+          if (!this.data.step4IpAddress) { wx.showToast({ title: '请填写IP地址', icon: 'none' }); return; }
+          if (this.data.step4Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
+        }
         const u4 = await this.uploadPhotos(this.data.step4Photos);
         data = { ipAddress: this.data.step4IpAddress, photos: u4 };
         break;
@@ -460,10 +494,18 @@ Page({
         method: 'POST',
         data: data,
       });
-      wx.showToast({ title: '第' + step + '步完成', icon: 'success' });
-      if (step === 4) {
+      // 清除该步骤照片缓存
+      const stepField = 'step' + step + 'Photos';
+      try { wx.removeStorageSync('steps_photos_' + this.data.ticketId + '_' + stepField); } catch(e) {}
+      if (this.data.editStep) {
+        wx.showToast({ title: '保存成功', icon: 'success' });
+        this.setData({ editStep: 0 });
+        setTimeout(() => this.loadTicket(), 800);
+      } else if (step === 4) {
+        wx.showToast({ title: '全部完成！', icon: 'success' });
         setTimeout(() => wx.navigateBack(), 1500);
       } else {
+        wx.showToast({ title: '第' + step + '步完成', icon: 'success' });
         setTimeout(() => this.loadTicket(), 1000);
       }
     } catch(err) {

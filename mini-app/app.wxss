@@ -318,3 +318,17 @@ page {
 .status-tag.status-completed { background: #f5f5f5; color: #8c8c8c; }
 .status-tag.status-closed { background: #f5f5f5; color: #8c8c8c; }
 .status-tag.status-reopened { background: #fff2f0; color: #cf1322; }
+
+
+/* 全局输入框高度修复 */
+.global-input-fix .input-field,
+.input-field {
+  min-height: 44px;
+  line-height: 1.5;
+}
+
+.textarea-tall,
+.desc-field {
+  min-height: 160rpx;
+  line-height: 1.6;
+}
