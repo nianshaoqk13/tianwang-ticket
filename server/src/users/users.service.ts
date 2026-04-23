@@ -54,7 +54,7 @@ export class UsersService {
     });
   }
 
-  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string }) {
+  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string; permissionGroup?: string }) {
     const exists = await this.prisma.user.findUnique({ where: { username: data.username } });
     if (exists) throw new Error('用户名已存在');
 
@@ -73,7 +73,7 @@ export class UsersService {
     });
   }
 
-  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean }) {
+  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null }) {
     const updateData: any = {};
     if (data.realName !== undefined) updateData.realName = data.realName;
     if (data.role !== undefined) updateData.role = data.role;
