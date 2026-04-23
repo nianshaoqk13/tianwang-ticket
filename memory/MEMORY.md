@@ -1969,3 +1969,38 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - **env()不可靠**：`env(safe-area-inset-top)` 在部分机型/微信版本返回0，改用 `wx.getSystemInfoSync().statusBarHeight`
 - **全屏地图方案对比**：z-index无效 → cover-view样式差 → 最终方案：全屏地图+动态定位绝对浮层
 - **设备详情WXML和JS不匹配**：WXML绑定了事件但JS没写方法，编译不报错，运行时点不动
+
+
+## 📋 2026-04-23 Session 工作汇总（15:31-15:54 GMT+8）
+
+**Commit: 7df2dea** — fix: 首页统计错误隔离+地图性能优化+recentTickets精简字段
+
+### 做了什么
+
+#### 1. 首页统计修复
+- **根因**：`/dashboard/recent` 返回全部 Ticket 字段（含所有 step 字段，30+字段/条），数据量大且前端无错误隔离——一个 API 挂全页崩溃
+- **后端**：`dashboard.service.ts` 的 `recentTickets()` 从 `include` 改为 `select`，只返回 12 个必要字段
+- **前端**：`index.js` 的 `loadData()` 从 `Promise.all` 全挂模式改为每个 API 独立 `try-catch`，一个挂不影响其他
+- **防御性编码**：所有数据访问加 `&&` 链式检查，避免 null/undefined 崩溃
+
+#### 2. 地图性能优化（1854 台设备）
+- **图标缓存**：`ICON_CACHE` 对象缓存已生成的图标路径，避免重复字符串拼接
+- **聚合网格动态化**：根据缩放级别 zoom<=10→0.1, <=12→0.05, <=14→0.02, else→0.008
+- **zoom 防抖**：`onRegionChange` 加 300ms debounce，避免连续缩放时反复重建 markers
+- **MAX_MARKERS=500**：单个模式最多渲染 500 个 marker，超出截断
+- **for 循环替代 forEach**：微性能提升
+- **unLoad 清理 timer**：防止页面销毁后 timer 泄漏
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/dashboard/dashboard.service.ts | recentTickets 改 select，只返回 12 字段 |
+| mini-app/pages/index/index.js | loadData 每个 API 独立 try-catch + 防御性编码 |
+| mini-app/pages/map/map.js | 性能全面优化（图标缓存+聚合+防抖+限制） |
+
+### 版本
+- v3.0.0 体验版已上传
+- 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-3.0.0.png
+
+*最后更新: 2026-04-23 15:54 GMT+8*
+
