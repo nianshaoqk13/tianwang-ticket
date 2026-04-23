@@ -42,6 +42,8 @@ model User {
   techInventory      TechnicianInventory[] @relation("TechInventory")
   requisitionRequests Requisition[] @relation("RequisitionRequester")
   requisitionApprovals Requisition[] @relation("RequisitionApprover")
+  expenseCreator ExpenseClaim[] @relation("ExpenseCreator")
+  expenseApprover ExpenseClaim[] @relation("ExpenseApprover")
 
   @@map("users")
 }
@@ -175,6 +177,7 @@ model Ticket {
   operationLogs OperationLog[]
   inventoryTransactions InventoryTransaction[]
   requisitions Requisition[]
+  expenseClaims ExpenseClaim[]
 
   // ========== 建设工单4步流程 ==========
   currentStep       Int              @default(1)          // 当前步骤 1-4
@@ -441,4 +444,69 @@ model RequisitionItem {
   approvedQty     Int?         @map("approved_qty")     // 批准数量（审批时可调整）
 
   @@map("requisition_items")
+}
+
+// ========== 报销模块 ==========
+
+enum ExpenseStatus {
+  DRAFT         // 草稿
+  SUBMITTED     // 已提交
+  APPROVED      // 已批准
+  REJECTED      // 已拒绝
+  PAID          // 已支付
+  CANCELLED     // 已取消
+}
+
+enum ExpenseCategory {
+  TRAVEL        // 交通费
+  MEAL          // 餐饮费
+  ACCOMMODATION // 住宿费
+  MATERIAL      // 材料费
+  TOOL          // 工具费
+  COMMUNICATION // 通讯费
+  FUEL          // 油费
+  OTHER         // 其他
+}
+
+model ExpenseClaim {
+  id           String        @id @default(uuid())
+  claimNo      String        @unique @map("claim_no")   // 报销单号 BX-YYYYMMDD-XXXX
+  title        String                                     // 报销主题
+  status       ExpenseStatus @default(DRAFT)
+  totalAmount  Float         @default(0) @map("total_amount")  // 总金额
+
+  creatorId    String        @map("creator_id")
+  creator      User          @relation("ExpenseCreator", fields: [creatorId], references: [id])
+  approverId   String?       @map("approver_id")
+  approver     User?         @relation("ExpenseApprover", fields: [approverId], references: [id])
+  approvedAt   DateTime?     @map("approved_at")
+  rejectReason String?       @map("reject_reason")
+  paidAt       DateTime?     @map("paid_at")
+
+  ticketId     String?       @map("ticket_id")          // 关联工单（可选）
+  ticket       Ticket?       @relation(fields: [ticketId], references: [id])
+
+  remark       String?
+  items        ExpenseItem[]
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([creatorId])
+  @@index([createdAt])
+  @@map("expense_claims")
+}
+
+model ExpenseItem {
+  id           String        @id @default(uuid())
+  claimId      String        @map("claim_id")
+  claim        ExpenseClaim  @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  category     ExpenseCategory                          // 费用类型
+  amount       Float                                     // 金额
+  expenseDate  DateTime      @map("expense_date")       // 发生日期
+  description  String                                     // 说明
+  receiptPhoto String?       @map("receipt_photo")      // 发票/收据照片
+  location     String?                                    // 地点
+
+  @@map("expense_items")
 }

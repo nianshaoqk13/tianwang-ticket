@@ -46,6 +46,11 @@
         <text class="menu-text">我的工单</text>
         <text class="menu-arrow">›</text>
       </view>
+      <view class="menu-item" bindtap="goToExpenseList">
+        <text class="menu-icon">💰</text>
+        <text class="menu-text">我的报销</text>
+        <text class="menu-arrow">›</text>
+      </view>
       <view class="menu-item" bindtap="goToMyStock">
         <view class="menu-icon menu-icon-green">📦</view>
         <text class="menu-text">我的库存</text>

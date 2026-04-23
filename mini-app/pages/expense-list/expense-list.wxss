@@ -1,0 +1,28 @@
+.container { padding: 20rpx; }
+.stats-bar { display: flex; align-items: center; background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 16rpx; padding: 24rpx; margin-bottom: 20rpx; }
+.sb-item { flex: 1; text-align: center; }
+.sb-num { font-size: 40rpx; font-weight: 700; display: block; }
+.sb-label { font-size: 22rpx; color: rgba(255,255,255,0.6); }
+.sb-blue { color: #36cfc9; } .sb-orange { color: #faad14; } .sb-green { color: #67c23a; } .sb-purple { color: #722ed1; }
+.sb-divider { width: 1rpx; height: 48rpx; background: rgba(255,255,255,0.15); }
+.action-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
+.filter-tabs { display: flex; gap: 12rpx; }
+.tab { padding: 10rpx 24rpx; border-radius: 32rpx; font-size: 24rpx; background: #f5f5f5; color: #8c8c8c; }
+.tab.active { background: #1890ff; color: #fff; }
+.btn-create { padding: 10rpx 28rpx; border-radius: 32rpx; font-size: 24rpx; background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; font-weight: 600; }
+.claim-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); }
+.claim-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
+.claim-no { font-size: 24rpx; color: #8c8c8c; }
+.claim-title { font-size: 30rpx; font-weight: 600; color: #1a1a2e; margin-bottom: 12rpx; display: block; }
+.claim-bottom { display: flex; justify-content: space-between; align-items: center; }
+.claim-amount { font-size: 32rpx; font-weight: 700; color: #f5222d; }
+.status-tag { font-size: 22rpx; padding: 4rpx 16rpx; border-radius: 8rpx; }
+.status-draft { background: #f0f0f0; color: #8c8c8c; }
+.status-submitted { background: #fff7e6; color: #fa8c16; }
+.status-approved { background: #f6ffed; color: #52c41a; }
+.status-rejected { background: #fff1f0; color: #f5222d; }
+.status-paid { background: #e6f7ff; color: #1890ff; }
+.status-cancelled { background: #f0f0f0; color: #bfbfbf; }
+.empty-box { text-align: center; padding: 80rpx 0; }
+.empty-emoji { font-size: 80rpx; display: block; margin-bottom: 16rpx; }
+.text-muted { color: #8c8c8c; font-size: 26rpx; }

@@ -107,6 +107,13 @@ const allMenuItems = [
     ],
   },
   {
+    path: '/expenses', title: '报销管理', icon: 'Wallet', roles: ['ADMIN', 'MANAGER', 'TECHNICIAN'],
+    children: [
+      { path: '/expenses/list', title: '报销列表' },
+      { path: '/expenses/create', title: '新建报销' },
+    ],
+  },
+  {
     path: '/reports', title: '报表中心', icon: 'TrendCharts', roles: ['ADMIN', 'MANAGER'],
     children: [
       { path: '/reports/tickets', title: '工单报表' },

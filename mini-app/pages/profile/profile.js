@@ -89,6 +89,10 @@ Page({
     wx.navigateTo({ url: '/pages/inv-ops/inv-ops' });
   },
 
+  goToExpenseList() {
+    wx.navigateTo({ url: '/pages/expense-list/expense-list' });
+  },
+
   goInventory() {
     wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
   },

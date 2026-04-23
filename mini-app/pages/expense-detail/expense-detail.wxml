@@ -1,0 +1,37 @@
+<view class="container" wx:if="{{claim}}">
+  <view class="header status-bg-{{claim.status.toLowerCase()}}">
+    <text class="header-no">{{claim.claimNo}}</text>
+    <text class="header-status">{{claim.statusText}}</text>
+    <text class="header-amount">¥{{claim.totalAmount}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">基本信息</text>
+    <view class="info-row"><text class="info-label">标题</text><text class="info-value">{{claim.title}}</text></view>
+    <view class="info-row"><text class="info-label">报销人</text><text class="info-value">{{claim.creator.realName}}</text></view>
+    <view class="info-row"><text class="info-label">创建时间</text><text class="info-value">{{claim.createdAtFormatted}}</text></view>
+    <view wx:if="{{claim.approver}}" class="info-row"><text class="info-label">审批人</text><text class="info-value">{{claim.approver.realName}}</text></view>
+    <view wx:if="{{claim.rejectReason}}" class="info-row"><text class="info-label">拒绝原因</text><text class="info-value" style="color: #f5222d">{{claim.rejectReason}}</text></view>
+    <view wx:if="{{claim.remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{claim.remark}}</text></view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">费用明细</text>
+    <view class="item-row" wx:for="{{claim.items}}" wx:key="id">
+      <view class="item-top">
+        <text class="item-cat">{{item.categoryLabel}}</text>
+        <text class="item-amount">¥{{item.amountFormatted}}</text>
+      </view>
+      <text class="item-desc">{{item.description}}</text>
+      <text class="item-date">{{item.expenseDateFormatted}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{canSubmit || canApprove || canPay || canCancel}}" class="bottom-bar">
+    <button wx:if="{{canSubmit}}" class="btn-action btn-blue" bindtap="handleSubmit">提交</button>
+    <button wx:if="{{canApprove}}" class="btn-action btn-green" bindtap="handleApprove">批准</button>
+    <button wx:if="{{canApprove}}" class="btn-action btn-red" bindtap="handleReject">拒绝</button>
+    <button wx:if="{{canPay}}" class="btn-action btn-purple" bindtap="handlePay">标记已支付</button>
+    <button wx:if="{{canCancel}}" class="btn-action btn-gray" bindtap="handleCancel">取消</button>
+  </view>
+</view>

@@ -18,7 +18,10 @@
     "pages/inv-ops/inv-ops",
     "pages/device-detail/device-detail",
     "pages/device-create/device-create",
-    "pages/device-edit/device-edit"
+    "pages/device-edit/device-edit",
+    "pages/expense-list/expense-list",
+    "pages/expense-create/expense-create",
+    "pages/expense-detail/expense-detail"
   ],
   "window": {
     "backgroundTextStyle": "dark",

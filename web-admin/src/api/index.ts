@@ -119,3 +119,18 @@ export const permissionsApi = {
   check: () => apiGet('/permissions/check'),
   defaults: () => apiGet('/permissions/defaults'),
 };
+
+export const expenseApi = {
+  list: (params?: any) => apiGet('/expenses', params),
+  detail: (id: string) => apiGet('/expenses/' + id),
+  create: (data: any) => apiPost('/expenses', data),
+  update: (id: string, data: any) => apiPut('/expenses/' + id, data),
+  submit: (id: string) => apiPost('/expenses/' + id + '/submit'),
+  approve: (id: string, approved: boolean, rejectReason?: string) => apiPost('/expenses/' + id + '/approve', { approved, rejectReason }),
+  pay: (id: string) => apiPost('/expenses/' + id + '/pay'),
+  cancel: (id: string) => apiPost('/expenses/' + id + '/cancel'),
+  delete: (id: string) => apiDelete('/expenses/' + id),
+  stats: () => apiGet('/expenses/stats'),
+  monthlyReport: (params?: any) => apiGet('/expenses/monthly-report', params),
+  categories: () => apiGet('/expenses/categories'),
+};
