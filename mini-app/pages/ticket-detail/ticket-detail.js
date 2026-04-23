@@ -440,10 +440,6 @@ Page({
   onCustomSolutionInput(e) {
     this.setData({ customSolution: e.detail.value });
   },
-        }
-      },
-    });
-  },
 
   goToSteps() {
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
