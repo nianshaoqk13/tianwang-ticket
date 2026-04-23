@@ -1643,3 +1643,24 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - 上传成功，体验版二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.2.0.png
 - 下载包：http://yxtx.setbug.cn/uploads/mini-app-2026042301321.tar.gz
 
+
+## 📋 2026-04-23 地图优化+导航按钮（v2.3.0）
+
+**Commit: (见git log)** — 优化: 地图性能+工单详情导航
+
+### 地图性能优化
+1. **onRegionChange 防抖** — 缩放/拖拽时 300ms 防抖，避免连续重建 markers
+2. **_highlightMarker 局部更新** — 只更新选中/恢复的 2 个 marker，不再重建全部
+3. **onMapTap/onClosePanel 批量 setData** — 只更新有变化的 marker 属性
+4. **_buildMarkers 用 for 循环替代 forEach** — 微性能提升
+
+### 工单详情导航按钮
+- ticket-detail.wxml：关联设备卡片底部添加「🧭 导航到设备」按钮
+- ticket-detail.js：添加 navigateToDevice() 方法，调用 wx.openLocation
+- ticket-detail.wxss：蓝色渐变背景导航按钮样式
+- 仅在设备有经纬度时显示
+
+### 体验版
+- v2.3.0 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.3.0.png
+- 下载包: http://yxtx.setbug.cn/uploads/mini-app-20260423094712.tar.gz
+
