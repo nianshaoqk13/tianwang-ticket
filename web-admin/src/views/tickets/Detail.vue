@@ -15,6 +15,7 @@
             <el-button v-if="ticket.status === 'PENDING' && userStore.isManager" type="primary" @click="showAssign">指派</el-button>
             <el-button v-if="ticket.status === 'ASSIGNED' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="handleStart">开始处理</el-button>
             <el-button v-if="ticket.status === 'IN_PROGRESS' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="showComplete">提交完成</el-button>
+            <el-button v-if="['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && userStore.isManager" type="warning" @click="showTransfer">转单</el-button>
             <el-button v-if="ticket.status === 'PENDING_REVIEW' && userStore.isManager" type="primary" @click="handleClose">关闭工单</el-button>
             <el-button @click="$router.back()">返回</el-button>
           </el-space>
@@ -135,6 +136,23 @@
       <template #footer><el-button @click="completeVisible = false">取消</el-button><el-button type="primary" @click="confirmComplete">提交</el-button></template>
     </el-dialog>
 
+    <el-dialog v-model="transferVisible" title="转单" width="450px">
+      <el-form label-width="80px">
+        <el-form-item label="转给">
+          <el-select v-model="transferAssigneeId" placeholder="选择维护人员" style="width: 100%">
+            <el-option v-for="t in technicians" :key="t.id" :label="t.realName" :value="t.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="转单原因">
+          <el-input v-model="transferReason" type="textarea" :rows="3" placeholder="填写转单原因（选填）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="transferVisible = false">取消</el-button>
+        <el-button type="warning" @click="confirmTransfer" :disabled="!transferAssigneeId">确认转单</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 步骤详情弹窗 -->
     <el-dialog v-model="stepDetailVisible" :title="stepDetailTitle" width="600px">
       <template v-if="stepDetailData">
@@ -216,6 +234,9 @@ const assigneeId = ref('');
 const technicians = ref<any[]>([]);
 const completeVisible = ref(false);
 const solution = ref('');
+const transferVisible = ref(false);
+const transferAssigneeId = ref('');
+const transferReason = ref('');
 const stepDetailVisible = ref(false);
 const stepDetailStep = ref(1);
 const stepDetailTitle = ref('');
@@ -260,6 +281,21 @@ async function handleStart() { await ticketApi.start(ticket.value.id); ElMessage
 function showComplete() { solution.value = ''; completeVisible.value = true; }
 async function confirmComplete() { if (!solution.value) return; await ticketApi.complete(ticket.value.id, { solution: solution.value }); ElMessage.success('已提交'); completeVisible.value = false; loadDetail(); }
 function handleClose() { ElMessageBox.confirm('确认关闭？', '提示', { type: 'warning' }).then(async () => { await ticketApi.close(ticket.value.id); ElMessage.success('已关闭'); loadDetail(); }); }
+
+function showTransfer() {
+  transferAssigneeId.value = '';
+  transferReason.value = '';
+  transferVisible.value = true;
+  if (!technicians.value.length) userApi.technicians().then(r => technicians.value = r.data);
+}
+async function confirmTransfer() {
+  if (!transferAssigneeId.value) return;
+  if (transferAssigneeId.value === ticket.value.assigneeId) { ElMessage.warning('不能转给当前指派人'); return; }
+  await ticketApi.transfer(ticket.value.id, transferAssigneeId.value, transferReason.value);
+  ElMessage.success('转单成功');
+  transferVisible.value = false;
+  loadDetail();
+}
 
 function showStepDetail(step: number) {
   if (!ticket.value) return;

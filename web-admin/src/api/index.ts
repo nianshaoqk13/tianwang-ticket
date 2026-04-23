@@ -21,6 +21,7 @@ export const ticketApi = {
   getLogs: (id: string) => apiGet(`/tickets/${id}/logs`),
   batchClaim: (ids: string[]) => apiPost('/tickets/batch-claim', { ids }),
   suggest: (description: string) => apiPost('/tickets/suggest', { description }),
+  transfer: (id: string, assigneeId: string, reason?: string) => apiPost(`/tickets/${id}/transfer`, { assigneeId, reason }),
 };
 
 export const deviceApi = {

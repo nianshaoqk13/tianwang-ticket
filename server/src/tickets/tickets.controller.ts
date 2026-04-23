@@ -180,6 +180,17 @@ export class TicketsController {
     }
   }
 
+  @Post(':id/transfer')
+  @ApiOperation({ summary: '转单' })
+  async transfer(@Param('id') id: string, @Body() body: { assigneeId: string; reason?: string }, @Request() req: any) {
+    try {
+      const data = await this.ticketsService.transfer(id, body.assigneeId, body.reason || '', req.user.userId);
+      return { code: 0, data, message: '转单成功' };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
   @Post(':id/step/:step')
   @ApiOperation({ summary: '完成建设工单步骤' })
   async completeStep(

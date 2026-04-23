@@ -309,6 +309,43 @@ export class TicketsService {
     return updated;
   }
 
+  // ========== 转单 ==========
+  async transfer(id: string, newAssigneeId: string, reason: string, userId: string) {
+    const ticket = await this.prisma.ticket.findUnique({
+      where: { id },
+      include: { assignee: { select: { realName: true } } },
+    });
+    if (!ticket) throw new Error('工单不存在');
+    if (!['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status)) throw new Error('只有已指派或处理中的工单才能转单');
+    if (ticket.assigneeId === newAssigneeId) throw new Error('不能转给自己');
+
+    const newAssignee = await this.prisma.user.findUnique({ where: { id: newAssigneeId } });
+    if (!newAssignee) throw new Error('目标用户不存在');
+
+    const updated = await this.prisma.ticket.update({
+      where: { id },
+      data: { assigneeId: newAssigneeId, status: 'ASSIGNED' },
+      include: {
+        assignee: { select: { id: true, realName: true, phone: true } },
+        device: { select: { id: true } },
+      },
+    });
+
+    const oldName = ticket.assignee?.realName || '未知';
+    await this.prisma.operationLog.create({
+      data: {
+        ticketId: id, userId, action: 'transfer',
+        oldValue: oldName, newValue: newAssignee.realName,
+        remark: reason ? `转单原因: ${reason}` : `从 ${oldName} 转给 ${newAssignee.realName}`,
+      },
+    });
+
+    this.events.emitToUser(newAssigneeId, 'ticket:assigned', { ticketNo: ticket.ticketNo, title: ticket.title, message: `有工单转交给你` });
+
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+    return updated;
+  }
+
   // ========== 建设工单4步流程 ==========
 
   // ========== 批量接单 ==========

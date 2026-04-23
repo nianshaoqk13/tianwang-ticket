@@ -126,9 +126,10 @@ Page({
       const rawList = res.data || [];
       this._rawDevices = rawList;
 
-      const onlineCount = rawList.filter(d => d.status === 'ONLINE').length;
-      const faultCount = rawList.filter(d => d.status === 'FAULT').length;
-      const offlineCount = rawList.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
+      // 统计由 _loadStats() 单独管理，此处不再覆盖
+      const onlineCount = this.data.onlineCount;
+      const faultCount = this.data.faultCount;
+      const offlineCount = this.data.offlineCount;
 
       // 截取最近的 MAX_MARKERS 个（按距离屏幕中心排序）
       let displayList = rawList;
