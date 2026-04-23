@@ -1,22 +1,8 @@
 <!--pages/map/map.wxml-->
 <view class="map-page">
-  <!-- 地图（底层） -->
-  <map
-    id="deviceMap"
-    latitude="{{latitude}}"
-    longitude="{{longitude}}"
-    scale="{{scale}}"
-    markers="{{markers}}"
-    show-location
-    style="width: 100%; height: 100vh;"
-    bindmarkertap="onMarkerTap"
-    bindtap="onMapTap"
-    bindregionchange="onRegionChange"
-  />
-
-  <!-- 搜索栏（cover-view 浮在地图上） -->
-  <cover-view class="search-bar">
-    <cover-view class="search-input-wrap">
+  <!-- 搜索栏（普通 view，不在地图上方） -->
+  <view class="search-bar">
+    <view class="search-input-wrap">
       <input
         class="search-input"
         placeholder="搜索设备名称、编号"
@@ -24,121 +10,106 @@
         bindinput="onSearchInput"
         confirm-type="search"
       />
-      <cover-view class="locate-btn" bindtap="onLocate">
-        <cover-text>📍</cover-text>
-      </cover-view>
-      <cover-view class="locate-btn" bindtap="onRefresh">
-        <cover-text>🔄</cover-text>
-      </cover-view>
-    </cover-view>
-
-    <!-- 搜索联想结果 -->
-    <cover-view class="search-results" wx:if="{{showSearchResult && searchResults.length > 0}}">
-      <cover-view
+      <view class="locate-btn" bindtap="onLocate"><text>📍</text></view>
+      <view class="locate-btn" bindtap="onRefresh"><text>🔄</text></view>
+    </view>
+    <!-- 搜索结果 -->
+    <view class="search-results" wx:if="{{showSearchResult && searchResults.length > 0}}">
+      <view
         class="search-item"
         wx:for="{{searchResults}}"
         wx:key="id"
         bindtap="onResultTap"
         data-idx="{{item._idx}}"
       >
-        <cover-view class="search-item-status status-{{item.status.toLowerCase()}}"></cover-view>
-        <cover-view class="search-item-info">
-          <cover-text class="search-item-name">{{item.code}} {{item.name}}</cover-text>
-          <cover-text class="search-item-location">{{item.location}}</cover-text>
-        </cover-view>
-      </cover-view>
-    </cover-view>
-  </cover-view>
+        <view class="search-item-status status-{{item.status.toLowerCase()}}"></view>
+        <view class="search-item-info">
+          <text class="search-item-name">{{item.code}} {{item.name}}</text>
+          <text class="search-item-location">{{item.location}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
 
-  <!-- 区域/项目筛选栏 -->
-  <cover-view class="category-bar">
+  <!-- 区域/项目筛选 -->
+  <view class="category-bar">
     <picker mode="selector" range="{{areaList}}" range-key="name" value="{{areaIndex}}" bindchange="onAreaChange">
-      <cover-view class="picker-item {{filterAreaId ? 'active' : ''}}">
-        <cover-text>{{areaList[areaIndex].name}}</cover-text>
-        <cover-text class="picker-arrow">▼</cover-text>
-      </cover-view>
+      <view class="picker-item {{filterAreaId ? 'active' : ''}}">
+        <text>{{areaList[areaIndex].name}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
     </picker>
     <picker mode="selector" range="{{projectList}}" range-key="name" value="{{projectIndex}}" bindchange="onProjectChange">
-      <cover-view class="picker-item {{filterProjectId ? 'active' : ''}}">
-        <cover-text>{{projectList[projectIndex].name}}</cover-text>
-        <cover-text class="picker-arrow">▼</cover-text>
-      </cover-view>
+      <view class="picker-item {{filterProjectId ? 'active' : ''}}">
+        <text>{{projectList[projectIndex].name}}</text>
+        <text class="picker-arrow">▼</text>
+      </view>
     </picker>
-  </cover-view>
+  </view>
 
   <!-- 数量提示 -->
-  <cover-view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}">
-    <cover-text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，请筛选或放大查看更多</cover-text>
-    <cover-text wx:else>共 {{totalCount}} 台设备</cover-text>
-  </cover-view>
+  <view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}">
+    <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，请筛选或放大查看更多</text>
+    <text wx:else>共 {{totalCount}} 台设备</text>
+  </view>
+
+  <!-- 地图（不占满全屏，留出上下空间） -->
+  <map
+    id="deviceMap"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location
+    style="width: 100%; height: 50vh;"
+    bindmarkertap="onMarkerTap"
+    bindtap="onMapTap"
+    bindregionchange="onRegionChange"
+  />
 
   <!-- 设备详情面板 -->
-  <cover-view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
-    <cover-view class="panel-header">
-      <cover-view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></cover-view>
-      <cover-view class="panel-title-wrap">
-        <cover-text class="panel-title">{{selectedDevice.name}}</cover-text>
-        <cover-text class="panel-subtitle">{{selectedDevice.code}}</cover-text>
-      </cover-view>
-      <cover-view class="panel-close" bindtap="onClosePanel">✕</cover-view>
-    </cover-view>
-    <cover-view class="panel-body">
-      <cover-view class="panel-row" wx:for="{{deviceFields}}" wx:key="key">
-        <cover-text class="panel-label">{{item.label}}</cover-text>
-        <cover-text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}" style="color: {{selectedDevice.statusColor}};">{{item.value}}</cover-text>
-        <cover-text class="panel-value" wx:else>{{item.value}}</cover-text>
-      </cover-view>
-    </cover-view>
-    <cover-view class="panel-actions">
-      <cover-view class="panel-btn panel-btn-nav" bindtap="onNavigate">
-        <cover-text>🧭</cover-text>
-        <cover-text>导航</cover-text>
-      </cover-view>
-      <cover-view class="panel-btn panel-btn-edit" bindtap="onPanelEdit">
-        <cover-text>✏️</cover-text>
-        <cover-text>编辑</cover-text>
-      </cover-view>
-      <cover-view class="panel-btn panel-btn-detail" bindtap="onPanelDetail">
-        <cover-text>📋</cover-text>
-        <cover-text>详情</cover-text>
-      </cover-view>
-      <cover-view class="panel-btn panel-btn-ticket" bindtap="onPanelTicket">
-        <cover-text>📝</cover-text>
-        <cover-text>工单</cover-text>
-      </cover-view>
-    </cover-view>
-  </cover-view>
+  <view class="device-panel" wx:if="{{showDevicePanel && selectedDevice}}">
+    <view class="panel-header">
+      <view class="panel-status-dot" style="background: {{selectedDevice.statusColor}};"></view>
+      <view class="panel-title-wrap">
+        <text class="panel-title">{{selectedDevice.name}}</text>
+        <text class="panel-subtitle">{{selectedDevice.code}}</text>
+      </view>
+      <view class="panel-close" bindtap="onClosePanel">✕</view>
+    </view>
+    <view class="panel-body">
+      <view class="panel-row" wx:for="{{deviceFields}}" wx:key="key">
+        <text class="panel-label">{{item.label}}</text>
+        <text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}" style="color: {{selectedDevice.statusColor}};">{{item.value}}</text>
+        <text class="panel-value" wx:else>{{item.value}}</text>
+      </view>
+    </view>
+    <view class="panel-actions">
+      <view class="panel-btn panel-btn-nav" bindtap="onNavigate"><text>🧭 导航</text></view>
+      <view class="panel-btn panel-btn-edit" bindtap="onPanelEdit"><text>✏️ 编辑</text></view>
+      <view class="panel-btn panel-btn-detail" bindtap="onPanelDetail"><text>📋 详情</text></view>
+      <view class="panel-btn panel-btn-ticket" bindtap="onPanelTicket"><text>📝 工单</text></view>
+    </view>
+  </view>
 
   <!-- 状态筛选栏 -->
-  <cover-view class="filter-bar">
-    <cover-view
-      class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}"
-      bindtap="onFilterChange"
-      data-status="ONLINE"
-    >
-      <cover-view class="filter-dot" style="background: #67c23a;"></cover-view>
-      <cover-text>在线 {{onlineCount}}</cover-text>
-    </cover-view>
-    <cover-view
-      class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}"
-      bindtap="onFilterChange"
-      data-status="FAULT"
-    >
-      <cover-view class="filter-dot" style="background: #f56c6c;"></cover-view>
-      <cover-text>故障 {{faultCount}}</cover-text>
-    </cover-view>
-    <cover-view
-      class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}"
-      bindtap="onFilterChange"
-      data-status="OFFLINE"
-    >
-      <cover-view class="filter-dot" style="background: #909399;"></cover-view>
-      <cover-text>待新建 {{offlineCount}}</cover-text>
-    </cover-view>
-  </cover-view>
+  <view class="filter-bar">
+    <view class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="ONLINE">
+      <view class="filter-dot" style="background: #67c23a;"></view>
+      <text>在线 {{onlineCount}}</text>
+    </view>
+    <view class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}" bindtap="onFilterChange" data-status="FAULT">
+      <view class="filter-dot" style="background: #f56c6c;"></view>
+      <text>故障 {{faultCount}}</text>
+    </view>
+    <view class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="OFFLINE">
+      <view class="filter-dot" style="background: #909399;"></view>
+      <text>待新建 {{offlineCount}}</text>
+    </view>
+  </view>
 
   <!-- 加载中 -->
-  <cover-view class="loading-overlay" wx:if="{{loading}}">
-    <cover-text class="loading-text">加载中...</cover-text>
-  </cover-view>
+  <view class="loading-overlay" wx:if="{{loading}}">
+    <view class="loading-text">加载中...</view>
+  </view>
 </view>
