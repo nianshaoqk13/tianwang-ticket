@@ -37,7 +37,15 @@ const routes = [
           { path: 'requisitions', name: 'Requisitions', component: () => import('@/views/inventory/Requisitions.vue'), meta: { title: '领用审批', roles: ['ADMIN', 'MANAGER'] } },
         ],
       },
-      { path: 'logs', name: 'Logs', component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },
+      {
+        path: 'expenses', name: 'Expenses', redirect: '/expenses/list', meta: { title: '报销管理', icon: 'Wallet', roles: ['ADMIN', 'MANAGER', 'TECHNICIAN'] },
+        children: [
+          { path: 'list', name: 'ExpenseList', component: () => import('@/views/expenses/List.vue'), meta: { title: '报销列表', roles: ['ADMIN', 'MANAGER', 'TECHNICIAN'] } },
+          { path: 'create', name: 'ExpenseCreate', component: () => import('@/views/expenses/Create.vue'), meta: { title: '新建报销', roles: ['ADMIN', 'MANAGER', 'TECHNICIAN'] } },
+          { path: ':id', name: 'ExpenseDetail', component: () => import('@/views/expenses/Detail.vue'), meta: { title: '报销详情', hidden: true, roles: ['ADMIN', 'MANAGER', 'TECHNICIAN'] } },
+        ],
+      },
+      { path: 'logs', name: 'Logs',  component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },
       { path: 'reports', name: 'Reports', redirect: '/reports/tickets', meta: { title: '报表中心', icon: 'TrendCharts', roles: ['ADMIN', 'MANAGER'] },
         children: [
           { path: 'tickets', name: 'ReportTickets', component: () => import('@/views/reports/Tickets.vue'), meta: { title: '工单报表', roles: ['ADMIN', 'MANAGER'] } },
