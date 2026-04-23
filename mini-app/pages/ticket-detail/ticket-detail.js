@@ -432,6 +432,15 @@ Page({
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
   },
 
+  previewDevicePhoto(e) {
+    const url = e.currentTarget.dataset.url;
+    if (url) wx.previewImage({ urls: [url], current: url });
+  },
+  goDeviceDetail() {
+    if (this.data.ticket.device && this.data.ticket.device.id) {
+      wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + this.data.ticket.device.id });
+    }
+  },
   navigateToDevice() {
     const d = this.data.ticket && this.data.ticket.device;
     if (!d || !d.latitude || !d.longitude) {

@@ -53,6 +53,7 @@ export class DevicesService {
         ipAddress: data.ipAddress, manufacturer: data.manufacturer, model: data.model,
         installDate: data.installDate ? new Date(data.installDate) : undefined,
         remark: data.remark,
+        referencePhoto: data.referencePhoto || null, powerPhoto: data.powerPhoto || null,
       },
     });
   }
@@ -61,7 +62,7 @@ export class DevicesService {
     const updateData: any = {};
     const fields = ['name', 'type', 'categoryId', 'location', 'longitude', 'latitude', 'ipAddress',
       'manufacturer', 'model', 'remark', 'cableMeters', 'powerType', 'meterNo',
-      'contactName', 'contactPhone', 'poleInstalled', 'status'];
+      'contactName', 'contactPhone', 'poleInstalled', 'status', 'referencePhoto', 'powerPhoto'];
     fields.forEach(f => { if (data[f] !== undefined) updateData[f] = data[f]; });
     if (data.installDate) updateData.installDate = new Date(data.installDate);
     return this.prisma.device.update({ where: { id }, data: updateData });
@@ -177,6 +178,7 @@ export class DevicesService {
         manufacturer: true, model: true, remark: true,
         cableMeters: true, powerType: true, meterNo: true,
         contactName: true, contactPhone: true, poleInstalled: true,
+        referencePhoto: true, powerPhoto: true,
         installDate: true, createdAt: true,
         category: { select: { name: true } },
         tickets: {

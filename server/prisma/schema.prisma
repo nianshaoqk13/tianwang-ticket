@@ -101,6 +101,8 @@ model Device {
   contactName   String?          @map("contact_name")    // 联系人
   contactPhone  String?          @map("contact_phone")   // 联系方式
   poleInstalled Boolean          @default(false) @map("pole_installed") // 是否立杆
+  referencePhoto String?          @map("reference_photo") // 参考位置照片
+  powerPhoto     String?          @map("power_photo")     // 接电位置照片
 
   createdAt     DateTime         @default(now())     @map("created_at")
   updatedAt     DateTime         @updatedAt          @map("updated_at")

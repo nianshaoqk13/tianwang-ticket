@@ -30,6 +30,33 @@
     </view>
   </view>
 
+  <!-- 设备照片 -->
+  <view class="card">
+    <text class="card-title">设备照片</text>
+    <view class="photo-section">
+      <view class="photo-item" bindtap="previewPhoto" data-type="reference">
+        <text class="photo-label">📍 参考位置</text>
+        <image wx:if="{{device.referencePhoto}}" class="photo-img" src="{{device.referencePhoto}}" mode="aspectFill" />
+        <view wx:else class="photo-placeholder" bindtap="takePhoto" data-type="reference">
+          <text class="photo-add-icon">📷</text>
+          <text class="photo-add-text">拍照</text>
+        </view>
+      </view>
+      <view class="photo-item" bindtap="previewPhoto" data-type="power">
+        <text class="photo-label">⚡ 接电位置</text>
+        <image wx:if="{{device.powerPhoto}}" class="photo-img" src="{{device.powerPhoto}}" mode="aspectFill" />
+        <view wx:else class="photo-placeholder" bindtap="takePhoto" data-type="power">
+          <text class="photo-add-icon">📷</text>
+          <text class="photo-add-text">拍照</text>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{device.referencePhoto || device.powerPhoto}}" class="photo-actions">
+      <text class="photo-rephoto" bindtap="retakePhoto" data-type="reference" wx:if="{{device.referencePhoto}}">重拍参考位置</text>
+      <text class="photo-rephoto" bindtap="retakePhoto" data-type="power" wx:if="{{device.powerPhoto}}">重拍接电位置</text>
+    </view>
+  </view>
+
   <!-- 关联工单 -->
   <view class="card" wx:if="{{device.tickets && device.tickets.length > 0}}">
     <text class="card-title">关联工单 ({{device._count.tickets || device.tickets.length}})</text>

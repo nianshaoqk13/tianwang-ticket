@@ -72,6 +72,21 @@
     <view wx:if="{{ticket.device.latitude && ticket.device.longitude}}" class="nav-btn" bindtap="navigateToDevice">
       <text>🧭 导航到设备</text>
     </view>
+    <!-- 设备照片 -->
+    <view wx:if="{{ticket.device.referencePhoto || ticket.device.powerPhoto}}" class="device-photos">
+      <view wx:if="{{ticket.device.referencePhoto}}" class="device-photo-item" bindtap="previewDevicePhoto" data-url="{{ticket.device.referencePhoto}}">
+        <text class="device-photo-label">📍 参考位置</text>
+        <image class="device-photo-img" src="{{ticket.device.referencePhoto}}" mode="aspectFill" />
+      </view>
+      <view wx:if="{{ticket.device.powerPhoto}}" class="device-photo-item" bindtap="previewDevicePhoto" data-url="{{ticket.device.powerPhoto}}">
+        <text class="device-photo-label">⚡ 接电位置</text>
+        <image class="device-photo-img" src="{{ticket.device.powerPhoto}}" mode="aspectFill" />
+      </view>
+    </view>
+    <!-- 无照片时提示添加 -->
+    <view wx:if="{{!ticket.device.referencePhoto && !ticket.device.powerPhoto && ticket.device.id}}" class="no-device-photos" bindtap="goDeviceDetail">
+      <text class="no-photos-text">📷 暂无设备照片，点击添加</text>
+    </view>
   </view>
 
   <!-- 建设步骤 -->
