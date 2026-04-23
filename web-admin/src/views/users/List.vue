@@ -42,6 +42,12 @@
           </template>
         </el-table-column>
         <el-table-column label="姓名" prop="realName" width="100" />
+        <el-table-column label="权限组" width="120">
+          <template #default="{ row }">
+            <el-tag v-if="row.permissionGroup && getGroupName(row.permissionGroup)" size="small" type="warning" effect="plain">{{ getGroupName(row.permissionGroup) }}</el-tag>
+            <span v-else style="color: #c0c4cc; font-size: 12px">默认</span>
+          </template>
+        </el-table-column>
         <el-table-column label="角色" prop="role" width="100">
           <template #default="{ row }">
             <el-tag :type="roleType(row.role)" size="small" effect="dark">{{ roleText(row.role) }}</el-tag>
@@ -133,6 +139,11 @@
                 <el-option label="查看者" value="VIEWER" />
               </el-select>
             </el-form-item>
+            <el-form-item label="权限组">
+              <el-select v-model="form.permissionGroup" clearable placeholder="无（使用角色默认权限）" style="width: 100%">
+                <el-option v-for="g in permGroups" :key="g.id" :label="g.name" :value="g.id" />
+              </el-select>
+            </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="部门">
@@ -163,13 +174,14 @@ const users = ref<any[]>([]);
 const modalVisible = ref(false);
 const isEdit = ref(false);
 const formRef = ref();
+const permGroups = ref<any[]>([]);
 let editId = '';
 
 const filters = reactive({ role: '', isActive: undefined as boolean | undefined, keyword: '' });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const form = reactive({
   username: '', password: '', realName: '', phone: '',
-  role: 'TECHNICIAN', department: '',
+  role: 'TECHNICIAN', department: '', permissionGroup: '',
 });
 
 const rules = {
@@ -180,6 +192,7 @@ const rules = {
 };
 
 const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
+const getGroupName = (id: string) => { const g = permGroups.value.find((g: any) => g.id === id); return g ? g.name : ''; };
 const roleText = (r: string) => ({ ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' }[r] || r);
 
 async function loadData() {
@@ -203,7 +216,7 @@ function resetFilters() {
 
 function showCreate() {
   isEdit.value = false;
-  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '' });
+  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '', permissionGroup: '' });
   formRef.value?.resetFields();
   modalVisible.value = true;
 }
@@ -213,7 +226,7 @@ function showEdit(row: any) {
   editId = row.id;
   Object.assign(form, {
     username: row.username, password: '', realName: row.realName,
-    phone: row.phone || '', role: row.role, department: row.department || '',
+    phone: row.phone || '', role: row.role, department: row.department || '', permissionGroup: row.permissionGroup || '',
   });
   modalVisible.value = true;
 }
@@ -235,12 +248,14 @@ async function handleSave() {
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
       if (form.password) data.password = form.password;
+      data.permissionGroup = form.permissionGroup || null;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
       const data: any = { username: form.username, password: form.password, realName: form.realName, role: form.role };
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
+      data.permissionGroup = form.permissionGroup || null;
       await userApi.create(data);
       ElMessage.success('创建成功');
     }
@@ -270,5 +285,12 @@ async function handleDelete(row: any) {
   }
 }
 
-onMounted(loadData);
+async function loadGroups() {
+  try {
+    const { permissionsApi } = await import('@/api');
+    const res = await permissionsApi.getGroups();
+    permGroups.value = res.data || [];
+  } catch(e) {}
+}
+onMounted(() => { loadData(); loadGroups(); });
 </script>

@@ -44,6 +44,7 @@ model User {
   requisitionApprovals Requisition[] @relation("RequisitionApprover")
   expenseCreator ExpenseClaim[] @relation("ExpenseCreator")
   expenseApprover ExpenseClaim[] @relation("ExpenseApprover")
+  permissionGroup String?              @map("permission_group")
 
   @@map("users")
 }
@@ -363,8 +364,8 @@ model InventoryTransfer {
   status        TransferStatus @default(PENDING)
   reason        String?                                 // 调拨原因
 
-  requesterId   String         @map("requester_id")     // 申请人
-  requester     User           @relation("TransferRequester", fields: [requesterId], references: [id])
+  requesterId   String?        @map("requester_id")     // 申请人
+  requester     User?          @relation("TransferRequester", fields: [requesterId], references: [id])
   approverId    String?        @map("approver_id")      // 审核人
   approver      User?          @relation("TransferApprover", fields: [approverId], references: [id])
   approvedAt    DateTime?      @map("approved_at")
@@ -415,8 +416,8 @@ model Requisition {
   id           String            @id @default(uuid())
   type         RequisitionType                            // 领用 or 退还
   status       RequisitionStatus  @default(PENDING)
-  requesterId  String            @map("requester_id")
-  requester    User              @relation("RequisitionRequester", fields: [requesterId], references: [id])
+  requesterId  String?           @map("requester_id")
+  requester    User?             @relation("RequisitionRequester", fields: [requesterId], references: [id])
   approverId   String?           @map("approver_id")
   approver     User?             @relation("RequisitionApprover", fields: [approverId], references: [id])
   approvedAt   DateTime?         @map("approved_at")
@@ -475,8 +476,8 @@ model ExpenseClaim {
   status       ExpenseStatus @default(DRAFT)
   totalAmount  Float         @default(0) @map("total_amount")  // 总金额
 
-  creatorId    String        @map("creator_id")
-  creator      User          @relation("ExpenseCreator", fields: [creatorId], references: [id])
+  creatorId    String?       @map("creator_id")
+  creator      User?         @relation("ExpenseCreator", fields: [creatorId], references: [id])
   approverId   String?       @map("approver_id")
   approver     User?         @relation("ExpenseApprover", fields: [approverId], references: [id])
   approvedAt   DateTime?     @map("approved_at")

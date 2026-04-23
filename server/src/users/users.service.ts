@@ -49,7 +49,7 @@ export class UsersService {
       where: { id },
       select: {
         id: true, username: true, realName: true, role: true, phone: true,
-        department: true, avatar: true, isActive: true, createdAt: true,
+        department: true, avatar: true, isActive: true, permissionGroup: true, createdAt: true,
       },
     });
   }
@@ -67,6 +67,7 @@ export class UsersService {
         role: (data.role as any) || 'TECHNICIAN',
         phone: data.phone || null,
         department: data.department || null,
+        permissionGroup: data.permissionGroup || null,
       },
       select: { id: true, username: true, realName: true, role: true },
     });
@@ -79,6 +80,7 @@ export class UsersService {
     if (data.phone !== undefined) updateData.phone = data.phone;
     if (data.department !== undefined) updateData.department = data.department;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
+    if (data.permissionGroup !== undefined) updateData.permissionGroup = data.permissionGroup;
     return this.prisma.user.update({
       where: { id },
       data: updateData,
@@ -89,6 +91,8 @@ export class UsersService {
   async delete(id: string) {
     // Hard delete - clean up related records first, then delete user
     await this.prisma.$transaction([
+      // 调拨单：解绑申请人
+      this.prisma.inventoryTransfer.updateMany({ where: { requesterId: id }, data: { requesterId: null } }),
       // 报销单：解绑创建人
       this.prisma.expenseClaim.updateMany({ where: { creatorId: id }, data: { creatorId: null } }),
       this.prisma.expenseClaim.updateMany({ where: { approverId: id }, data: { approverId: null } }),
