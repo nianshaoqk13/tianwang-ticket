@@ -136,9 +136,28 @@ export class PermissionsController {
   @Get('check')
   @ApiOperation({ summary: '检查当前用户权限' })
   async checkPermissions(@Request() req: any) {
+    // 先查用户是否绑定了权限组
+    const user = await this.prisma.user.findUnique({
+      where: { id: req.user.userId },
+      select: { role: true, permissionGroup: true },
+    });
+
+    // 如果有权限组，用权限组的权限
+    if (user?.permissionGroup) {
+      const groupsConfig = await this.prisma.systemConfig.findUnique({ where: { key: 'permissionGroups' } });
+      if (groupsConfig) {
+        const groups = JSON.parse(groupsConfig.value);
+        const group = groups.find((g: any) => g.id === user.permissionGroup);
+        if (group?.permissions) {
+          return { code: 0, data: group.permissions, role: user.role, permissionGroup: group.name };
+        }
+      }
+    }
+
+    // 否则用角色权限
     let config = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } });
     const permissions = config ? JSON.parse(config.value) : DEFAULT_PERMISSIONS;
-    const userRole = req.user.role;
+    const userRole = user?.role || req.user.role;
     const userPermissions: Record<string, boolean> = {};
     for (const [key, roles] of Object.entries(permissions)) {
       userPermissions[key] = (roles as string[]).includes(userRole);
