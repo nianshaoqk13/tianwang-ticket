@@ -452,3 +452,22 @@ L.Icon.Default.mergeOptions({
 2. 全屏地图 + cover-view → ❌ 样式支持差
 3. 地图50vh + 普通view上下排列 → ✅ 最终方案
 **教训：** 微信小程序中涉及地图的页面，优先考虑流式布局而非全屏覆盖
+
+### 坑 51：env(safe-area-inset-top)不可靠（2026-04-23）
+**症状：** padding-top: calc(env(safe-area-inset-top) + 24rpx) 在部分机型返回0
+**根因：** 微信小程序对env()支持不一致，部分版本/机型返回0
+**修复：** 改用 wx.getSystemInfoSync().statusBarHeight 动态计算，通过style绑定
+**教训：** 不要依赖env()做关键布局，用getSystemInfoSync获取系统参数更可靠
+
+### 坑 52：WXML绑定事件但JS未定义方法（2026-04-23）
+**症状：** 点击拍照按钮完全没反应，无报错
+**根因：** WXML写了bindtap="takePhoto"但JS中没有takePhoto方法，编译不检查
+**修复：** 补全所有绑定的方法
+**教训：** 微信小程序编译不检查事件绑定和JS方法的对应关系，需要手动核对
+
+### 坑 53：地图全屏方案对比（2026-04-23）
+**方案1：** 全屏地图 + z-index → ❌ 原生组件遮挡
+**方案2：** 全屏地图 + cover-view → ❌ CSS支持极差
+**方案3：** 地图50vh + 普通view → ❌ 用户反馈UI丑
+**方案4：** 全屏地图 + 动态定位绝对浮层 → ✅ 最终方案
+**关键：** 用 getSystemInfoSync().statusBarHeight 设置浮层位置
