@@ -28,7 +28,7 @@ export class DashboardService {
       this.prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['COMPLETED', 'CLOSED'] } } }),
       this.prisma.ticket.count({ where: { status: 'PENDING_REVIEW' } }),
       this.prisma.ticket.count({ where: { status: 'REOPENED' } }),
-      this.prisma.device.groupBy({ by: ['status'], _count: true }),
+      this.prisma.device.findMany({ select: { status: true, categoryId: true, category: { select: { name: true, level: true, parent: { select: { name: true } } } } } }),
       this.prisma.ticket.findMany({
         where: { status: 'CLOSED', updatedAt: { gte: thisMonth } },
         select: { createdAt: true, updatedAt: true },
@@ -39,14 +39,35 @@ export class DashboardService {
     ]);
 
     const devices: any = { total: 0, online: 0, offline: 0, fault: 0, maintenance: 0 };
-    deviceStats.forEach(d => {
-      devices.total += d._count;
-      if (d.status === 'ONLINE') devices.online = d._count;
-      if (d.status === 'OFFLINE') devices.offline = d._count;
-      if (d.status === 'FAULT') devices.fault = d._count;
-      if (d.status === 'MAINTENANCE') devices.maintenance = d._count;
+    // 排除建设类设备（新建项目的设备不计入在线率）
+    const buildCatNames = ['2025天网新建', '天网新建2026', '天网新建'];
+    const effectiveDevices = deviceStats.filter((d: any) => {
+      const catName = d.category?.name || '';
+      return !buildCatNames.some(bn => catName.includes(bn));
+    });
+    effectiveDevices.forEach((d: any) => {
+      devices.total++;
+      if (d.status === 'ONLINE') devices.online++;
+      else if (d.status === 'OFFLINE') devices.offline++;
+      else if (d.status === 'FAULT') devices.fault++;
+      else if (d.status === 'MAINTENANCE') devices.maintenance++;
     });
     devices.onlineRate = devices.total > 0 ? Math.round(devices.online / devices.total * 100) : 0;
+
+    // 按项目分组在线率
+    const projectMap: Record<string, { total: number; online: number; fault: number; offline: number }> = {};
+    effectiveDevices.forEach((d: any) => {
+      const projectName = d.category?.parent?.name || d.category?.name || '未分类';
+      if (!projectMap[projectName]) projectMap[projectName] = { total: 0, online: 0, fault: 0, offline: 0 };
+      projectMap[projectName].total++;
+      if (d.status === 'ONLINE') projectMap[projectName].online++;
+      else if (d.status === 'FAULT') projectMap[projectName].fault++;
+      else if (d.status === 'OFFLINE') projectMap[projectName].offline++;
+    });
+    const projectRates = Object.entries(projectMap).map(([name, s]) => ({
+      name, total: s.total, online: s.online, fault: s.fault, offline: s.offline,
+      onlineRate: s.total > 0 ? Math.round(s.online / s.total * 100) : 0,
+    })).sort((a, b) => b.total - a.total);
 
     let avgResolveHours = 0;
     if (avgCloseTime.length > 0) {
@@ -210,10 +231,17 @@ export class DashboardService {
 
   // ========== 新增：区域设备分布 ==========
   async regionDistribution() {
+    const buildCatNames = ['2025天网新建', '天网新建2026', '天网新建'];
+    const buildCats = await this.prisma.deviceCategory.findMany({
+      where: { name: { in: buildCatNames } },
+      select: { id: true },
+    });
+    const buildCatIds = buildCats.map(c => c.id);
     const devices = await this.prisma.device.groupBy({
       by: ['location'],
       _count: true,
       _avg: { longitude: true, latitude: true },
+      where: { categoryId: { notIn: buildCatIds } },
     });
 
     const regionLabels: Record<string, string> = {

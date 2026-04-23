@@ -168,6 +168,30 @@
       </div>
     </div>
 
+    <!-- 各项目在线率 -->
+    <el-card class="card-container" style="margin-top: 16px" v-if="projectRates.length > 0">
+      <template #header>
+        <div class="card-header-flex">
+          <span class="card-header-title">📊 各项目在线率</span>
+        </div>
+      </template>
+      <el-table :data="projectRates" style="width: 100%" size="default">
+        <el-table-column label="项目" prop="name" min-width="120" />
+        <el-table-column label="在线" width="80">
+          <template #default="{ row }"><span style="color:#52c41a;font-weight:600">{{ row.online }}</span></template>
+        </el-table-column>
+        <el-table-column label="故障" width="80">
+          <template #default="{ row }"><span :style="{color: row.fault > 0 ? '#ff4d4f' : '#8c8c8c'}">{{ row.fault }}</span></template>
+        </el-table-column>
+        <el-table-column label="总数" prop="total" width="80" />
+        <el-table-column label="在线率" width="180">
+          <template #default="{ row }">
+            <el-progress :percentage="row.onlineRate" :color="row.onlineRate >= 95 ? '#52c41a' : row.onlineRate >= 80 ? '#faad14' : '#ff4d4f'" :stroke-width="16" :text-inside="true" />
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
     <!-- Technician ranking -->
     <el-card class="card-container" style="margin-top: 16px" v-if="techRanking.length > 0">
       <template #header>
@@ -262,6 +286,7 @@ const deviceStats = ref<any>({ total: 0, online: 0, offline: 0, fault: 0, mainte
 const performance = ref<any>({ avgResolveHours: 0, completionRate: 0 });
 const recentTickets = ref<any[]>([]);
 const techStats = ref<any[]>([]);
+const projectRates = ref<any[]>([]);
 const techRanking = ref<any[]>([]);
 const trendData = ref<any[]>([]);
 const typeData = ref<any[]>([]);

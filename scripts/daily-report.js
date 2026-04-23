@@ -27,12 +27,28 @@ async function report() {
     prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['CLOSED', 'COMPLETED'] } } }),
     prisma.ticket.count({ where: { helpNeeded: true, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } } }),
     prisma.ticket.count({ where: { status: { in: ['ASSIGNED', 'IN_PROGRESS'] }, createdAt: { lt: new Date(Date.now() - 48*3600000) } } }),
-    prisma.device.count(), prisma.device.count({ where: { status: 'ONLINE' } }),
+    prisma.device.count(), prisma.device.count({ where: { status: 'ONLINE', category: { name: { notIn: ['2025天网新建', '天网新建2026'] } } } }),
   ]);
 
   const sm = {}; sc.forEach(x => sm[x.status] = x._count);
   const active = (sm['PENDING']||0)+(sm['ASSIGNED']||0)+(sm['IN_PROGRESS']||0)+(sm['PENDING_REVIEW']||0);
   const rate = devTotal > 0 ? Math.round(devOnline/devTotal*100) : 0;
+  const effectiveTotal = devTotal; // Already filtered
+
+  // Per-project online rates
+  const allDevices = await prisma.device.findMany({
+    select: { status: true, category: { select: { name: true, parent: { select: { name: true } } } } },
+  });
+  const buildNames = ['2025天网新建', '天网新建2026'];
+  const eff = allDevices.filter(d => !buildNames.some(bn => (d.category?.name || '').includes(bn)));
+  const pMap = {};
+  eff.forEach(d => {
+    const pn = d.category?.parent?.name || d.category?.name || '未分类';
+    if (!pMap[pn]) pMap[pn] = { t: 0, o: 0 };
+    pMap[pn].t++;
+    if (d.status === 'ONLINE') pMap[pn].o++;
+  });
+  const projRates = Object.entries(pMap).map(([n, s]) => ({ n, t: s.t, o: s.o, r: s.t > 0 ? Math.round(s.o/s.t*100) : 0 })).sort((a, b) => b.t - a.t);
 
   const TYPE = { FAULT_REPAIR:'故障维修', REGULAR_MAINT:'定期维护', EMERGENCY:'紧急抢修', INSPECTION:'巡检', NEW_BUILD:'新建建设', UPGRADE:'升级', OTHER:'其他' };
   const PRI = { URGENT:'🔴紧急', HIGH:'🟡高', NORMAL:'普通', LOW:'低' };
@@ -44,7 +60,7 @@ async function report() {
   md += `| 🆕新增 | **${newTk.length}** | ✅完成 | **${closedTk.length}** |\n`;
   md += `| 📋活跃 | **${active}** | 🔴紧急 | **${urgent}** |\n`;
   md += `| 🆘协助 | **${help}** | ⏰超时 | **${overdue}** |\n`;
-  md += `| 🖥️在线率 | **${rate}%** | 设备总数 | ${devTotal} |\n\n`;
+  md += `| 🖥️在线率 | **${rate}%** | 设备总数 | ${effectiveTotal} |\n\n`;
 
   // 新增工单表格
   if (newTk.length > 0) {

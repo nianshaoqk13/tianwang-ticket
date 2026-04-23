@@ -60,8 +60,33 @@ export class ReportsService {
       byStatus: byStatus.map((s) => ({ label: this.statusMap[s.status] || s.status, value: s._count, key: s.status })),
       byPriority: byPriority.map((p) => ({ label: this.priorityMap[p.priority] || p.priority, value: p._count, key: p.priority })),
       byType: byType.map((t) => ({ label: this.typeMap[t.type] || t.type, value: t._count, key: t.type })),
-      dailyTrend, dateRange: { start, end },
+      dailyTrend,
+      projectOnlineRates: await this.getProjectOnlineRates(),
+      dateRange: { start, end },
     };
+  }
+
+  async getProjectOnlineRates() {
+    const buildCatNames = ['2025天网新建', '天网新建2026', '天网新建'];
+    const devices = await this.prisma.device.findMany({
+      select: { status: true, category: { select: { name: true, level: true, parent: { select: { name: true } } } } },
+    });
+    const effective = devices.filter((d: any) => {
+      const catName = d.category?.name || '';
+      return !buildCatNames.some(bn => catName.includes(bn));
+    });
+    const projectMap: Record<string, { total: number; online: number; fault: number }> = {};
+    effective.forEach((d: any) => {
+      const name = d.category?.parent?.name || d.category?.name || '未分类';
+      if (!projectMap[name]) projectMap[name] = { total: 0, online: 0, fault: 0 };
+      projectMap[name].total++;
+      if (d.status === 'ONLINE') projectMap[name].online++;
+      else if (d.status === 'FAULT') projectMap[name].fault++;
+    });
+    return Object.entries(projectMap).map(([name, s]) => ({
+      name, total: s.total, online: s.online, fault: s.fault,
+      onlineRate: s.total > 0 ? Math.round(s.online / s.total * 100) : 0,
+    })).sort((a, b) => b.total - a.total);
   }
 
   private async getDailyTrend(start: Date, end: Date) {
