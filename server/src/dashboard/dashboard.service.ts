@@ -315,4 +315,35 @@ export class DashboardService {
     ]);
     return { created, closed, inProgress, net: created - closed };
   }
+
+  // ========== 新增：按项目（设备分类）统计在线率 ==========
+  async projectStats() {
+    const categories = await this.prisma.deviceCategory.findMany({
+      where: { level: 2, isActive: true },
+      include: {
+        devices: {
+          select: { status: true },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return categories.map(cat => {
+      const total = cat.devices.length;
+      const online = cat.devices.filter(d => d.status === 'ONLINE').length;
+      const fault = cat.devices.filter(d => d.status === 'FAULT').length;
+      const offline = cat.devices.filter(d => d.status === 'OFFLINE').length;
+      const maintenance = cat.devices.filter(d => d.status === 'MAINTENANCE').length;
+      return {
+        name: cat.name,
+        total,
+        online,
+        fault,
+        offline,
+        maintenance,
+        onlineRate: total > 0 ? Math.round(online / total * 100) : 0,
+      };
+    }).filter(p => p.total > 0);
+  }
+
 }

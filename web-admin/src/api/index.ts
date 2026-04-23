@@ -71,6 +71,7 @@ export const dashboardApi = {
   priorities: () => apiGet('/dashboard/priorities'),
   aging: () => apiGet('/dashboard/aging'),
   technicianRanking: () => apiGet('/dashboard/technician-ranking'),
+  projectStats: () => apiGet('/dashboard/project-stats'),
   today: () => apiGet('/dashboard/today'),
 };
 

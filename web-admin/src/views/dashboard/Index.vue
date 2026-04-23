@@ -144,7 +144,7 @@
     </div>
 
     <!-- Charts row 2: Device + Region + Aging -->
-    <div class="charts-row" style="margin-top: 16px;">
+    <div class="charts-row charts-row-4" style="margin-top: 16px;">
       <div class="chart-card">
         <div class="chart-header"><h3>🖥️ 设备状态</h3></div>
         <v-chart :option="deviceChartOption" style="height: 300px;" autoresize />
@@ -152,6 +152,10 @@
       <div class="chart-card">
         <div class="chart-header"><h3>📍 区域分布</h3></div>
         <v-chart :option="regionChartOption" style="height: 300px;" autoresize />
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3>📊 项目在线率</h3></div>
+        <v-chart :option="projectChartOption" style="height: 300px;" autoresize />
       </div>
       <div class="chart-card">
         <div class="chart-header">
@@ -264,6 +268,7 @@ const typeData = ref<any[]>([]);
 const priorityData = ref<any[]>([]);
 const regionData = ref<any[]>([]);
 const agingData = ref<any>({ buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 });
+const projectData = ref<any[]>([]);
 const todaySummary = ref<any>({ created: 0, closed: 0, inProgress: 0, net: 0 });
 const trendDays = ref(7);
 const currentTime = ref(dayjs().format('HH:mm:ss'));
@@ -368,6 +373,32 @@ const regionChartOption = computed(() => {
   };
 });
 
+const projectChartOption = computed(() => {
+  const d = projectData.value;
+  return {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(26,26,46,0.9)', textStyle: { color: '#fff' } },
+    grid: { left: 80, right: 40, bottom: 20, top: 10 },
+    xAxis: { type: 'value', max: 100, axisLabel: { formatter: '{value}%', color: '#8c8c8c' }, splitLine: { lineStyle: { color: '#f0f0f0' } } },
+    yAxis: { type: 'category', data: d.map((p: any) => p.name), axisLabel: { color: '#595959', fontSize: 12 } },
+    series: [
+      {
+        type: 'bar', data: d.map((p: any) => ({
+          value: p.onlineRate,
+          itemStyle: { color: p.onlineRate >= 90 ? '#52c41a' : p.onlineRate >= 70 ? '#faad14' : '#ff4d4f', borderRadius: [0, 4, 4, 0] },
+        })),
+        barWidth: '50%',
+        label: { show: true, position: 'right', formatter: (p: any) => p.value + '%', fontSize: 12, color: '#595959' },
+      },
+      {
+        type: 'bar', data: d.map(() => 100),
+        barWidth: '50%', barGap: '-100%',
+        itemStyle: { color: '#f0f0f0', borderRadius: [0, 4, 4, 0] },
+        silent: true,
+      },
+    ],
+  };
+});
+
 const agingChartOption = computed(() => {
   const d = agingData.value;
   return {
@@ -393,7 +424,7 @@ async function loadTrend() {
 onMounted(async () => {
   loading.value = true;
   try {
-    const [statsRes, recentRes, trendRes, typesRes, techRes, regionsRes, prioritiesRes, agingRes, rankingRes, todayRes] = await Promise.all([
+    const [statsRes, recentRes, trendRes, typesRes, techRes, regionsRes, prioritiesRes, agingRes, rankingRes, todayRes, projectRes] = await Promise.all([
       dashboardApi.stats(),
       dashboardApi.recentTickets(10),
       dashboardApi.trend(7),
@@ -404,6 +435,7 @@ onMounted(async () => {
       dashboardApi.aging().catch(() => ({ data: { buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 } })),
       dashboardApi.technicianRanking().catch(() => ({ data: [] })),
       dashboardApi.today().catch(() => ({ data: { created: 0, closed: 0, inProgress: 0, net: 0 } })),
+      dashboardApi.projectStats().catch(() => ({ data: [] })),
     ]);
     const d = statsRes.data;
     stats.value = d.tickets;
@@ -416,6 +448,7 @@ onMounted(async () => {
     regionData.value = regionsRes.data || [];
     priorityData.value = prioritiesRes.data || d.priorityDistribution || [];
     agingData.value = agingRes.data;
+    projectData.value = projectRes.data || [];
     techRanking.value = rankingRes.data || [];
     todaySummary.value = todayRes.data;
   } finally { loading.value = false; }
@@ -499,6 +532,7 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
 .count-item { white-space: nowrap; }
 
 .card-header-flex { display: flex; justify-content: space-between; align-items: center; }
+.charts-row-4 { grid-template-columns: repeat(4, 1fr); }
 .card-header-title { font-weight: 600; display: flex; align-items: center; }
 :deep(.urgent-row) { background: #fff9f0 !important; }
 </style>

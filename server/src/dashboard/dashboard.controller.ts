@@ -79,4 +79,12 @@ export class DashboardController {
     const data = await this.dashboardService.todaySummary();
     return { code: 0, data };
   }
+
+  @Get('project-stats')
+  @ApiOperation({ summary: '按项目统计在线率' })
+  async projectStats() {
+    const data = await this.dashboardService.projectStats();
+    return { code: 0, data };
+  }
+
 }
