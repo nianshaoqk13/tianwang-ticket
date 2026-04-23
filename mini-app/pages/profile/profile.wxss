@@ -171,8 +171,9 @@
 }
 
 .menu-arrow {
-  font-size: 32rpx;
-  color: #999;
+  font-size: 36rpx;
+  color: #666;
+  font-weight: 500;
 }
 
 /* 弹窗 */
