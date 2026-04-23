@@ -1,0 +1,35 @@
+/* pages/transfer-approve/transfer-approve.wxss */
+.container { padding: 20rpx; background: #f5f6fa; min-height: 100vh; }
+
+.tabs { display: flex; background: #fff; border-radius: 16rpx; margin-bottom: 20rpx; overflow: hidden; }
+.tab-item { flex: 1; text-align: center; padding: 24rpx 0; font-size: 28rpx; color: #8c8c8c; }
+.tab-item.active { color: #1890ff; font-weight: 600; border-bottom: 4rpx solid #1890ff; }
+
+.req-list { display: flex; flex-direction: column; gap: 16rpx; }
+.req-card { background: #fff; border-radius: 16rpx; padding: 24rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); }
+
+.req-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
+.req-tag { font-size: 22rpx; padding: 4rpx 16rpx; border-radius: 8rpx; }
+.tag-blue { background: #e6f7ff; color: #1890ff; }
+.req-time { font-size: 22rpx; color: #8c8c8c; }
+
+.req-body { margin-bottom: 16rpx; }
+.req-user { font-size: 26rpx; color: #595959; display: block; margin-bottom: 8rpx; }
+.req-item { display: flex; justify-content: space-between; padding: 8rpx 0; }
+.req-item-name { font-size: 28rpx; color: #1a1a2e; }
+.req-item-qty { font-size: 28rpx; color: #1890ff; font-weight: 600; }
+.req-route { margin: 8rpx 0; }
+.route-text { font-size: 26rpx; color: #722ed1; background: #f9f0ff; padding: 6rpx 16rpx; border-radius: 8rpx; }
+.req-remark { font-size: 24rpx; color: #8c8c8c; display: block; margin-top: 8rpx; }
+
+.req-actions { display: flex; gap: 16rpx; }
+.btn-approve { background: #52c41a !important; color: #fff !important; border: none !important; border-radius: 8rpx; font-size: 26rpx; }
+.btn-reject { background: #fff !important; color: #ff4d4f !important; border: 2rpx solid #ff4d4f !important; border-radius: 8rpx; font-size: 26rpx; }
+
+.req-status { display: flex; justify-content: space-between; align-items: center; }
+.status-text { font-size: 26rpx; font-weight: 500; }
+.status-ok { color: #52c41a; }
+.status-no { color: #ff4d4f; }
+.text-muted { font-size: 24rpx; color: #8c8c8c; }
+
+.empty-state { text-align: center; padding: 80rpx 0; color: #999; font-size: 28rpx; }

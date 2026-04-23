@@ -61,6 +61,11 @@
         <text class="menu-text">审批领用/退还</text>
         <text class="menu-arrow">→</text>
       </view>
+      <view class="menu-item" bindtap="goTransferApprove" wx:if="{{userPermissions.inventoryTransfer}}">
+        <view class="menu-icon menu-icon-blue">🔄</view>
+        <text class="menu-text">审批调拨</text>
+        <text class="menu-arrow">→</text>
+      </view>
       <view class="menu-item" bindtap="goExpenseApprove" wx:if="{{userPermissions.expenseApprove}}">
         <view class="menu-icon menu-icon-purple">💰</view>
         <text class="menu-text">审批报销</text>

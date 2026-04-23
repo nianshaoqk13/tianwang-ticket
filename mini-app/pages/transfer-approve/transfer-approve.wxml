@@ -1,0 +1,44 @@
+<!--pages/transfer-approve/transfer-approve.wxml-->
+<view class="container">
+  <view class="tabs">
+    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" bindtap="onTabChange" data-idx="0">
+      <text>待审批</text>
+    </view>
+    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" bindtap="onTabChange" data-idx="1">
+      <text>已处理</text>
+    </view>
+  </view>
+
+  <view wx:if="{{list.length > 0}}" class="req-list">
+    <view wx:for="{{list}}" wx:key="id" class="req-card">
+      <view class="req-header">
+        <view class="req-tag tag-blue">调拨</view>
+        <text class="req-time">{{item.createdAt}}</text>
+      </view>
+      <view class="req-body">
+        <text class="req-user">申请人: {{item.requester ? item.requester.realName : '未知'}}</text>
+        <view class="req-item">
+          <text class="req-item-name">{{item.item.name}}</text>
+          <text class="req-item-qty">{{item.quantity}}{{item.item.unit}}</text>
+        </view>
+        <view wx:if="{{item.fromLocation || item.toLocation}}" class="req-route">
+          <text class="route-text">{{item.fromLocation || '?'}} → {{item.toLocation || '?'}}</text>
+        </view>
+        <text wx:if="{{item.toUser}}" class="req-user">接收人: {{item.toUser.realName}}</text>
+        <text wx:if="{{item.reason}}" class="req-remark">原因: {{item.reason}}</text>
+      </view>
+      <view wx:if="{{item.status === 'PENDING'}}" class="req-actions">
+        <button class="btn-approve" size="mini" data-id="{{item.id}}" bindtap="onApprove">✓ 批准</button>
+        <button class="btn-reject" size="mini" data-id="{{item.id}}" bindtap="onReject">✕ 拒绝</button>
+      </view>
+      <view wx:else class="req-status">
+        <text class="status-text {{item.status === 'APPROVED' || item.status === 'COMPLETED' ? 'status-ok' : item.status === 'REJECTED' ? 'status-no' : ''}}">{{statusText(item.status)}}</text>
+        <text wx:if="{{item.approver}}" class="text-muted">审批人: {{item.approver.realName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{list.length === 0 && !loading}}" class="empty-state">
+    <text>暂无{{activeTab === 0 ? '待审批' : '已处理'}}调拨</text>
+  </view>
+</view>

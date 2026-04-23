@@ -86,6 +86,10 @@ Page({
     wx.navigateTo({ url: '/pages/req-approve/req-approve' });
   },
 
+  goTransferApprove() {
+    wx.navigateTo({ url: '/pages/transfer-approve/transfer-approve' });
+  },
+
   goInvOps() {
     wx.navigateTo({ url: '/pages/inv-ops/inv-ops' });
   },

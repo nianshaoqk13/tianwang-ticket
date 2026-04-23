@@ -15,6 +15,7 @@
     "pages/my-stock/my-stock",
     "pages/inventory-check/inventory-check",
     "pages/req-approve/req-approve",
+    "pages/transfer-approve/transfer-approve",
     "pages/inv-ops/inv-ops",
     "pages/device-detail/device-detail",
     "pages/device-create/device-create",
