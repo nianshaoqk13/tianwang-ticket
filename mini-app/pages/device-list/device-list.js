@@ -7,7 +7,7 @@ Page({
     statusOptions: [
       { value: '', label: '全部' },
       { value: 'ONLINE', label: '在线' },
-      { value: 'OFFLINE', label: '离线' },
+      { value: 'OFFLINE', label: '待新建' },
       { value: 'FAULT', label: '故障' },
       { value: 'MAINTENANCE', label: '维护中' },
     ],
@@ -28,7 +28,7 @@ Page({
       const res = await app.request({ url: '/devices', data: reqData });
       const devices = res.data.list.map(d => ({
         ...d,
-        statusText: { ONLINE: '在线', OFFLINE: '离线', FAULT: '故障', MAINTENANCE: '维护中', DECOMMISSIONED: '已停用' }[d.status] || d.status,
+        statusText: { ONLINE: '在线', OFFLINE: '待新建', FAULT: '故障', MAINTENANCE: '维护中', DECOMMISSIONED: '已停用' }[d.status] || d.status,
       }));
       this.setData({
         devices: refresh ? devices : [...this.data.devices, ...devices],

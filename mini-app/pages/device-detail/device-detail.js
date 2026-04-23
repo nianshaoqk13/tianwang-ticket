@@ -1,5 +1,5 @@
 const app = getApp();
-const statusMap = { ONLINE: "在线", OFFLINE: "离线", FAULT: "故障", MAINTENANCE: "维护中", DECOMMISSIONED: "已停用" };
+const statusMap = { ONLINE: "在线", OFFLINE: "待新建", FAULT: "故障", MAINTENANCE: "维护中", DECOMMISSIONED: "已停用" };
 const statusColor = { ONLINE: "#67c23a", OFFLINE: "#909399", FAULT: "#f56c6c", MAINTENANCE: "#e6a23c", DECOMMISSIONED: "#909399" };
 
 // 基础信息字段

@@ -35,7 +35,7 @@
           </view>
           <view class="device-info-row">
             <text class="device-info-label">状态</text>
-            <text class="device-info-value device-status-{{selectedDevice.status}}">{{selectedDevice.status === 'ONLINE' ? '在线' : selectedDevice.status === 'OFFLINE' ? '离线' : selectedDevice.status === 'FAULT' ? '故障' : selectedDevice.status === 'MAINTENANCE' ? '维护中' : selectedDevice.status}}</text>
+            <text class="device-info-value device-status-{{selectedDevice.status}}">{{selectedDevice.status === 'ONLINE' ? '在线' : selectedDevice.status === 'OFFLINE' ? '待新建' : selectedDevice.status === 'FAULT' ? '故障' : selectedDevice.status === 'MAINTENANCE' ? '维护中' : selectedDevice.status}}</text>
           </view>
         </view>
         <view wx:if="{{showSearchPanel && searchResults.length > 0}}" class="search-panel">

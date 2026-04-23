@@ -16,14 +16,14 @@
         <div class="status-filters">
           <span :class="['sf-item', filterStatus===''?'sf-active':'']" @click="filterStatus='';loadMarkers()">全部</span>
           <span :class="['sf-item', filterStatus==='ONLINE'?'sf-active':'']" @click="filterStatus='ONLINE';loadMarkers()">在线</span>
-          <span :class="['sf-item', filterStatus==='OFFLINE'?'sf-active':'']" @click="filterStatus='OFFLINE';loadMarkers()">离线</span>
+          <span :class="['sf-item', filterStatus==='OFFLINE'?'sf-active':'']" @click="filterStatus='OFFLINE';loadMarkers()">待新建</span>
           <span :class="['sf-item', filterStatus==='FAULT'?'sf-active':'']" @click="filterStatus='FAULT';loadMarkers()">故障</span>
         </div>
       </div>
       <div class="toolbar-right">
         <span class="stat-item"><span class="dot-online"></span>在线 {{ onlineCount }}</span>
         <span class="stat-item"><span class="dot-fault"></span>故障 {{ faultCount }}</span>
-        <span class="stat-item"><span class="dot-offline"></span>离线 {{ offlineCount }}</span>
+        <span class="stat-item"><span class="dot-offline"></span>待新建 {{ offlineCount }}</span>
         <el-button size="small" circle @click="refreshMap"><el-icon><Refresh /></el-icon></el-button>
       </div>
     </div>
@@ -107,7 +107,7 @@ const filteredProjects = computed(() => {
 });
 
 const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c' }[s] || '#409eff');
-const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'离线', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
+const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'待新建', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
 const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
 
 

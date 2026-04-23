@@ -205,7 +205,7 @@ const form = reactive<any>({
 });
 
 const statusMap: Record<string, any> = {
-  ONLINE: { text: '在线', type: 'success' }, OFFLINE: { text: '离线', type: 'info' },
+  ONLINE: { text: '在线', type: 'success' }, OFFLINE: { text: '待新建', type: 'info' },
   FAULT: { text: '故障', type: 'danger' }, MAINTENANCE: { text: '维护中', type: 'warning' },
 };
 const statusText = (s: string) => statusMap[s]?.text || s;

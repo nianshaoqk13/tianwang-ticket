@@ -134,7 +134,7 @@
       data-status="OFFLINE"
     >
       <view class="filter-dot" style="background: #909399;"></view>
-      <text>离线 {{offlineCount}}</text>
+      <text>待新建 {{offlineCount}}</text>
     </view>
   </view>
 

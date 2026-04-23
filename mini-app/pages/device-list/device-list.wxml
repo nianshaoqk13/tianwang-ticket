@@ -11,7 +11,7 @@
     <view class="filter-list">
       <view class="fc {{filterStatus===''?'fc-active':''}}" bindtap="onFilter" data-status="">全部</view>
       <view class="fc {{filterStatus==='ONLINE'?'fc-active':''}}" bindtap="onFilter" data-status="ONLINE">🟢 在线</view>
-      <view class="fc {{filterStatus==='OFFLINE'?'fc-active':''}}" bindtap="onFilter" data-status="OFFLINE">⚫ 离线</view>
+      <view class="fc {{filterStatus==='OFFLINE'?'fc-active':''}}" bindtap="onFilter" data-status="OFFLINE">⚫ 待新建</view>
       <view class="fc {{filterStatus==='FAULT'?'fc-active':''}}" bindtap="onFilter" data-status="FAULT">🔴 故障</view>
       <view class="fc {{filterStatus==='MAINTENANCE'?'fc-active':''}}" bindtap="onFilter" data-status="MAINTENANCE">🟡 维护</view>
     </view>
@@ -26,7 +26,7 @@
     <view class="dc-header">
       <view class="status-light sl-{{item.status.toLowerCase()}}"></view>
       <text class="dc-code">{{item.code}}</text>
-      <view class="st st-{{item.status.toLowerCase()}}">{{item.status === 'ONLINE' ? '在线' : item.status === 'OFFLINE' ? '离线' : item.status === 'FAULT' ? '故障' : item.status === 'MAINTENANCE' ? '维护中' : item.status}}</view>
+      <view class="st st-{{item.status.toLowerCase()}}">{{item.status === 'ONLINE' ? '在线' : item.status === 'OFFLINE' ? '待新建' : item.status === 'FAULT' ? '故障' : item.status === 'MAINTENANCE' ? '维护中' : item.status}}</view>
     </view>
     <text class="dc-name">{{item.name}}</text>
     <view class="dc-meta">

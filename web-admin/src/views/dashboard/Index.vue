@@ -242,7 +242,7 @@ const typeChartOption = computed(() => ({
 const deviceChartOption = computed(() => {
   const d = deviceStats.value;
   const colors = ['#67c23a', '#909399', '#f56c6c', '#faad14'];
-  const names = ['在线', '离线', '故障', '维护中'];
+  const names = ['在线', '待新建', '故障', '维护中'];
   const values = [d.online, d.offline, d.fault, d.maintenance];
   return {
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', borderColor: '#67c23a', textStyle: { color: '#fff' } },

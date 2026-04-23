@@ -1,7 +1,7 @@
 const app = getApp();
 
 const STATUS_TEXT = {
-  ONLINE: '在线', OFFLINE: '离线', FAULT: '故障',
+  ONLINE: '在线', OFFLINE: '待新建', FAULT: '故障',
   MAINTENANCE: '维护中', DECOMMISSIONED: '已停用',
 };
 const STATUS_COLOR = {
