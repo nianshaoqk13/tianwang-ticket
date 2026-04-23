@@ -1,71 +1,47 @@
-<!--pages/inventory-list/inventory-list.wxml-->
 <view class="container">
   <!-- 搜索 -->
-  <view class="search-bar">
-    <input class="search-input" placeholder="搜索物料名称/编码" confirm-type="search" bindconfirm="onSearch" />
+  <view class="search-wrap">
+    <input class="search-input" placeholder="搜索物料名称/编码" confirm-type="search" bindconfirm="onSearch" value="{{keyword}}" />
   </view>
 
   <!-- 快捷入口 -->
-  <view class="quick-actions">
-    <view class="action-btn" bindtap="goMyStock">
-      <text>🎒 我的备件</text>
-    </view>
-    <view class="action-btn" bindtap="goReturn">
-      <text>↩️ 退还申请</text>
-    </view>
+  <view class="quick-bar">
+    <view class="quick-btn" bindtap="goMyStock">🎒 我的备件</view>
+    <view class="quick-btn" bindtap="goReturn">↩️ 退还申请</view>
   </view>
 
   <!-- 物料列表 -->
-  <view wx:for="{{items}}" wx:key="id" class="item-card">
-    <view class="flex flex-between">
-      <view>
-        <text class="item-name">{{item.name}}</text>
-        <text class="item-code text-muted"> {{item.code}}</text>
-      </view>
-      <view class="stock-info">
-        <text class="{{item.stockQty <= item.minQty ? 'stock-low' : ''}}">库存: {{item.stockQty}}{{item.unit}}</text>
-      </view>
-    </view>
-    <view class="flex flex-between" style="margin-top: 8rpx;">
-      <text class="text-muted">{{item.category}} {{item.specification || ''}}</text>
-      <view class="add-btn" data-idx="{{index}}" bindtap="addToCart">
-        <text>+ 申请领用</text>
-      </view>
-    </view>
-  </view>
-
   <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
     <text>暂无物料</text>
   </view>
 
-  <!-- 底部购物车栏 -->
-  <view wx:if="{{cart.length > 0}}" class="cart-bar">
-    <view class="cart-info" bindtap="toggleCart">
-      <text class="cart-icon">📦</text>
-      <text class="cart-count">{{cart.length}}种物料</text>
+  <view wx:for="{{items}}" wx:key="id" class="item-card">
+    <view class="item-top">
+      <view class="item-info">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-code">{{item.code}}</text>
+      </view>
+      <text class="item-stock {{item.stockQty <= item.minQty ? 'stock-low' : ''}}">{{item.stockQty}}{{item.unit}}</text>
     </view>
-    <view class="flex" style="gap: 16rpx;">
-      <button class="btn-primary" size="mini" bindtap="submitRequisition">提交申请</button>
+    <text class="item-spec">{{item.category}} {{item.specification || ''}}</text>
+    <view class="item-bottom">
+      <view class="qty-control">
+        <view class="qty-btn {{cartMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">−</view>
+        <input class="qty-input" type="number" value="{{cartMap[item.id] || 0}}" bindinput="onCartQtyInput" data-id="{{item.id}}" />
+        <view class="qty-btn" bindtap="increaseQty" data-id="{{item.id}}">＋</view>
+      </view>
     </view>
   </view>
 
-  <!-- 领用单弹出层 -->
-  <view wx:if="{{showCart}}" class="cart-overlay" bindtap="toggleCart">
-    <view class="cart-panel" catchtap="">
-      <view class="cart-header">
-        <text class="card-title">领用清单</text>
-        <text class="text-muted" bindtap="toggleCart">收起</text>
-      </view>
-      <view wx:for="{{cart}}" wx:key="item.id" class="cart-item">
-        <view class="flex flex-column" style="flex: 1;">
-          <text>{{item.name}} ({{item.code}})</text>
-          <text class="text-muted">可用: {{item.stockQty}}{{item.unit}}</text>
-        </view>
-        <input class="qty-input" type="number" value="{{quantity}}" data-idx="{{index}}" bindinput="onQtyChange" />
-      </view>
-      <view class="remark-row">
-        <input class="remark-input" placeholder="申请备注（可选）" value="{{remark}}" bindinput="onRemarkInput" />
-      </view>
+  <!-- 底部提交栏 -->
+  <view wx:if="{{selectedCount > 0}}" class="bottom-bar">
+    <view class="bar-left">
+      <text class="bar-icon">📦</text>
+      <text class="bar-text">已选 {{selectedCount}} 种，共 {{selectedTotal}} 件</text>
+    </view>
+    <view class="bar-right">
+      <input class="bar-remark" placeholder="备注（可选）" value="{{remark}}" bindinput="onRemarkInput" />
+      <button class="bar-submit" bindtap="submitRequisition">提交申请</button>
     </view>
   </view>
 </view>

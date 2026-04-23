@@ -1,62 +1,68 @@
-/* pages/inventory-list/inventory-list.wxss */
-.search-bar { margin-bottom: 20rpx; }
-.search-box { display: flex; align-items: center; background: #fff; border-radius: 16rpx; padding: 16rpx 24rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); gap: 12rpx; }
-.search-input { flex: 1; font-size: 28rpx; }
+.container { padding: 20rpx; padding-bottom: 180rpx; }
 
+/* 搜索 */
+.search-wrap { margin-bottom: 16rpx; }
+.search-input {
+  background: #fff; border-radius: 12rpx; padding: 20rpx 24rpx;
+  font-size: 28rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+
+/* 快捷入口 */
+.quick-bar { display: flex; gap: 16rpx; margin-bottom: 20rpx; }
+.quick-btn {
+  flex: 1; text-align: center; padding: 20rpx; background: #fff;
+  border-radius: 12rpx; font-size: 26rpx; color: #595959;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+
+/* 物料卡片 */
 .item-card {
-  background: #fff;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.04);
+  background: #fff; border-radius: 16rpx; padding: 24rpx;
+  margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04);
+}
+.item-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.item-info { flex: 1; }
+.item-name { font-size: 30rpx; font-weight: 600; color: #1a1a2e; display: block; }
+.item-code { font-size: 24rpx; color: #8c8c8c; margin-top: 4rpx; display: block; }
+.item-stock { font-size: 28rpx; font-weight: 600; color: #52c41a; }
+.stock-low { color: #f5222d; }
+.item-spec { font-size: 24rpx; color: #bfbfbf; margin-top: 8rpx; display: block; }
+.item-bottom { margin-top: 16rpx; display: flex; justify-content: flex-end; }
+
+/* 数量控制 */
+.qty-control { display: flex; align-items: center; gap: 0; }
+.qty-btn {
+  width: 56rpx; height: 56rpx; line-height: 56rpx; text-align: center;
+  background: #f0f5ff; color: #1890ff; font-size: 32rpx; font-weight: 700;
+  border-radius: 12rpx;
+}
+.qty-btn.disabled { color: #d9d9d9; background: #f5f5f5; }
+.qty-input {
+  width: 80rpx; height: 56rpx; text-align: center; font-size: 28rpx;
+  font-weight: 600; background: #fafafa; border-radius: 8rpx;
+  margin: 0 4rpx;
 }
 
-.item-card:active {
-  transform: scale(0.98);
+/* 底部栏 */
+.bottom-bar {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: #fff; padding: 16rpx 24rpx;
+  box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.08);
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 16rpx;
 }
-
-.item-name {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #1a1a2e;
-  margin-bottom: 8rpx;
-  display: block;
-}
-
-.item-spec {
+.bar-left { display: flex; align-items: center; gap: 8rpx; flex-shrink: 0; }
+.bar-icon { font-size: 32rpx; }
+.bar-text { font-size: 26rpx; color: #1a1a2e; font-weight: 600; white-space: nowrap; }
+.bar-right { flex: 1; display: flex; gap: 12rpx; align-items: center; }
+.bar-remark {
+  flex: 1; background: #f5f5f5; border-radius: 10rpx; padding: 14rpx 16rpx;
   font-size: 24rpx;
-  color: #8c8c8c;
-  margin-bottom: 12rpx;
-  display: block;
+}
+.bar-submit {
+  background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff;
+  border-radius: 10rpx; font-size: 26rpx; font-weight: 600;
+  padding: 14rpx 28rpx; white-space: nowrap;
 }
 
-.item-stats {
-  display: flex;
-  gap: 20rpx;
-}
-
-.item-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.item-stat-num {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #1a1a2e;
-}
-
-.item-stat-num.low {
-  color: #ff4d4f;
-}
-
-.item-stat-label {
-  font-size: 22rpx;
-  color: #8c8c8c;
-}
-
-.filter-scroll { white-space: nowrap; margin-bottom: 20rpx; }
-.filter-list { display: inline-flex; gap: 12rpx; }
-.filter-chip { display: inline-flex; padding: 12rpx 28rpx; background: #fff; border-radius: 30rpx; font-size: 24rpx; color: #595959; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.04); white-space: nowrap; }
-.filter-chip.active { background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; }
+.empty-state { text-align: center; padding: 80rpx 0; color: #bfbfbf; font-size: 28rpx; }

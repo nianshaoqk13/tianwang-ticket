@@ -1,4 +1,3 @@
-// pages/inventory-list/inventory-list.js
 const app = getApp();
 
 Page({
@@ -6,20 +5,19 @@ Page({
     items: [],
     loading: false,
     keyword: '',
-    cart: [], // {item, quantity}
-    showCart: false,
+    cartMap: {}, // { itemId: quantity }
+    selectedCount: 0,
+    selectedTotal: 0,
     remark: '',
   },
 
-  onShow() {
-    this.loadData();
-  },
+  onShow() { this.loadData(); },
 
   async loadData() {
     this.setData({ loading: true });
     try {
-      const res = await app.request({ url: '/inventory/items', data: { pageSize: 100, keyword: this.data.keyword } });
-      this.setData({ items: res.data.list });
+      const res = await app.request({ url: '/inventory/items', data: { pageSize: 200, keyword: this.data.keyword } });
+      this.setData({ items: res.data.list || [] });
     } catch(e) {} finally { this.setData({ loading: false }); }
   },
 
@@ -28,53 +26,53 @@ Page({
     this.loadData();
   },
 
-  onRemarkInput(e) {
-    this.setData({ remark: e.detail.value });
+  // 数量操作
+  increaseQty(e) {
+    const id = e.currentTarget.dataset.id;
+    const item = this.data.items.find(i => i.id === id);
+    if (!item) return;
+    const cartMap = { ...this.data.cartMap };
+    const cur = cartMap[id] || 0;
+    if (cur >= item.stockQty) { wx.showToast({ title: '已达库存上限', icon: 'none' }); return; }
+    cartMap[id] = cur + 1;
+    this.updateCart(cartMap);
   },
 
-  // 添加到申请单
-  addToCart(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const item = this.data.items[idx];
-    if (item.stockQty <= 0) { wx.showToast({ title: '库存不足', icon: 'none' }); return; }
-    const cart = [...this.data.cart];
-    const existing = cart.find(c => c.item.id === item.id);
-    if (existing) {
-      if (existing.quantity < item.stockQty) existing.quantity++;
-    } else {
-      cart.push({ item: { id: item.id, code: item.code, name: item.name, unit: item.unit, stockQty: item.stockQty }, quantity: 1 });
-    }
-    this.setData({ cart });
-    wx.showToast({ title: '已添加', icon: 'success' });
+  decreaseQty(e) {
+    const id = e.currentTarget.dataset.id;
+    const cartMap = { ...this.data.cartMap };
+    const cur = cartMap[id] || 0;
+    if (cur <= 1) { delete cartMap[id]; } else { cartMap[id] = cur - 1; }
+    this.updateCart(cartMap);
   },
 
-  // 修改数量
-  onQtyChange(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const val = Number(e.detail.value);
-    const cart = [...this.data.cart];
-    if (val <= 0) { cart.splice(idx, 1); }
-    else { cart[idx].quantity = Math.min(val, cart[idx].item.stockQty); }
-    this.setData({ cart });
+  onCartQtyInput(e) {
+    const id = e.currentTarget.dataset.id;
+    const item = this.data.items.find(i => i.id === id);
+    if (!item) return;
+    const val = Math.max(0, Math.min(Number(e.detail.value) || 0, item.stockQty));
+    const cartMap = { ...this.data.cartMap };
+    if (val <= 0) { delete cartMap[id]; } else { cartMap[id] = val; }
+    this.updateCart(cartMap);
   },
 
-  removeFromCart(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const cart = [...this.data.cart];
-    cart.splice(idx, 1);
-    this.setData({ cart });
+  updateCart(cartMap) {
+    const ids = Object.keys(cartMap);
+    const selectedCount = ids.length;
+    const selectedTotal = ids.reduce((s, id) => s + cartMap[id], 0);
+    this.setData({ cartMap, selectedCount, selectedTotal });
   },
 
-  toggleCart() {
-    this.setData({ showCart: !this.data.showCart });
-  },
+  onRemarkInput(e) { this.setData({ remark: e.detail.value }); },
 
-  // 提交领用申请
   async submitRequisition() {
-    if (this.data.cart.length === 0) { wx.showToast({ title: '请先添加物料', icon: 'none' }); return; }
+    const { cartMap, remark } = this.data;
+    const ids = Object.keys(cartMap);
+    if (ids.length === 0) { wx.showToast({ title: '请先选择物料', icon: 'none' }); return; }
+
     wx.showModal({
       title: '确认提交',
-      content: '提交 ' + this.data.cart.length + ' 种物料的领用申请？',
+      content: '提交 ' + ids.length + ' 种物料的领用申请？',
       success: async (res) => {
         if (!res.confirm) return;
         try {
@@ -82,27 +80,19 @@ Page({
             url: '/inventory/requisition',
             method: 'POST',
             data: {
-              items: this.data.cart.map(c => ({ itemId: c.item.id, quantity: c.quantity })),
-              remark: this.data.remark || '领用申请',
+              items: ids.map(id => ({ itemId: id, quantity: cartMap[id] })),
+              remark: remark || '领用申请',
             },
           });
-          wx.showToast({ title: '申请已提交，等待审批', icon: 'success' });
-          this.setData({ cart: [], remark: '' });
+          wx.showToast({ title: '申请已提交', icon: 'success' });
+          this.setData({ cartMap: {}, selectedCount: 0, selectedTotal: 0, remark: '' });
           this.loadData();
-        } catch(e) {}
+        } catch(e) { wx.showToast({ title: e.message || '提交失败', icon: 'none' }); }
       },
     });
   },
 
-  goMyStock() {
-    wx.navigateTo({ url: '/pages/my-stock/my-stock' });
-  },
-
-  goReturn() {
-    wx.navigateTo({ url: '/pages/inventory-return/inventory-return' });
-  },
-
-  onPullDownRefresh() {
-    this.loadData().then(() => wx.stopPullDownRefresh());
-  },
+  goMyStock() { wx.navigateTo({ url: '/pages/my-stock/my-stock' }); },
+  goReturn() { wx.navigateTo({ url: '/pages/inventory-return/inventory-return' }); },
+  onPullDownRefresh() { this.loadData().then(() => wx.stopPullDownRefresh()); },
 });

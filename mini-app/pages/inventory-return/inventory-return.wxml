@@ -1,40 +1,33 @@
-<!--pages/inventory-return/inventory-return.wxml-->
 <view class="container">
-  <view class="tip-box">
-    <text>选择要退还的物料，填写退还数量</text>
-  </view>
-
-  <view wx:for="{{items}}" wx:key="id" class="item-card {{selectedMap[item.id] ? 'selected' : ''}}" bindtap="toggleSelect" data-id="{{item.id}}">
-    <view class="flex flex-between">
-      <view class="flex" style="align-items: center; gap: 16rpx;">
-        <view class="checkbox {{selectedMap[item.id] ? 'checked' : ''}}">
-          <text wx:if="{{selectedMap[item.id]}}">✓</text>
-        </view>
-        <view class="flex flex-column" style="gap: 4rpx;">
-          <text class="item-name">{{item.name}}</text>
-          <text class="item-code text-muted">{{item.code}} · {{item.statusText}}</text>
-        </view>
-      </view>
-      <view wx:if="{{selectedMap[item.id]}}" catchtap="">
-        <input
-          class="qty-input"
-          type="number"
-          value="{{selectedMap[item.id]}}"
-          bindinput="onQtyChange"
-          data-id="{{item.id}}"
-          placeholder="数量"
-        />
-      </view>
-    </view>
-  </view>
-
   <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
     <text>暂无可退还物料</text>
   </view>
 
-  <!-- 底部操作栏 -->
+  <view wx:for="{{items}}" wx:key="id" class="item-card">
+    <view class="item-top">
+      <view class="item-info">
+        <text class="item-name">{{item.name}}</text>
+        <text class="item-code">{{item.code}} · 持有 {{item.myQty}}{{item.unit}}</text>
+      </view>
+    </view>
+    <view class="item-bottom">
+      <view class="qty-control">
+        <view class="qty-btn {{returnMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">−</view>
+        <input class="qty-input" type="number" value="{{returnMap[item.id] || 0}}" bindinput="onQtyInput" data-id="{{item.id}}" />
+        <view class="qty-btn" bindtap="increaseQty" data-id="{{item.id}}">＋</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 底部提交栏 -->
   <view wx:if="{{selectedCount > 0}}" class="bottom-bar">
-    <text class="bottom-info">已选 {{selectedCount}} 种物料</text>
-    <button class="btn-primary" bindtap="submitReturn">确认退还</button>
+    <view class="bar-left">
+      <text class="bar-icon">↩️</text>
+      <text class="bar-text">退还 {{selectedCount}} 种，共 {{selectedTotal}} 件</text>
+    </view>
+    <view class="bar-right">
+      <input class="bar-remark" placeholder="备注（可选）" value="{{remark}}" bindinput="onRemarkInput" />
+      <button class="bar-submit" bindtap="submitReturn">提交退还</button>
+    </view>
   </view>
 </view>
