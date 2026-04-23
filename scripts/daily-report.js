@@ -24,18 +24,32 @@ const PRI_MAP = { URGENT:'紧急', HIGH:'高', NORMAL:'普通', LOW:'低' };
 const TYPE_MAP = { FAULT_REPAIR:'故障维修', REGULAR_MAINT:'定期维护', EMERGENCY:'紧急抢修', INSPECTION:'巡检', UPGRADE:'升级改造', NEW_BUILD:'新建建设', OTHER:'其他' };
 
 const isMonthly = process.argv[2] === 'monthly';
-const today = () => new Date().toISOString().slice(0, 10);
+function today() {
+  const now = new Date();
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const local = new Date(utcMs + 8 * 3600000);
+  const y = local.getFullYear(), m = local.getMonth(), d = local.getDate();
+  return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+}
 
 function dateRange() {
-  const n = new Date();
+  // Use explicit GMT+8 local time (server is Asia/Shanghai)
+  const now = new Date();
+  // Get current time in GMT+8
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+  const local = new Date(utcMs + 8 * 3600000);
+  const y = local.getFullYear(), m = local.getMonth(), d = local.getDate();
+
   if (isMonthly) {
-    const start = new Date(n.getFullYear(), n.getMonth(), 1);
-    const end = new Date(n.getFullYear(), n.getMonth() + 1, 0, 23, 59, 59, 999);
-    return { start, end, label: `${n.getFullYear()}年${n.getMonth()+1}月` };
+    const start = new Date(Date.UTC(y, m, 1) - 8 * 3600000);
+    const end = new Date(Date.UTC(y, m + 1, 1) - 8 * 3600000);
+    return { start, end, label: `${y}年${m+1}月` };
   }
-  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-  const end = new Date(start.getTime() + 86400000);
-  return { start, end, label: today() };
+  // Day boundaries in GMT+8, expressed as UTC
+  const start = new Date(Date.UTC(y, m, d) - 8 * 3600000);
+  const end = new Date(Date.UTC(y, m, d + 1) - 8 * 3600000);
+  const label = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  return { start, end, label };
 }
 
 function fmt(dt) { return dt ? new Date(dt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : ''; }
