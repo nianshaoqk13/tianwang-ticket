@@ -69,6 +69,9 @@
         <text class="info-value">{{ticket.device.ipAddress}}</text>
       </view>
     </view>
+    <view wx:if="{{ticket.device.latitude && ticket.device.longitude}}" class="nav-btn" bindtap="navigateToDevice">
+      <text>🧭 导航到设备</text>
+    </view>
   </view>
 
   <!-- 建设步骤 -->

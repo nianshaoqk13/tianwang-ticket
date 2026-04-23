@@ -445,6 +445,20 @@ Page({
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
   },
 
+  navigateToDevice() {
+    const d = this.data.ticket && this.data.ticket.device;
+    if (!d || !d.latitude || !d.longitude) {
+      wx.showToast({ title: '该设备无坐标', icon: 'none' });
+      return;
+    }
+    wx.openLocation({
+      latitude: Number(d.latitude),
+      longitude: Number(d.longitude),
+      name: d.name || d.code || '设备位置',
+      scale: 18,
+    });
+  },
+
   // WXML method aliases
   claimTicket() { return this.handleClaim(); },
   startTicket() { return this.handleStart(); },

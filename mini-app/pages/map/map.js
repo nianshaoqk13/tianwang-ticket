@@ -5,12 +5,10 @@ const STATUS_COLOR = {
   MAINTENANCE: '#e6a23c', DECOMMISSIONED: '#909399',
   CLUSTER: '#409eff', CLUSTER_FAULT: '#f56c6c', CLUSTER_OFFLINE: '#909399',
 };
-
 const STATUS_TEXT = {
   ONLINE: '在线', OFFLINE: '离线', FAULT: '故障',
   MAINTENANCE: '维护中', DECOMMISSIONED: '已停用',
 };
-
 const FIELD_LABELS = {
   code: '编号', type: '类型', location: '位置', address: '地址', status: '状态',
   ipAddress: 'IP地址', macAddress: 'MAC地址', manufacturer: '品牌', model: '型号',
@@ -18,35 +16,22 @@ const FIELD_LABELS = {
   contactName: '联系人', contactPhone: '联系方式', poleInstalled: '立杆', remark: '备注',
   installDate: '安装日期', lastCheckAt: '最近巡检', categoryName: '设备分类',
 };
-
 const SKIP_FIELDS = new Set(['id', 'name', 'longitude', 'latitude', 'createdAt', 'updatedAt',
-  'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count', '_cluster', '_count', '_devices']);
+  'statusColor', 'statusText', 'categoryId', 'category', 'tickets', '_count', '_cluster', '_devices']);
 
 Page({
   data: {
-    latitude: 30.46,
-    longitude: 106.63,
-    scale: 13,
+    latitude: 30.46, longitude: 106.63, scale: 13,
     markers: [],
-    searchKeyword: '',
-    searchResults: [],
-    showSearchResult: false,
+    searchKeyword: '', searchResults: [], showSearchResult: false,
     filterStatus: '',
-    onlineCount: 0,
-    faultCount: 0,
-    offlineCount: 0,
-    selectedDevice: null,
-    showDevicePanel: false,
-    deviceFields: [],
+    onlineCount: 0, faultCount: 0, offlineCount: 0,
+    selectedDevice: null, showDevicePanel: false, deviceFields: [],
     loading: false,
     areaList: [{ id: '', name: '全部区域' }],
     projectList: [{ id: '', name: '全部项目' }],
-    areaIndex: 0,
-    projectIndex: 0,
-    filterAreaId: '',
-    filterProjectId: '',
-    totalCount: 0,
-    displayCount: 0,
+    areaIndex: 0, projectIndex: 0, filterAreaId: '', filterProjectId: '',
+    totalCount: 0, displayCount: 0,
   },
 
   onShow() {
@@ -54,6 +39,7 @@ Page({
     this._lastDevices = [];
     this._lastSelectedMarkerId = -1;
     this._allCategories = [];
+    this._rebuildTimer = null;
     this.setData({
       markers: [], showDevicePanel: false, selectedDevice: null, deviceFields: [],
       filterStatus: '', searchKeyword: '', searchResults: [], showSearchResult: false,
@@ -66,7 +52,7 @@ Page({
   async _init() {
     await this._loadCategories();
     this._loadStats();
-    this._loadMarkers();  // BUG FIX: 初始加载必须显式加载 markers，否则地图空白
+    this._loadMarkers();
   },
 
   async _loadStats() {
@@ -74,10 +60,8 @@ Page({
       const res = await app.request({ url: '/devices/stats' });
       const d = res.data || {};
       this.setData({
-        onlineCount: d.online || 0,
-        faultCount: d.fault || 0,
-        offlineCount: (d.offline || 0) + (d.maintenance || 0),
-        totalCount: d.total || 0,
+        onlineCount: d.online || 0, faultCount: d.fault || 0,
+        offlineCount: (d.offline || 0) + (d.maintenance || 0), totalCount: d.total || 0,
       });
     } catch (e) {}
   },
@@ -125,14 +109,12 @@ Page({
     try {
       const res = await app.request({ url: '/devices/map', data: params });
       const rawList = res.data || [];
-      this._rawDevices = rawList; // 保存原始数据
+      this._rawDevices = rawList;
 
-      // 统计
       const onlineCount = rawList.filter(d => d.status === 'ONLINE').length;
       const faultCount = rawList.filter(d => d.status === 'FAULT').length;
       const offlineCount = rawList.filter(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE').length;
 
-      // 智能聚合：根据当前 scale 动态决定网格大小
       const scale = this.data.scale || 13;
       const gridSize = this._getGridSize(scale);
       const clustered = this._clusterDevices(rawList, gridSize);
@@ -140,11 +122,8 @@ Page({
 
       this._lastDevices = [];
       clustered.forEach(item => {
-        if (item._cluster) {
-          this._lastDevices.push(...item._devices);
-        } else {
-          this._lastDevices.push(item);
-        }
+        if (item._cluster) this._lastDevices.push(...item._devices);
+        else this._lastDevices.push(item);
       });
 
       this.setData({
@@ -163,133 +142,114 @@ Page({
     }
   },
 
-  // 根据地图缩放级别计算聚合网格大小（度数）
   _getGridSize(scale) {
-    // scale 3-5 (全国): 大网格聚合
-    // scale 6-10 (城市级): 中等聚合
-    // scale 11-14 (区级): 小网格聚合
-    // scale 15-18 (街道级): 不聚合或极小网格
-    if (scale <= 5) return 0.5;    // ~50km
-    if (scale <= 8) return 0.1;    // ~10km
-    if (scale <= 10) return 0.05;  // ~5km
-    if (scale <= 12) return 0.02;  // ~2km
-    if (scale <= 14) return 0.005; // ~500m
-    if (scale <= 16) return 0.001; // ~100m
-    return 0;  // scale 17-18 不聚合，显示全部
+    if (scale <= 5) return 0.5;
+    if (scale <= 8) return 0.1;
+    if (scale <= 10) return 0.05;
+    if (scale <= 12) return 0.02;
+    if (scale <= 14) return 0.005;
+    if (scale <= 16) return 0.001;
+    return 0;
   },
 
-  // 聚合设备到网格
   _clusterDevices(devices, gridSize) {
     if (gridSize === 0 || devices.length <= 50) return devices;
-
     const grid = {};
     devices.forEach(d => {
-      const lat = Number(d.latitude);
-      const lng = Number(d.longitude);
+      const lat = Number(d.latitude), lng = Number(d.longitude);
       if (isNaN(lat) || isNaN(lng)) return;
       const key = Math.floor(lat / gridSize) + '_' + Math.floor(lng / gridSize);
       if (!grid[key]) grid[key] = [];
       grid[key].push(d);
     });
-
     const result = [];
     for (const key in grid) {
       const group = grid[key];
-      if (group.length === 1) {
-        result.push(group[0]);
-      } else {
-        // 计算聚合中心点
-        const avgLat = group.reduce((s, d) => s + Number(d.latitude), 0) / group.length;
-        const avgLng = group.reduce((s, d) => s + Number(d.longitude), 0) / group.length;
-        // 判断聚合状态：有故障>有离线>在线
-        let clusterStatus = 'CLUSTER';
-        if (group.some(d => d.status === 'FAULT')) clusterStatus = 'CLUSTER_FAULT';
-        else if (group.some(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE')) clusterStatus = 'CLUSTER_OFFLINE';
-        result.push({
-          id: group[0].id,
-          name: group[0].name,
-          status: clusterStatus,
-          latitude: avgLat,
-          longitude: avgLng,
-          _cluster: true,
-          _count: group.length,
-          _devices: group,
-        });
-      }
+      if (group.length === 1) { result.push(group[0]); continue; }
+      const avgLat = group.reduce((s, d) => s + Number(d.latitude), 0) / group.length;
+      const avgLng = group.reduce((s, d) => s + Number(d.longitude), 0) / group.length;
+      let clusterStatus = 'CLUSTER';
+      if (group.some(d => d.status === 'FAULT')) clusterStatus = 'CLUSTER_FAULT';
+      else if (group.some(d => d.status === 'OFFLINE' || d.status === 'MAINTENANCE')) clusterStatus = 'CLUSTER_OFFLINE';
+      result.push({
+        id: group[0].id, name: group[0].name, status: clusterStatus,
+        latitude: avgLat, longitude: avgLng,
+        _cluster: true, _count: group.length, _devices: group,
+      });
     }
     return result;
   },
 
-  // 将设备数据转为地图 markers
   _buildMarkers(devices) {
     const ms = [];
-    devices.forEach((d, i) => {
-      const lat = Number(d.latitude);
-      const lng = Number(d.longitude);
-      if (isNaN(lat) || isNaN(lng)) return;
-
+    for (let i = 0; i < devices.length; i++) {
+      const d = devices[i];
+      const lat = Number(d.latitude), lng = Number(d.longitude);
+      if (isNaN(lat) || isNaN(lng)) continue;
       if (d._cluster) {
         ms.push({
           id: i, isCluster: true, clusterDevices: d._devices,
-          latitude: lat, longitude: lng,
-          width: 40, height: 40,
+          latitude: lat, longitude: lng, width: 40, height: 40,
           iconPath: d.status === 'CLUSTER_FAULT' ? '/static/marker-cluster-fault.png' :
                     d.status === 'CLUSTER_OFFLINE' ? '/static/marker-cluster-offline.png' :
                     '/static/marker-cluster.png',
-          label: {
-            content: String(d._count),
-            fontSize: 11, color: '#fff',
-            anchorX: 20, anchorY: 20,
-            borderRadius: 20, bgColor: 'transparent', padding: 0,
-          },
+          label: { content: String(d._count), fontSize: 11, color: '#fff', anchorX: 20, anchorY: 20, borderRadius: 20, bgColor: 'transparent', padding: 0 },
         });
       } else {
         ms.push({
-          id: i, deviceId: d.id,
-          latitude: lat, longitude: lng,
+          id: i, deviceId: d.id, latitude: lat, longitude: lng,
           iconPath: '/static/marker-' + (d.status || 'ONLINE').toLowerCase() + '.png',
           width: 24, height: 32,
         });
       }
-    });
+    }
     return ms;
   },
 
-  // 地图区域变化时重新聚合
+  // 优化：防抖，避免连续缩放/拖拽时频繁重建
   onRegionChange(e) {
     if (e.type === 'end' && e.detail) {
       const newScale = e.detail.scale;
       if (newScale && Math.abs(newScale - (this._lastScale || 13)) >= 1) {
         this._lastScale = newScale;
         this.setData({ scale: newScale });
-        // 用原始数据重新聚合
-        if (this._rawDevices) {
-          const gridSize = this._getGridSize(newScale);
-          const clustered = this._clusterDevices(this._rawDevices, gridSize);
-          const ms = this._buildMarkers(clustered);
-          this._lastDevices = [];
-          clustered.forEach(item => {
-            if (item._cluster) { this._lastDevices.push(...item._devices); }
-            else { this._lastDevices.push(item); }
-          });
-          this.setData({ markers: ms, displayCount: ms.length });
-        }
+        if (this._rebuildTimer) clearTimeout(this._rebuildTimer);
+        this._rebuildTimer = setTimeout(() => {
+          if (this._rawDevices) {
+            const gridSize = this._getGridSize(newScale);
+            const clustered = this._clusterDevices(this._rawDevices, gridSize);
+            const ms = this._buildMarkers(clustered);
+            this._lastDevices = [];
+            clustered.forEach(item => {
+              if (item._cluster) this._lastDevices.push(...item._devices);
+              else this._lastDevices.push(item);
+            });
+            this.setData({ markers: ms, displayCount: ms.length });
+          }
+        }, 300);
       }
     }
   },
+
+  // 优化：只更新选中marker的大小，不重建全部
   _highlightMarker(markers, selectedIdx) {
-    return markers.map((m, i) => {
-      if (i === selectedIdx) return Object.assign({}, m, { width: 32, height: 42, zIndex: 99 });
-      return Object.assign({}, m, { width: 24, height: 32, zIndex: m.id });
-    });
+    // 先恢复所有为默认大小
+    const prev = this._highlightedIdx;
+    if (prev !== undefined && prev !== selectedIdx && prev < markers.length) {
+      const m = markers[prev];
+      if (m.width !== 24 || m.height !== 32) {
+        this.setData({ [`markers[${prev}].width`]: 24, [`markers[${prev}].height`]: 32, [`markers[${prev}].zIndex`]: m.id });
+      }
+    }
+    // 放大选中
+    this._highlightedIdx = selectedIdx;
+    this.setData({ [`markers[${selectedIdx}].width`]: 32, [`markers[${selectedIdx}].height`]: 42, [`markers[${selectedIdx}].zIndex`]: 99 });
+    return markers;
   },
 
   async _openPanel(device, markerIdx) {
     this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
-    const currentMarkers = this.data.markers || [];
-    if (markerIdx !== undefined && currentMarkers.length) {
-      this.setData({ markers: this._highlightMarker(currentMarkers, markerIdx) });
-    }
+    if (markerIdx !== undefined) this._highlightMarker(this.data.markers, markerIdx);
     if (device.latitude && device.longitude) {
       this.setData({ latitude: Number(device.latitude), longitude: Number(device.longitude), scale: 17 });
     }
@@ -306,17 +266,31 @@ Page({
     }
   },
 
+  _buildFields(device) {
+    const fields = [];
+    for (const key of Object.keys(device)) {
+      if (SKIP_FIELDS.has(key)) continue;
+      let v = device[key];
+      if (v === null || v === undefined || v === '') continue;
+      if (key === 'status') { v = STATUS_TEXT[v] || v; }
+      if (key === 'poleInstalled') { v = v ? '已立杆' : '未立杆'; }
+      if (key === 'type') { v = { FAULT_REPAIR:'故障维修',REGULAR_MAINT:'定期维护',EMERGENCY:'紧急抢修',INSPECTION:'巡检',UPGRADE:'升级改造',NEW_BUILD:'新建建设',OTHER:'其他' }[v] || v; }
+      let label = FIELD_LABELS[key] || key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+      fields.push({ key, label, value: String(v), isStatus: key === 'status' });
+    }
+    return fields;
+  },
+
   onMarkerTap(e) {
     const markerId = e.markerId;
     const marker = (this.data.markers || []).find(m => m.id === markerId);
     if (!marker) return;
     const markerIdx = (this.data.markers || []).findIndex(m => m.id === markerId);
 
-    // 聚合标记：展开子设备
     if (marker.isCluster && marker.clusterDevices) {
       const items = marker.clusterDevices;
       const ms = (this.data.markers || []).filter(m => m.id !== markerId);
-      items.forEach((d, i) => {
+      items.forEach((d) => {
         ms.push({
           id: ms.length, deviceId: d.id,
           latitude: Number(d.latitude), longitude: Number(d.longitude),
@@ -324,10 +298,7 @@ Page({
           width: 24, height: 32,
         });
       });
-      this.setData({ markers: ms, displayCount: ms.length });
-      // 居中到聚合位置
-      this.setData({ latitude: marker.latitude, longitude: marker.longitude, scale: 16 });
-      // 保存展开的设备
+      this.setData({ markers: ms, displayCount: ms.length, latitude: marker.latitude, longitude: marker.longitude, scale: 16 });
       this._lastDevices = items;
       return;
     }
@@ -345,8 +316,19 @@ Page({
   onMapTap() {
     if (this.data.showDevicePanel) {
       this._lastSelectedMarkerId = -1;
-      const markers = (this.data.markers || []).map(m => Object.assign({}, m, { width: 24, height: 32, zIndex: m.id }));
-      this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers });
+      this._highlightedIdx = undefined;
+      const markers = this.data.markers || [];
+      // 恢复所有marker为默认大小（批量setData优化）
+      const updates = {};
+      markers.forEach((m, i) => {
+        if (m.width !== 24 || m.height !== 32) {
+          updates[`markers[${i}].width`] = 24;
+          updates[`markers[${i}].height`] = 32;
+          updates[`markers[${i}].zIndex`] = m.id;
+        }
+      });
+      if (Object.keys(updates).length) this.setData(updates);
+      this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
     }
   },
 
@@ -363,7 +345,7 @@ Page({
     this.setData({ searchKeyword: keyword });
     if (!keyword) {
       this.setData({ searchResults: [], showSearchResult: false });
-      this._loadMarkers(); // BUG FIX: 清空搜索时重新加载全部 markers
+      this._loadMarkers();
       return;
     }
     this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], searchResults: [] });
@@ -392,8 +374,18 @@ Page({
 
   onClosePanel() {
     this._lastSelectedMarkerId = -1;
-    const markers = (this.data.markers || []).map(m => Object.assign({}, m, { width: 24, height: 32, zIndex: m.id }));
-    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [], markers });
+    this._highlightedIdx = undefined;
+    const markers = this.data.markers || [];
+    const updates = {};
+    markers.forEach((m, i) => {
+      if (m.width !== 24 || m.height !== 32) {
+        updates[`markers[${i}].width`] = 24;
+        updates[`markers[${i}].height`] = 32;
+        updates[`markers[${i}].zIndex`] = m.id;
+      }
+    });
+    if (Object.keys(updates).length) this.setData(updates);
+    this.setData({ showDevicePanel: false, selectedDevice: null, deviceFields: [] });
   },
   onPanelEdit() { if (this.data.selectedDevice) wx.navigateTo({ url: '/pages/device-edit/device-edit?id=' + this.data.selectedDevice.id }); },
   onPanelDetail() { if (this.data.selectedDevice) wx.navigateTo({ url: '/pages/device-detail/device-detail?id=' + this.data.selectedDevice.id }); },
