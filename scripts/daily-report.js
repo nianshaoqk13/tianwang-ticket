@@ -317,7 +317,7 @@ async function main() {
   let md = `${icon} **天网运维${tag}** ${dateStr}\n\n`;
   md += `新增 **${data.newCount}** | 完成 **${data.closedCount}** | 活跃 **${data.active}** | 在线率 **${data.onlineRate}%**\n\n`;
   md += `**📊 各项目在线率**\n`;
-  projectRates.forEach(p => { md += `> ${p.name}　${p.o}/${p.t}　${p.r}%\n`; });
+  projectRates.forEach(p => { md += `> ${p.name}　${p.online}/${p.total}　${p.onlineRate}%\n`; });
   md += `\n`;
   md += `📎 已发送 **XLSX报表** 和 **Word总结**，请查看文件`;
 
