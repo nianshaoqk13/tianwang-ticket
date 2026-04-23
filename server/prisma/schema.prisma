@@ -181,7 +181,11 @@ model Ticket {
   step1Status       String?          @map("step1_status") // pending/completed/skipped
   step1Remark       String?          @map("step1_remark")
   step1Photos       String?          @map("step1_photos")
-  step1At           DateTime?        @map("step1_at")
+    step1At           DateTime?        @map("step1_at")
+
+  step1BracketType  String?          @map("step1_bracket_type")  // 支臂类型
+  step1FlangeType   String?          @map("step1_flange_type")   // 法兰类型
+  step1BoxDirection  String?         @map("step1_box_direction") // 箱子方向
 
   step2Status       String?          @map("step2_status")
   step2CableMeters  Float?           @map("step2_cable_meters")  // 放线米数

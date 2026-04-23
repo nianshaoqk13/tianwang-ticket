@@ -62,6 +62,36 @@
       </view>
 
       <view class="form-item">
+        <text class="form-label">支臂类型</text>
+        <picker mode="selector" range="{{bracketTypeOptions}}" bindchange="onBracketTypeChange">
+          <view class="picker-field">
+            {{step1BracketType || '请选择支臂类型'}}
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">法兰类型</text>
+        <picker mode="selector" range="{{flangeTypeOptions}}" bindchange="onFlangeTypeChange">
+          <view class="picker-field">
+            {{step1FlangeType || '请选择法兰类型'}}
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">箱子方向</text>
+        <picker mode="selector" range="{{boxDirectionOptions}}" bindchange="onBoxDirectionChange">
+          <view class="picker-field">
+            {{step1BoxDirection || '请选择箱子方向'}}
+            <text class="picker-arrow">▼</text>
+          </view>
+        </picker>
+      </view>
+
+      <view class="form-item">
         <text class="form-label">拍照 <text class="photo-count">({{step1Photos.length}}/9)</text></text>
         <view class="photo-list">
           <view wx:for="{{step1Photos}}" wx:key="index" class="photo-item">

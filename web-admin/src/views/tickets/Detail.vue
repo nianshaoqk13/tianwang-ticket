@@ -63,7 +63,12 @@
         </el-steps>
 
         <!-- 步骤详情 -->
-        <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
+        <el-row :gutter="16" v-if="ticket.step1BracketType || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
+          <el-col :span="6" v-if="ticket.step1BracketType"><el-statistic title="支臂类型" :value="ticket.step1BracketType" /></el-col>
+          <el-col :span="6" v-if="ticket.step1FlangeType"><el-statistic title="法兰类型" :value="ticket.step1FlangeType" /></el-col>
+          <el-col :span="6" v-if="ticket.step1BoxDirection"><el-statistic title="箱子方向" :value="ticket.step1BoxDirection" /></el-col>
+        </el-row>
+        <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress" style="margin-top: 8px">
           <el-col :span="6" v-if="ticket.step2CableMeters"><el-statistic title="放线(米)" :value="ticket.step2CableMeters" /></el-col>
           <el-col :span="6" v-if="ticket.step2PowerType">
             <div style="text-align: center; padding: 10px 0"><div style="color: #909399; font-size: 12px">搭电方式</div><div style="font-size: 20px; margin-top: 4px">{{ ticket.step2PowerType === 'open_meter' ? '开表' : ticket.step2PowerType === 'negotiate' ? '协商用电' : '其他' }}</div></div>
@@ -136,6 +141,9 @@
         <el-descriptions :column="1" border size="small">
           <template v-if="stepDetailStep === 1">
             <el-descriptions-item label="完成状态">{{ stepDetailData.status === 'completed' ? '基础完成' : '无需基础' }}</el-descriptions-item>
+            <el-descriptions-item label="支臂类型">{{ stepDetailData.bracketType || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="法兰类型">{{ stepDetailData.flangeType || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="箱子方向">{{ stepDetailData.boxDirection || '—' }}</el-descriptions-item>
             <el-descriptions-item label="备注">{{ stepDetailData.remark || '无' }}</el-descriptions-item>
             <el-descriptions-item label="完成时间">{{ stepDetailData.at ? dayjs(stepDetailData.at).format('YYYY-MM-DD HH:mm') : '—' }}</el-descriptions-item>
           </template>
@@ -252,6 +260,64 @@ async function handleStart() { await ticketApi.start(ticket.value.id); ElMessage
 function showComplete() { solution.value = ''; completeVisible.value = true; }
 async function confirmComplete() { if (!solution.value) return; await ticketApi.complete(ticket.value.id, { solution: solution.value }); ElMessage.success('已提交'); completeVisible.value = false; loadDetail(); }
 function handleClose() { ElMessageBox.confirm('确认关闭？', '提示', { type: 'warning' }).then(async () => { await ticketApi.close(ticket.value.id); ElMessage.success('已关闭'); loadDetail(); }); }
+
+function showStepDetail(step: number) {
+  if (!ticket.value) return;
+  stepDetailStep.value = step;
+  stepDetailTitle.value = '步骤' + step + ' — ' + ['基础', '放线', '立杆', '安装调试'][step - 1];
+
+  const t = ticket.value;
+  const photos = (raw: any): string[] => {
+    if (!raw) return [];
+    let arr: string[] = [];
+    if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch { return []; } }
+    else if (Array.isArray(raw)) arr = raw;
+    return arr.map((u: string) => u.startsWith('http') ? u : u.startsWith('/') ? u : '/' + u);
+  };
+
+  switch (step) {
+    case 1:
+      stepDetailData.value = t.step1Status ? {
+        status: t.step1Status,
+        remark: t.step1Remark,
+        bracketType: t.step1BracketType,
+        flangeType: t.step1FlangeType,
+        boxDirection: t.step1BoxDirection,
+        photos: photos(t.step1Photos),
+        at: t.step1At,
+      } : null;
+      break;
+    case 2:
+      stepDetailData.value = t.step2Status ? {
+        cableMeters: t.step2CableMeters,
+        powerType: t.step2PowerType,
+        meterNo: t.step2MeterNo,
+        contactName: t.step2ContactName,
+        contactPhone: t.step2ContactPhone,
+        remark: t.step2Remark,
+        photos: photos(t.step2Photos),
+        at: t.step2At,
+      } : null;
+      break;
+    case 3:
+      stepDetailData.value = t.step3Status ? {
+        poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
+        poleCircumference: t.step3PoleCircumference,
+        armLength: t.step3ArmLength,
+        remark: t.step3Remark,
+        photos: photos(t.step3Photos),
+        at: t.step3At,
+      } : null;
+      break;
+    case 4:
+      stepDetailData.value = t.step4Status ? {
+        ipAddress: t.step4IpAddress,
+        photos: photos(t.step4Photos),
+        at: t.step4At,
+      } : null;
+      break;
+  }
+}
 
 onMounted(loadDetail);
 </script>

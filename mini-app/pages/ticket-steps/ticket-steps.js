@@ -12,6 +12,12 @@ Page({
     step1Status: 'completed',
     step1Remark: '',
     step1Photos: [],
+    step1BracketType: '',
+    step1FlangeType: '',
+    step1BoxDirection: '',
+    bracketTypeOptions: ['无', '短臂', '长臂', '加长臂'],
+    flangeTypeOptions: ['无', '标准法兰', '加宽法兰', '定制法兰'],
+    boxDirectionOptions: ['无', '朝东', '朝南', '朝西', '朝北'],
 
     step2CableMeters: '',
     step2PowerType: '',
@@ -126,6 +132,9 @@ Page({
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
         step1Photos: safeParse(t.step1Photos),
+        step1BracketType: t.step1BracketType || '',
+        step1FlangeType: t.step1FlangeType || '',
+        step1BoxDirection: t.step1BoxDirection || '',
         step2CableMeters: t.step2CableMeters ? String(t.step2CableMeters) : '',
         step2PowerType: t.step2PowerType || '',
         step2MeterNo: t.step2MeterNo || '',
@@ -360,6 +369,18 @@ Page({
     this.setData({ step1Status: options[e.detail.value] });
   },
 
+  onBracketTypeChange(e) {
+    this.setData({ step1BracketType: this.data.bracketTypeOptions[e.detail.value] });
+  },
+
+  onFlangeTypeChange(e) {
+    this.setData({ step1FlangeType: this.data.flangeTypeOptions[e.detail.value] });
+  },
+
+  onBoxDirectionChange(e) {
+    this.setData({ step1BoxDirection: this.data.boxDirectionOptions[e.detail.value] });
+  },
+
   onPoleTypeChange(e) {
     const idx = Number(e.detail.value);
     const labels = this.data.poleTypeOptions;
@@ -441,7 +462,7 @@ Page({
           }
           u1 = await this.uploadPhotos(this.data.step1Photos);
         }
-        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1 };
+        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1, bracketType: this.data.step1BracketType, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
         break;
       }
       case 2: {
