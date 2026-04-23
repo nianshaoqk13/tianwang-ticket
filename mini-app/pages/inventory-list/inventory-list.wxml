@@ -1,34 +1,59 @@
 <view class="container">
-  <!-- 搜索 -->
+  <!-- 搜索框 -->
   <view class="search-wrap">
-    <input class="search-input" placeholder="搜索物料名称/编码" confirm-type="search" bindconfirm="onSearch" value="{{keyword}}" />
+    <view class="search-box">
+      <text class="search-icon">🔍</text>
+      <input class="search-input" placeholder="搜索物料名称/编码" confirm-type="search" bindconfirm="onSearch" value="{{keyword}}" />
+    </view>
   </view>
 
-  <!-- 快捷入口 -->
-  <view class="quick-bar">
-    <view class="quick-btn" bindtap="goMyStock">🎒 我的备件</view>
-    <view class="quick-btn" bindtap="goReturn">↩️ 退还申请</view>
+  <!-- 快捷入口 - emoji 卡片按钮 -->
+  <view class="quick-grid">
+    <view class="quick-card" bindtap="goMyStock">
+      <text class="quick-emoji">🎒</text>
+      <text class="quick-text">我的备件</text>
+    </view>
+    <view class="quick-card" bindtap="goReturn">
+      <text class="quick-emoji">↩️</text>
+      <text class="quick-text">退还申请</text>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
+    <text class="empty-emoji">📦</text>
+    <text class="empty-text">暂无物料</text>
+    <text class="empty-hint">物料列表为空</text>
   </view>
 
   <!-- 物料列表 -->
-  <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
-    <text>暂无物料</text>
-  </view>
-
-  <view wx:for="{{items}}" wx:key="id" class="item-card">
-    <view class="item-top">
-      <view class="item-info">
-        <text class="item-name">{{item.name}}</text>
-        <text class="item-code">{{item.code}}</text>
+  <view class="item-list">
+    <view wx:for="{{items}}" wx:key="id" class="item-card">
+      <view class="item-top">
+        <view class="item-info">
+          <text class="item-name">{{item.name}}</text>
+          <text class="item-code">{{item.code}}</text>
+          <view class="item-meta">
+            <text class="meta-tag">{{item.category}}</text>
+            <text class="meta-spec" wx:if="{{item.specification}}">{{item.specification}}</text>
+          </view>
+        </view>
+        <view class="stock-badge {{item.stockQty <= item.minQty ? 'stock-low' : ''}}">
+          <text class="stock-num">{{item.stockQty}}</text>
+          <text class="stock-unit">{{item.unit}}</text>
+        </view>
       </view>
-      <text class="item-stock {{item.stockQty <= item.minQty ? 'stock-low' : ''}}">{{item.stockQty}}{{item.unit}}</text>
-    </view>
-    <text class="item-spec">{{item.category}} {{item.specification || ''}}</text>
-    <view class="item-bottom">
-      <view class="qty-control">
-        <view class="qty-btn {{cartMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">−</view>
-        <input class="qty-input" type="number" value="{{cartMap[item.id] || 0}}" bindinput="onCartQtyInput" data-id="{{item.id}}" />
-        <view class="qty-btn" bindtap="increaseQty" data-id="{{item.id}}">＋</view>
+      <view class="item-divider"></view>
+      <view class="item-bottom">
+        <view class="qty-control">
+          <view class="qty-btn qty-minus {{cartMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">
+            <text>−</text>
+          </view>
+          <input class="qty-input" type="number" value="{{cartMap[item.id] || 0}}" bindinput="onCartQtyInput" data-id="{{item.id}}" />
+          <view class="qty-btn qty-plus" bindtap="increaseQty" data-id="{{item.id}}">
+            <text>＋</text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
@@ -36,7 +61,10 @@
   <!-- 底部提交栏 -->
   <view wx:if="{{selectedCount > 0}}" class="bottom-bar">
     <view class="bar-left">
-      <text class="bar-icon">📦</text>
+      <view class="bar-icon-wrap">
+        <text class="bar-icon">📦</text>
+        <view class="bar-badge">{{selectedCount}}</view>
+      </view>
       <text class="bar-text">已选 {{selectedCount}} 种，共 {{selectedTotal}} 件</text>
     </view>
     <view class="bar-right">

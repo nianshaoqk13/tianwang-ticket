@@ -1,40 +1,59 @@
 <view class="container" wx:if="{{claim}}">
+  <!-- 渐变状态头部 -->
   <view class="header status-bg-{{claim.status.toLowerCase()}}">
     <text class="header-no">{{claim.claimNo}}</text>
     <text class="header-status">{{claim.statusText}}</text>
     <text class="header-amount">¥{{claim.totalAmount}}</text>
   </view>
 
-  <view class="card">
-    <text class="section-title">基本信息</text>
+  <!-- 基本信息卡片 -->
+  <view class="info-card">
+    <view class="info-card-title">
+      <text class="info-icon">📋</text>
+      <text class="info-title">基本信息</text>
+    </view>
     <view class="info-row"><text class="info-label">标题</text><text class="info-value">{{claim.title}}</text></view>
     <view class="info-row"><text class="info-label">报销人</text><text class="info-value">{{claim.creator.realName}}</text></view>
     <view class="info-row"><text class="info-label">创建时间</text><text class="info-value">{{claim.createdAtFormatted}}</text></view>
     <view wx:if="{{claim.approver}}" class="info-row"><text class="info-label">审批人</text><text class="info-value">{{claim.approver.realName}}</text></view>
-    <view wx:if="{{claim.rejectReason}}" class="info-row"><text class="info-label">拒绝原因</text><text class="info-value" style="color: #f5222d">{{claim.rejectReason}}</text></view>
-    <view wx:if="{{claim.remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{claim.remark}}</text></view>
+    <view wx:if="{{claim.rejectReason}}" class="info-row info-row-reject">
+      <text class="info-label">拒绝原因</text>
+      <text class="info-value reject-value">{{claim.rejectReason}}</text>
+    </view>
+    <view wx:if="{{claim.remark}}" class="info-row last-row">
+      <text class="info-label">备注</text>
+      <text class="info-value">{{claim.remark}}</text>
+    </view>
   </view>
 
-  <view class="card">
-    <text class="section-title">费用明细</text>
-    <view class="item-row" wx:for="{{claim.items}}" wx:key="id">
-      <view class="item-top">
-        <text class="item-cat">{{item.categoryLabel}}</text>
-        <text class="item-amount">¥{{item.amountFormatted}}</text>
+  <!-- 费用明细卡片 -->
+  <view class="detail-card">
+    <view class="detail-card-title">
+      <text class="detail-icon">💰</text>
+      <text class="detail-title">费用明细</text>
+    </view>
+    <view class="expense-item" wx:for="{{claim.items}}" wx:key="id">
+      <view class="expense-top">
+        <view class="expense-cat">{{item.categoryLabel}}</view>
+        <text class="expense-amount">¥{{item.amountFormatted}}</text>
       </view>
-      <text class="item-desc">{{item.description}}</text>
-      <text class="item-date">{{item.expenseDateFormatted}}</text>
+      <text class="expense-desc" wx:if="{{item.description}}">{{item.description}}</text>
+      <text class="expense-date">{{item.expenseDateFormatted}}</text>
     </view>
   </view>
 
   <!-- 附件展示 -->
-  <view class="card" wx:if="{{claim.attachments && claim.attachments.length > 0}}">
-    <text class="section-title">📎 附件</text>
+  <view class="attach-card" wx:if="{{claim.attachments && claim.attachments.length > 0}}">
+    <view class="attach-card-title">
+      <text class="attach-icon">📎</text>
+      <text class="attach-title">附件</text>
+    </view>
     <view class="attach-grid">
       <image wx:for="{{claim.attachments}}" wx:key="index" class="attach-img" src="{{item}}" mode="aspectFill" bindtap="previewAttach" data-idx="{{index}}" />
     </view>
   </view>
 
+  <!-- 底部操作按钮栏 -->
   <view wx:if="{{canSubmit || canApprove || canPay || canCancel}}" class="bottom-bar">
     <button wx:if="{{canSubmit}}" class="btn-action btn-blue" bindtap="handleSubmit">提交</button>
     <button wx:if="{{canApprove}}" class="btn-action btn-green" bindtap="handleApprove">批准</button>

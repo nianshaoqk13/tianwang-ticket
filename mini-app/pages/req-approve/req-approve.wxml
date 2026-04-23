@@ -1,42 +1,71 @@
 <!--pages/req-approve/req-approve.wxml-->
 <view class="container">
-  <!-- Tab -->
-  <view class="tabs">
-    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" bindtap="onTabChange" data-idx="0">
+  <!-- 胶囊 Tab -->
+  <view class="capsule-tabs">
+    <view class="capsule-item {{activeTab === 0 ? 'capsule-active' : ''}}" bindtap="onTabChange" data-idx="0">
       <text>待审批</text>
     </view>
-    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" bindtap="onTabChange" data-idx="1">
+    <view class="capsule-item {{activeTab === 1 ? 'capsule-active' : ''}}" bindtap="onTabChange" data-idx="1">
       <text>已处理</text>
     </view>
   </view>
 
-  <!-- 列表 -->
-  <view wx:if="{{list.length > 0}}" class="req-list">
-    <view wx:for="{{list}}" wx:key="id" class="req-card">
-      <view class="req-header">
-        <view class="req-tag {{item.type === 'REQUISITION' ? 'tag-blue' : 'tag-orange'}}">{{typeText(item.type)}}</view>
-        <text class="req-time">{{item.createdAt}}</text>
-      </view>
-      <view class="req-body">
-        <text class="req-user">申请人: {{item.requester.realName}}</text>
-        <view wx:for="{{item.items}}" wx:for-item="si" wx:key="id" class="req-item">
-          <text class="req-item-name">{{si.item.name}}</text>
-          <text class="req-item-qty">{{si.quantity}}{{si.item.unit}}</text>
+  <!-- 审批列表 -->
+  <view wx:if="{{list.length > 0}}" class="approve-list">
+    <view wx:for="{{list}}" wx:key="id" class="approve-card">
+      <!-- 卡片头部：类型标签 + 时间 -->
+      <view class="card-header">
+        <view class="type-tag {{item.type === 'REQUISITION' ? 'tag-requisition' : 'tag-return'}}">
+          <text>{{typeText(item.type)}}</text>
         </view>
-        <text wx:if="{{item.remark}}" class="req-remark">备注: {{item.remark}}</text>
+        <text class="card-time">{{item.createdAt}}</text>
       </view>
-      <view wx:if="{{item.status === 'PENDING'}}" class="req-actions">
+
+      <!-- 申请人信息 -->
+      <view class="applicant-row">
+        <view class="avatar-circle {{item.type === 'REQUISITION' ? 'avatar-blue' : 'avatar-orange'}}">
+          <text class="avatar-text">{{item.requester.realName[0]}}</text>
+        </view>
+        <text class="applicant-name">{{item.requester.realName}}</text>
+      </view>
+
+      <!-- 物料列表 -->
+      <view class="material-section">
+        <view wx:for="{{item.items}}" wx:for-item="si" wx:key="id" class="material-row">
+          <text class="material-name">{{si.item.name}}</text>
+          <view class="material-qty-badge">
+            <text class="material-qty">{{si.quantity}}</text>
+            <text class="material-unit">{{si.item.unit}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 备注 -->
+      <view wx:if="{{item.remark}}" class="remark-section">
+        <text class="remark-icon">📝</text>
+        <text class="remark-text">{{item.remark}}</text>
+      </view>
+
+      <!-- 待审批：操作按钮 -->
+      <view wx:if="{{item.status === 'PENDING'}}" class="action-bar">
         <button class="btn-approve" size="mini" data-id="{{item.id}}" bindtap="onApprove">✓ 批准</button>
         <button class="btn-reject" size="mini" data-id="{{item.id}}" bindtap="onReject">✕ 拒绝</button>
       </view>
-      <view wx:else class="req-status">
-        <text class="status-text {{item.status === 'APPROVED' ? 'status-ok' : 'status-no'}}">{{statusText(item.status)}}</text>
-        <text wx:if="{{item.approver}}" class="text-muted">审批人: {{item.approver.realName}}</text>
+
+      <!-- 已处理：状态展示 -->
+      <view wx:else class="processed-bar">
+        <view class="processed-tag {{item.status === 'APPROVED' ? 'tag-approved' : 'tag-rejected'}}">
+          <text>{{statusText(item.status)}}</text>
+        </view>
+        <text wx:if="{{item.approver}}" class="approver-text">审批人：{{item.approver.realName}}</text>
       </view>
     </view>
   </view>
 
+  <!-- 空状态 -->
   <view wx:if="{{list.length === 0 && !loading}}" class="empty-state">
-    <text>暂无{{activeTab === 0 ? '待审批' : '已处理'}}申请</text>
+    <text class="empty-emoji">📋</text>
+    <text class="empty-title">暂无{{activeTab === 0 ? '待审批' : '已处理'}}申请</text>
+    <text class="empty-desc">{{activeTab === 0 ? '所有领用/退还申请都已处理完毕' : '还没有历史审批记录'}}</text>
   </view>
 </view>

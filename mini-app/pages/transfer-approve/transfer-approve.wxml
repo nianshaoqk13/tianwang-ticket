@@ -1,44 +1,96 @@
 <!--pages/transfer-approve/transfer-approve.wxml-->
 <view class="container">
-  <view class="tabs">
-    <view class="tab-item {{activeTab === 0 ? 'active' : ''}}" bindtap="onTabChange" data-idx="0">
+  <!-- 胶囊 Tab -->
+  <view class="capsule-tabs">
+    <view class="capsule-item {{activeTab === 0 ? 'capsule-active' : ''}}" bindtap="onTabChange" data-idx="0">
       <text>待审批</text>
     </view>
-    <view class="tab-item {{activeTab === 1 ? 'active' : ''}}" bindtap="onTabChange" data-idx="1">
+    <view class="capsule-item {{activeTab === 1 ? 'capsule-active' : ''}}" bindtap="onTabChange" data-idx="1">
       <text>已处理</text>
     </view>
   </view>
 
-  <view wx:if="{{list.length > 0}}" class="req-list">
-    <view wx:for="{{list}}" wx:key="id" class="req-card">
-      <view class="req-header">
-        <view class="req-tag tag-blue">调拨</view>
-        <text class="req-time">{{item.createdAt}}</text>
-      </view>
-      <view class="req-body">
-        <text class="req-user">申请人: {{item.requester ? item.requester.realName : '未知'}}</text>
-        <view class="req-item">
-          <text class="req-item-name">{{item.item.name}}</text>
-          <text class="req-item-qty">{{item.quantity}}{{item.item.unit}}</text>
+  <!-- 调拨列表 -->
+  <view wx:if="{{list.length > 0}}" class="approve-list">
+    <view wx:for="{{list}}" wx:key="id" class="approve-card">
+      <!-- 卡片头部：调拨标签 + 时间 -->
+      <view class="card-header">
+        <view class="type-tag tag-transfer">
+          <text>调拨</text>
         </view>
-        <view wx:if="{{item.fromLocation || item.toLocation}}" class="req-route">
-          <text class="route-text">{{item.fromLocation || '?'}} → {{item.toLocation || '?'}}</text>
-        </view>
-        <text wx:if="{{item.toUser}}" class="req-user">接收人: {{item.toUser.realName}}</text>
-        <text wx:if="{{item.reason}}" class="req-remark">原因: {{item.reason}}</text>
+        <text class="card-time">{{item.createdAt}}</text>
       </view>
-      <view wx:if="{{item.status === 'PENDING'}}" class="req-actions">
+
+      <!-- 申请人信息 -->
+      <view class="applicant-row">
+        <view class="avatar-circle avatar-purple">
+          <text class="avatar-text">{{item.requester ? item.requester.realName[0] : '?'}}</text>
+        </view>
+        <text class="applicant-name">{{item.requester ? item.requester.realName : '未知'}}</text>
+      </view>
+
+      <!-- 物料信息 -->
+      <view class="material-section">
+        <view class="material-row">
+          <text class="material-name">{{item.item.name}}</text>
+          <view class="material-qty-badge">
+            <text class="material-qty">{{item.quantity}}</text>
+            <text class="material-unit">{{item.item.unit}}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 路线展示 -->
+      <view wx:if="{{item.fromLocation || item.toLocation}}" class="route-card">
+        <view class="route-point">
+          <text class="route-dot dot-from"></text>
+          <text class="route-label">出发</text>
+          <text class="route-location">{{item.fromLocation || '未知'}}</text>
+        </view>
+        <view class="route-arrow">
+          <text class="arrow-line"></text>
+          <text class="arrow-icon">→</text>
+          <text class="arrow-line"></text>
+        </view>
+        <view class="route-point">
+          <text class="route-dot dot-to"></text>
+          <text class="route-label">到达</text>
+          <text class="route-location">{{item.toLocation || '未知'}}</text>
+        </view>
+      </view>
+
+      <!-- 接收人 -->
+      <view wx:if="{{item.toUser}}" class="info-row">
+        <text class="info-label">接收人</text>
+        <text class="info-value">{{item.toUser.realName}}</text>
+      </view>
+
+      <!-- 原因 -->
+      <view wx:if="{{item.reason}}" class="remark-section">
+        <text class="remark-icon">📝</text>
+        <text class="remark-text">{{item.reason}}</text>
+      </view>
+
+      <!-- 待审批：操作按钮 -->
+      <view wx:if="{{item.status === 'PENDING'}}" class="action-bar">
         <button class="btn-approve" size="mini" data-id="{{item.id}}" bindtap="onApprove">✓ 批准</button>
         <button class="btn-reject" size="mini" data-id="{{item.id}}" bindtap="onReject">✕ 拒绝</button>
       </view>
-      <view wx:else class="req-status">
-        <text class="status-text {{item.status === 'APPROVED' || item.status === 'COMPLETED' ? 'status-ok' : item.status === 'REJECTED' ? 'status-no' : ''}}">{{statusText(item.status)}}</text>
-        <text wx:if="{{item.approver}}" class="text-muted">审批人: {{item.approver.realName}}</text>
+
+      <!-- 已处理：状态展示 -->
+      <view wx:else class="processed-bar">
+        <view class="processed-tag {{item.status === 'APPROVED' || item.status === 'COMPLETED' ? 'tag-approved' : item.status === 'REJECTED' ? 'tag-rejected' : ''}}">
+          <text>{{statusText(item.status)}}</text>
+        </view>
+        <text wx:if="{{item.approver}}" class="approver-text">审批人：{{item.approver.realName}}</text>
       </view>
     </view>
   </view>
 
+  <!-- 空状态 -->
   <view wx:if="{{list.length === 0 && !loading}}" class="empty-state">
-    <text>暂无{{activeTab === 0 ? '待审批' : '已处理'}}调拨</text>
+    <text class="empty-emoji">📦</text>
+    <text class="empty-title">暂无{{activeTab === 0 ? '待审批' : '已处理'}}调拨</text>
+    <text class="empty-desc">{{activeTab === 0 ? '所有调拨申请都已处理完毕' : '还没有历史调拨记录'}}</text>
   </view>
 </view>

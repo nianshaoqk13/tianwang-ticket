@@ -1,53 +1,78 @@
 <view class="container">
+  <!-- 基本信息表单卡片 -->
   <view class="form-card">
     <view class="form-item">
-      <text class="form-label">标题 *</text>
+      <text class="form-label">标题 <text class="required">*</text></text>
       <input class="form-input" value="{{title}}" bindinput="onTitleInput" placeholder="例：4月广安区维修费用" />
     </view>
-    <view class="form-item">
+    <view class="form-item last-item">
       <text class="form-label">备注</text>
       <textarea class="form-textarea" value="{{remark}}" bindinput="onRemarkInput" placeholder="可选" />
     </view>
   </view>
 
-  <view class="section-title">费用明细</view>
+  <!-- 费用明细 -->
+  <view class="section-header">
+    <text class="section-icon">📋</text>
+    <text class="section-title">费用明细</text>
+  </view>
 
-  <view class="item-card" wx:for="{{items}}" wx:key="index">
-    <view class="item-header">
-      <text class="item-idx">第{{index + 1}}项</text>
-      <text class="item-del" wx:if="{{items.length > 1}}" bindtap="removeItem" data-idx="{{index}}">删除</text>
+  <view class="expense-card" wx:for="{{items}}" wx:key="index">
+    <view class="expense-header">
+      <view class="expense-idx">
+        <text class="idx-num">{{index + 1}}</text>
+      </view>
+      <text class="item-del" wx:if="{{items.length > 1}}" bindtap="removeItem" data-idx="{{index}}">✕ 删除</text>
     </view>
     <view class="form-item">
       <text class="form-label">类型</text>
       <picker range="{{categoryOptions}}" range-key="label" value="{{categoryIndex}}" bindchange="onCategoryChange" data-idx="{{index}}">
-        <view class="form-picker">{{item.categoryLabel}} ▼</view>
+        <view class="form-picker">
+          <text>{{item.categoryLabel}}</text>
+          <text class="picker-arrow">▾</text>
+        </view>
       </picker>
     </view>
     <view class="form-item">
-      <text class="form-label">金额 *</text>
-      <input class="form-input" type="digit" value="{{item.amount}}" bindinput="onAmountInput" data-idx="{{index}}" placeholder="0.00" />
+      <text class="form-label">金额 <text class="required">*</text></text>
+      <view class="amount-input-wrap">
+        <text class="amount-prefix">¥</text>
+        <input class="form-input amount-input" type="digit" value="{{item.amount}}" bindinput="onAmountInput" data-idx="{{index}}" placeholder="0.00" />
+      </view>
     </view>
     <view class="form-item">
       <text class="form-label">说明</text>
       <input class="form-input" value="{{item.description}}" bindinput="onDescInput" data-idx="{{index}}" placeholder="费用说明" />
     </view>
-    <view class="form-item">
+    <view class="form-item last-item">
       <text class="form-label">日期</text>
       <picker mode="date" value="{{item.expenseDate}}" bindchange="onDateChange" data-idx="{{index}}">
-        <view class="form-picker">{{item.expenseDate}}</view>
+        <view class="form-picker">
+          <text class="date-icon">📅</text>
+          <text>{{item.expenseDate}}</text>
+          <text class="picker-arrow">▾</text>
+        </view>
       </picker>
     </view>
   </view>
 
-  <view class="add-btn" bindtap="addItem">＋ 添加费用项</view>
+  <!-- 添加费用项 - 虚线边框 -->
+  <view class="add-expense-btn" bindtap="addItem">
+    <text class="add-icon">＋</text>
+    <text class="add-text">添加费用项</text>
+  </view>
 
-  <view class="total-bar">
-    <text class="total-label">合计</text>
+  <!-- 合计金额 -->
+  <view class="total-card">
+    <text class="total-label">合计金额</text>
     <text class="total-amount">¥{{totalAmount}}</text>
   </view>
 
-  <!-- 统一附件区 -->
-  <view class="section-title">📎 附件（发票/收据）</view>
+  <!-- 附件区域 -->
+  <view class="section-header">
+    <text class="section-icon">📎</text>
+    <text class="section-title">附件（发票/收据）</text>
+  </view>
   <view class="attachment-card">
     <view class="photo-grid">
       <view class="photo-item" wx:for="{{attachments}}" wx:key="index">
@@ -62,6 +87,7 @@
     <text class="photo-hint" wx:if="{{attachments.length === 0}}">点击拍照或从相册选择发票、收据照片</text>
   </view>
 
+  <!-- 底部操作栏 -->
   <view class="bottom-actions">
     <button class="btn-secondary" bindtap="saveDraft">保存草稿</button>
     <button class="btn-primary" bindtap="saveAndSubmit">保存并提交</button>

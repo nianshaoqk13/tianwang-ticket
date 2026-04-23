@@ -1,20 +1,37 @@
 <view class="container">
+  <!-- 空状态 -->
   <view wx:if="{{items.length === 0 && !loading}}" class="empty-state">
-    <text>暂无可退还物料</text>
+    <text class="empty-emoji">✅</text>
+    <text class="empty-title">暂无可退还物料</text>
+    <text class="empty-hint">所有物料已归还</text>
   </view>
 
-  <view wx:for="{{items}}" wx:key="id" class="item-card">
-    <view class="item-top">
-      <view class="item-info">
-        <text class="item-name">{{item.name}}</text>
-        <text class="item-code">{{item.code}} · 持有 {{item.myQty}}{{item.unit}}</text>
+  <!-- 物料列表 -->
+  <view class="return-list">
+    <view wx:for="{{items}}" wx:key="id" class="return-card">
+      <view class="return-card-top">
+        <view class="return-info">
+          <text class="return-name">{{item.name}}</text>
+          <text class="return-code">{{item.code}}</text>
+        </view>
+        <view class="hold-badge">
+          <text class="hold-label">持有</text>
+          <text class="hold-num">{{item.myQty}}</text>
+          <text class="hold-unit">{{item.unit}}</text>
+        </view>
       </view>
-    </view>
-    <view class="item-bottom">
-      <view class="qty-control">
-        <view class="qty-btn {{returnMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">−</view>
-        <input class="qty-input" type="number" value="{{returnMap[item.id] || 0}}" bindinput="onQtyInput" data-id="{{item.id}}" />
-        <view class="qty-btn" bindtap="increaseQty" data-id="{{item.id}}">＋</view>
+      <view class="return-divider"></view>
+      <view class="return-bottom">
+        <text class="return-label">退还数量</text>
+        <view class="qty-control">
+          <view class="qty-btn qty-minus {{returnMap[item.id] ? '' : 'disabled'}}" bindtap="decreaseQty" data-id="{{item.id}}">
+            <text>−</text>
+          </view>
+          <input class="qty-input" type="number" value="{{returnMap[item.id] || 0}}" bindinput="onQtyInput" data-id="{{item.id}}" />
+          <view class="qty-btn qty-plus" bindtap="increaseQty" data-id="{{item.id}}">
+            <text>＋</text>
+          </view>
+        </view>
       </view>
     </view>
   </view>
@@ -22,7 +39,10 @@
   <!-- 底部提交栏 -->
   <view wx:if="{{selectedCount > 0}}" class="bottom-bar">
     <view class="bar-left">
-      <text class="bar-icon">↩️</text>
+      <view class="bar-icon-wrap">
+        <text class="bar-icon">↩️</text>
+        <view class="bar-badge">{{selectedCount}}</view>
+      </view>
       <text class="bar-text">退还 {{selectedCount}} 种，共 {{selectedTotal}} 件</text>
     </view>
     <view class="bar-right">

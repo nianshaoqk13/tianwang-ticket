@@ -1035,6 +1035,7 @@ export class TicketsService {
 
   // ========== 智能派单 ==========
   async smartDispatch(assigneeIds: string[]) {
+    // 1. 获取所有待分配工单（含设备坐标）
     const pendingTickets = await this.prisma.ticket.findMany({
       where: { status: 'PENDING', assigneeId: null },
       include: {
@@ -1046,42 +1047,154 @@ export class TicketsService {
     if (pendingTickets.length === 0) throw new Error('没有待分配的工单');
     if (!assigneeIds || assigneeIds.length === 0) throw new Error('请选择至少一个技术员');
 
+    // 2. 获取每个技术员当前工作量 + 已有工单的地理位置
     const workloads = await Promise.all(
       assigneeIds.map(async (id) => {
         const active = await this.prisma.ticket.count({
           where: { assigneeId: id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
         });
+        // 获取该技术员已有的活跃工单的设备坐标（用于地理聚类）
+        const activeTickets = await this.prisma.ticket.findMany({
+          where: { assigneeId: id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
+          include: { device: { select: { longitude: true, latitude: true } } },
+        });
+        const coords = activeTickets
+          .filter(t => t.device?.latitude && t.device?.longitude)
+          .map(t => ({ lat: t.device.latitude, lng: t.device.longitude }));
         const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, realName: true } });
-        return { id, realName: user?.realName || '未知', activeTickets: active };
+        return { id, realName: user?.realName || '未知', activeTickets: active, existingCoords: coords };
       }),
     );
 
-    const regionGroups: Record<string, typeof pendingTickets> = {};
-    pendingTickets.forEach(t => {
-      const region = t.device?.location || '未分配';
-      if (!regionGroups[region]) regionGroups[region] = [];
-      regionGroups[region].push(t);
-    });
+    // 3. 分离紧急工单和普通工单
+    const urgentTickets = pendingTickets.filter(t => t.priority === 'URGENT');
+    const normalTickets = pendingTickets.filter(t => t.priority !== 'URGENT');
 
-    const assignments: { ticketId: string; assigneeId: string; assigneeName: string; ticketNo: string; region: string }[] = [];
-    const assigneeMap = new Map(workloads.map(w => [w.id, { ...w }]));
-    const sortedRegions = Object.entries(regionGroups).sort((a, b) => b[1].length - a[1].length);
-
-    for (const [region, tickets] of sortedRegions) {
-      tickets.sort((a, b) => {
-        if (a.priority === 'URGENT' && b.priority !== 'URGENT') return -1;
-        if (b.priority === 'URGENT' && a.priority !== 'URGENT') return 1;
-        return a.createdAt.getTime() - b.createdAt.getTime();
-      });
-
-      for (const ticket of tickets) {
-        const sorted = Array.from(assigneeMap.values()).sort((a, b) => a.activeTickets - b.activeTickets);
-        const chosen = sorted[0];
-        assignments.push({ ticketId: ticket.id, assigneeId: chosen.id, assigneeName: chosen.realName, ticketNo: ticket.ticketNo, region });
-        chosen.activeTickets++;
-      }
+    // 4. Haversine 距离计算（米）
+    function haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    // 5. 贪心地理聚类：将地理位置相近的工单聚成一组
+    interface Cluster {
+      tickets: typeof pendingTickets;
+      centerLat: number;
+      centerLng: number;
+    }
+
+    function buildClusters(tickets: typeof pendingTickets): Cluster[] {
+      const withCoords = tickets.filter(t => t.device?.latitude && t.device?.longitude);
+      const noCoords = tickets.filter(t => !t.device?.latitude || !t.device?.longitude);
+      
+      const clusters: Cluster[] = [];
+      const CLUSTER_RADIUS = 1500; // 1.5公里内算同一簇
+
+      // 贪心聚类
+      for (const ticket of withCoords) {
+        const lat = ticket.device!.latitude;
+        const lng = ticket.device!.longitude;
+        
+        let bestCluster: Cluster | null = null;
+        let bestDist = Infinity;
+        
+        for (const c of clusters) {
+          const dist = haversine(lat, lng, c.centerLat, c.centerLng);
+          if (dist < bestDist && dist < CLUSTER_RADIUS) {
+            bestDist = dist;
+            bestCluster = c;
+          }
+        }
+        
+        if (bestCluster) {
+          bestCluster.tickets.push(ticket);
+          // 更新簇中心
+          const n = bestCluster.tickets.length;
+          bestCluster.centerLat = bestCluster.centerLat * (n - 1) / n + lat / n;
+          bestCluster.centerLng = bestCluster.centerLng * (n - 1) / n + lng / n;
+        } else {
+          clusters.push({ tickets: [ticket], centerLat: lat, centerLng: lng });
+        }
+      }
+
+      // 无坐标的工单独成一簇
+      if (noCoords.length > 0) {
+        clusters.push({ tickets: noCoords, centerLat: 0, centerLng: 0 });
+      }
+
+      // 按工单数降序（大簇优先分配）
+      clusters.sort((a, b) => b.tickets.length - a.tickets.length);
+      return clusters;
+    }
+
+    // 6. 簇分配到技术员：考虑地理距离 + 工作量
+    function assignClusters(clusters: Cluster[], techs: typeof workloads) {
+      const assignments: { ticketId: string; assigneeId: string; assigneeName: string; ticketNo: string }[] = [];
+      const techLoads = new Map(techs.map(t => [t.id, { ...t, assignedCount: 0 }]));
+
+      for (const cluster of clusters) {
+        // 找到最优技术员：优先选已有工单距离该簇最近的，同距离时选工作量最小的
+        let bestTech: typeof techLoads extends Map<string, infer V> ? V : never | null = null;
+        let bestScore = Infinity;
+
+        for (const tech of techLoads.values()) {
+          let minDist = Infinity;
+          
+          // 如果技术员有已有工单坐标，计算到该簇的最近距离
+          if (tech.existingCoords.length > 0 && cluster.centerLat !== 0) {
+            for (const coord of tech.existingCoords) {
+              const d = haversine(cluster.centerLat, cluster.centerLng, coord.lat, coord.lng);
+              minDist = Math.min(minDist, d);
+            }
+          } else {
+            minDist = 0; // 无坐标信息时距离为0，仅按工作量分配
+          }
+
+          // 综合评分：距离权重 + 工作量权重
+          // 距离越近分数越低，工作量越小分数越低
+          // 距离越近分数越低（指数衰减，近距离优势更大）
+          const distScore = minDist > 0 ? 1 - Math.exp(-minDist / 1500) : 0; // 1.5km 内衰减明显
+          const loadScore = (tech.activeTickets + tech.assignedCount) / 15;
+          const score = distScore * 0.7 + loadScore * 0.3; // 距离优先，工作量次之
+
+          if (score < bestScore) {
+            bestScore = score;
+            bestTech = tech;
+          }
+        }
+
+        if (!bestTech) continue;
+
+        // 分配该簇所有工单
+        for (const ticket of cluster.tickets) {
+          assignments.push({
+            ticketId: ticket.id,
+            assigneeId: bestTech.id,
+            assigneeName: bestTech.realName,
+            ticketNo: ticket.ticketNo,
+          });
+          bestTech.assignedCount++;
+          // 更新该技术员的坐标集（让后续簇能基于新分配的工单计算距离）
+          if (ticket.device?.latitude && ticket.device?.longitude) {
+            bestTech.existingCoords.push({ lat: ticket.device.latitude, lng: ticket.device.longitude });
+          }
+        }
+      }
+
+      return assignments;
+    }
+
+    // 7. 执行分配
+    const urgentClusters = buildClusters(urgentTickets);
+    const normalClusters = buildClusters(normalTickets);
+    const allClusters = [...urgentClusters, ...normalClusters];
+
+    const assignments = assignClusters(allClusters, workloads);
+
+    // 8. 写入数据库
     const results = [];
     for (const a of assignments) {
       try {
@@ -1093,10 +1206,11 @@ export class TicketsService {
         if (ticket?.deviceId) await this.syncDeviceStatus(ticket.deviceId);
         results.push({ ...a, status: 'success' });
       } catch (e) {
-        results.push({ ...a, status: 'failed', error: e.message });
+        results.push({ ...a, status: 'failed', error: (e as Error).message });
       }
     }
 
+    // 9. 汇总
     const summary: Record<string, { name: string; count: number }> = {};
     results.forEach(r => {
       if (r.status === 'success') {
@@ -1109,10 +1223,8 @@ export class TicketsService {
       total: pendingTickets.length,
       assigned: results.filter(r => r.status === 'success').length,
       failed: results.filter(r => r.status === 'failed').length,
-      byRegion: Object.fromEntries(Object.entries(regionGroups).map(([k, v]) => [k, v.length])),
       byAssignee: summary,
       details: results,
     };
   }
-
 }
