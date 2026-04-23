@@ -13,7 +13,7 @@
   right: 0;
   z-index: 100;
   padding: 24rpx 24rpx 12rpx;
-  padding-top: calc(env(safe-area-inset-top) + 24rpx);
+  /* padding-top set by inline style */
 }
 
 .search-input-wrap {
@@ -79,7 +79,7 @@
 /* 区域/项目筛选 */
 .category-bar {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 108rpx);
+  /* top set by inline style */
   left: 0;
   right: 0;
   z-index: 99;
@@ -105,7 +105,7 @@
 /* 数量提示 */
 .count-hint {
   position: absolute;
-  top: calc(env(safe-area-inset-top) + 160rpx);
+  /* top set by inline style */
   left: 24rpx;
   z-index: 98;
   background: rgba(0, 0, 0, 0.6);

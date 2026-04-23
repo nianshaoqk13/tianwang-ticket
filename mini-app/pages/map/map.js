@@ -39,10 +39,13 @@ Page({
     totalCount: 0, displayCount: 0,
     truncated: false,  // 是否被截取
     myLatitude: 0, myLongitude: 0, hasLocation: false,
+    statusBarHeight: 44,
   },
 
   onShow() {
     if (!app.globalData.token) { wx.redirectTo({ url: '/pages/login/login' }); return; }
+    const sysInfo = wx.getSystemInfoSync();
+    this.setData({ statusBarHeight: sysInfo.statusBarHeight || 44 });
     this._lastDevices = [];
     this._lastSelectedIdx = -1;
     this._allCategories = [];
