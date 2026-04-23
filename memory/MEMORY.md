@@ -1634,3 +1634,12 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - ✅ JS 语法检查全部通过
 - ✅ CRLF 已清理
 
+
+## 📋 2026-04-23 小程序上传记录
+
+### v2.2.0 体验版
+- 修复 ticket-detail.js 语法错误（onCustomSolutionInput 后残留3行多余括号）
+- 版本号更新：project.config.json 2.1.2→2.2.0，profile.wxml v2.1.0→v2.2.0
+- 上传成功，体验版二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.2.0.png
+- 下载包：http://yxtx.setbug.cn/uploads/mini-app-2026042301321.tar.gz
+
