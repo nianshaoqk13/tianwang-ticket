@@ -4,7 +4,7 @@
     <div class="welcome-bar">
       <div>
         <h2 class="welcome-title">运维数据看板</h2>
-        <p class="welcome-sub">实时监控系统运行状态</p>
+        <p class="welcome-sub">天网视频监控设备维护工单管理系统</p>
       </div>
       <div class="welcome-right">
         <div class="perf-badges">
@@ -19,6 +19,31 @@
           <el-icon style="margin-right: 4px"><Clock /></el-icon>
           {{ currentTime }}
         </el-tag>
+      </div>
+    </div>
+
+    <!-- Today summary strip -->
+    <div class="today-strip">
+      <div class="today-item">
+        <span class="today-label">今日新增</span>
+        <span class="today-value today-created">{{ todaySummary.created }}</span>
+      </div>
+      <div class="today-divider"></div>
+      <div class="today-item">
+        <span class="today-label">今日关闭</span>
+        <span class="today-value today-closed">{{ todaySummary.closed }}</span>
+      </div>
+      <div class="today-divider"></div>
+      <div class="today-item">
+        <span class="today-label">净增</span>
+        <span class="today-value" :class="todaySummary.net > 0 ? 'today-net-pos' : 'today-net-neg'">
+          {{ todaySummary.net > 0 ? '+' : '' }}{{ todaySummary.net }}
+        </span>
+      </div>
+      <div class="today-divider"></div>
+      <div class="today-item">
+        <span class="today-label">处理中</span>
+        <span class="today-value today-progress">{{ todaySummary.inProgress }}</span>
       </div>
     </div>
 
@@ -90,56 +115,88 @@
         <div class="stat-mini-icon stat-mini-device"><el-icon size="18"><Monitor /></el-icon></div>
         <div>
           <div class="stat-mini-value">{{ deviceStats.onlineRate }}%</div>
-          <div class="stat-mini-label">在线率 ({{ deviceStats.online }}/{{ deviceStats.total }})</div>
+          <div class="stat-mini-label">设备在线率 ({{ deviceStats.online }}/{{ deviceStats.total }})</div>
         </div>
       </div>
     </div>
 
-    <!-- Charts row -->
+    <!-- Charts row 1: Trend + Type + Priority -->
     <div class="charts-row">
       <div class="chart-card chart-card-wide">
         <div class="chart-header">
-          <h3>工单趋势</h3>
+          <h3>📈 工单趋势</h3>
           <el-radio-group v-model="trendDays" size="small" @change="loadTrend">
             <el-radio-button :value="7">7天</el-radio-button>
+            <el-radio-button :value="14">14天</el-radio-button>
             <el-radio-button :value="30">30天</el-radio-button>
           </el-radio-group>
         </div>
         <v-chart :option="trendChartOption" style="height: 300px;" autoresize />
       </div>
       <div class="chart-card">
-        <div class="chart-header"><h3>工单类型</h3></div>
+        <div class="chart-header"><h3>🏷️ 工单类型</h3></div>
         <v-chart :option="typeChartOption" style="height: 300px;" autoresize />
       </div>
       <div class="chart-card">
-        <div class="chart-header"><h3>设备状态</h3></div>
-        <v-chart :option="deviceChartOption" style="height: 300px;" autoresize />
-        <div class="device-summary">
-          <span class="dot dot-green"></span>在线 {{ deviceStats.online }}
-          <span class="dot dot-yellow"></span>维护 {{ deviceStats.maintenance }}
-          <span class="dot dot-red"></span>故障 {{ deviceStats.fault }}
-          <span class="dot dot-gray"></span>离线 {{ deviceStats.offline }}
-        </div>
+        <div class="chart-header"><h3>⚡ 优先级分布</h3></div>
+        <v-chart :option="priorityChartOption" style="height: 300px;" autoresize />
       </div>
     </div>
 
-    <!-- Technician workload -->
-    <el-card class="card-container" style="margin-top: 16px" v-if="techStats.length > 0">
+    <!-- Charts row 2: Device + Region + Aging -->
+    <div class="charts-row" style="margin-top: 16px;">
+      <div class="chart-card">
+        <div class="chart-header"><h3>🖥️ 设备状态</h3></div>
+        <v-chart :option="deviceChartOption" style="height: 300px;" autoresize />
+      </div>
+      <div class="chart-card">
+        <div class="chart-header"><h3>📍 区域分布</h3></div>
+        <v-chart :option="regionChartOption" style="height: 300px;" autoresize />
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>⏱️ 工单时效</h3>
+          <el-tag type="danger" size="small" v-if="agingData.overdueCount > 0">
+            {{ agingData.overdueCount }} 超时
+          </el-tag>
+        </div>
+        <v-chart :option="agingChartOption" style="height: 300px;" autoresize />
+      </div>
+    </div>
+
+    <!-- Technician ranking -->
+    <el-card class="card-container" style="margin-top: 16px" v-if="techRanking.length > 0">
       <template #header>
         <div class="card-header-flex">
           <span class="card-header-title">
-            <el-icon style="margin-right: 6px"><User /></el-icon>技术员工作量
+            <el-icon style="margin-right: 6px"><User /></el-icon>技术员工作量排行
           </span>
+          <el-tag type="info" size="small">共 {{ techRanking.length }} 人</el-tag>
         </div>
       </template>
-      <div class="tech-stats-grid">
-        <div class="tech-stat-card" v-for="tech in techStats" :key="tech.id">
+      <div class="tech-ranking">
+        <div class="tech-rank-card" v-for="(tech, idx) in techRanking" :key="tech.id">
+          <div class="tech-rank-num" :class="'rank-' + (idx + 1)">{{ idx + 1 }}</div>
           <div class="tech-avatar">{{ tech.realName?.charAt(0) || '?' }}</div>
-          <div class="tech-info">
-            <div class="tech-name">{{ tech.realName }}</div>
+          <div class="tech-detail">
+            <div class="tech-name-row">
+              <span class="tech-name">{{ tech.realName }}</span>
+              <el-tag size="small" :type="tech.completionRate >= 50 ? 'success' : tech.completionRate >= 20 ? '' : 'warning'">
+                完成率 {{ tech.completionRate }}%
+              </el-tag>
+            </div>
+            <div class="tech-bar-container">
+              <div class="tech-bar">
+                <div class="tech-bar-assigned" :style="{ width: barWidth(tech, 'assigned') }"></div>
+                <div class="tech-bar-progress" :style="{ width: barWidth(tech, 'progress') }"></div>
+                <div class="tech-bar-closed" :style="{ width: barWidth(tech, 'closed') }"></div>
+              </div>
+            </div>
             <div class="tech-counts">
-              <el-tag type="warning" size="small">{{ tech.activeTickets }} 进行中</el-tag>
-              <el-tag type="info" size="small" style="margin-left: 4px">{{ tech.closedTickets }} 已完成</el-tag>
+              <span class="count-item count-assigned">📋 {{ tech.assigned }} 已指派</span>
+              <span class="count-item count-progress">🔧 {{ tech.inProgress }} 处理中</span>
+              <span class="count-item count-closed">✅ {{ tech.closed }} 已完成</span>
+              <span class="count-item count-total">📊 共 {{ tech.total }}</span>
             </div>
           </div>
         </div>
@@ -161,6 +218,11 @@
           </template>
         </el-table-column>
         <el-table-column label="标题" prop="title" show-overflow-tooltip />
+        <el-table-column label="类型" width="100">
+          <template #default="{ row }">
+            <el-tag :type="typeTagType(row.type)" size="small" effect="plain">{{ typeText(row.type) }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }"><el-tag :type="statusType(row.status)" size="small" effect="dark">{{ statusText(row.status) }}</el-tag></template>
         </el-table-column>
@@ -183,21 +245,26 @@ import { ref, onMounted, computed, onUnmounted } from 'vue';
 import { dashboardApi } from '@/api';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { LineChart, PieChart } from 'echarts/charts';
+import { LineChart, PieChart, BarChart } from 'echarts/charts';
 import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
 import VChart from 'vue-echarts';
 import dayjs from 'dayjs';
 
-use([CanvasRenderer, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent]);
+use([CanvasRenderer, LineChart, PieChart, BarChart, GridComponent, TooltipComponent, LegendComponent]);
 
 const loading = ref(false);
-const stats = ref({ pending: 0, inProgress: 0, today: 0, urgent: 0, pendingReview: 0, completed: 0, closed: 0, reopened: 0, active: 0, month: 0, assigned: 0 });
-const deviceStats = ref({ total: 0, online: 0, offline: 0, fault: 0, maintenance: 0, onlineRate: 0 });
-const performance = ref({ avgResolveHours: 0, completionRate: 0 });
+const stats = ref<any>({ pending: 0, inProgress: 0, today: 0, urgent: 0, pendingReview: 0, completed: 0, closed: 0, reopened: 0, active: 0, month: 0, assigned: 0 });
+const deviceStats = ref<any>({ total: 0, online: 0, offline: 0, fault: 0, maintenance: 0, onlineRate: 0 });
+const performance = ref<any>({ avgResolveHours: 0, completionRate: 0 });
 const recentTickets = ref<any[]>([]);
 const techStats = ref<any[]>([]);
+const techRanking = ref<any[]>([]);
 const trendData = ref<any[]>([]);
 const typeData = ref<any[]>([]);
+const priorityData = ref<any[]>([]);
+const regionData = ref<any[]>([]);
+const agingData = ref<any>({ buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 });
+const todaySummary = ref<any>({ created: 0, closed: 0, inProgress: 0, net: 0 });
 const trendDays = ref(7);
 const currentTime = ref(dayjs().format('HH:mm:ss'));
 
@@ -207,19 +274,39 @@ const statusMap: Record<string, any> = {
   PENDING: { text: '待处理', type: 'warning' }, ASSIGNED: { text: '已指派', type: '' },
   IN_PROGRESS: { text: '处理中', type: 'success' }, PENDING_REVIEW: { text: '待审核', type: 'danger' },
   CLOSED: { text: '已关闭', type: 'info' }, REOPENED: { text: '已重开', type: 'danger' },
+  COMPLETED: { text: '已完成', type: 'success' },
 };
 const priorityMap: Record<string, any> = {
   LOW: { text: '低', type: 'info' }, NORMAL: { text: '普通', type: '' },
   HIGH: { text: '高', type: 'warning' }, URGENT: { text: '紧急', type: 'danger' },
 };
+const typeMap: Record<string, string> = {
+  FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
+  INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他',
+};
+const typeTagColors: Record<string, string> = {
+  FAULT_REPAIR: 'danger', REGULAR_MAINT: 'success', EMERGENCY: 'danger',
+  INSPECTION: 'info', UPGRADE: 'warning', NEW_BUILD: '', OTHER: 'info',
+};
 const statusText = (s: string) => statusMap[s]?.text || s;
 const statusType = (s: string) => statusMap[s]?.type || '';
 const priorityText = (p: string) => priorityMap[p]?.text || p;
 const priorityType = (p: string) => priorityMap[p]?.type || '';
+const typeText = (t: string) => typeMap[t] || t;
+const typeTagType = (t: string) => typeTagColors[t] || '';
 
 function tableRowClass({ row }: any) {
   return row.priority === 'URGENT' ? 'urgent-row' : '';
 }
+
+function barWidth(tech: any, kind: string) {
+  if (tech.total === 0) return '0%';
+  const v = kind === 'assigned' ? tech.assigned : kind === 'progress' ? tech.inProgress : tech.closed;
+  return Math.round(v / tech.total * 100) + '%';
+}
+
+// ========== Charts ==========
+const COLORS = ['#1890ff', '#36cfc9', '#52c41a', '#faad14', '#ff4d4f', '#722ed1', '#bfbfbf'];
 
 const trendChartOption = computed(() => ({
   tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,26,46,0.9)', borderColor: '#1890ff', textStyle: { color: '#fff', fontSize: 12 } },
@@ -228,25 +315,73 @@ const trendChartOption = computed(() => ({
   xAxis: { type: 'category', data: trendData.value.map(d => d.date.slice(5)), axisLine: { lineStyle: { color: '#e8e8e8' } }, axisLabel: { color: '#8c8c8c', fontSize: 11 } },
   yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#f0f0f0' } }, axisLabel: { color: '#8c8c8c' } },
   series: [
-    { name: '新建', type: 'line', data: trendData.value.map(d => d.total), smooth: true, symbol: 'circle', symbolSize: 6, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(24,144,255,0.3)' }, { offset: 1, color: 'rgba(24,144,255,0.02)' }] } }, itemStyle: { color: '#1890ff' }, lineStyle: { width: 2.5 } },
+    { name: '新建', type: 'line', data: trendData.value.map(d => d.created), smooth: true, symbol: 'circle', symbolSize: 6, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(24,144,255,0.3)' }, { offset: 1, color: 'rgba(24,144,255,0.02)' }] } }, itemStyle: { color: '#1890ff' }, lineStyle: { width: 2.5 } },
     { name: '完成', type: 'line', data: trendData.value.map(d => d.completed), smooth: true, symbol: 'circle', symbolSize: 6, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(103,194,58,0.3)' }, { offset: 1, color: 'rgba(103,194,58,0.02)' }] } }, itemStyle: { color: '#67c23a' }, lineStyle: { width: 2.5 } },
   ],
 }));
 
 const typeChartOption = computed(() => ({
   tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', borderColor: '#1890ff', textStyle: { color: '#fff' } },
-  color: ['#1890ff', '#36cfc9', '#52c41a', '#faad14', '#ff4d4f', '#722ed1', '#bfbfbf'],
+  color: COLORS,
   series: [{ type: 'pie', radius: ['45%', '72%'], center: ['50%', '52%'], avoidLabelOverlap: true, label: { show: true, fontSize: 11, color: '#595959' }, labelLine: { lineStyle: { color: '#e8e8e8' } }, itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 }, data: typeData.value }],
 }));
 
+const priorityChartOption = computed(() => {
+  const d = priorityData.value;
+  const colorMap: Record<string, string> = { '低': '#8c8c8c', '普通': '#1890ff', '高': '#faad14', '紧急': '#f5222d' };
+  return {
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', textStyle: { color: '#fff' } },
+    series: [{
+      type: 'pie', radius: ['45%', '72%'], center: ['50%', '52%'],
+      label: { show: true, fontSize: 11, color: '#595959' },
+      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+      data: d.map((item: any) => ({ name: item.name, value: item.value, itemStyle: { color: colorMap[item.name] || '#1890ff' } })),
+    }],
+  };
+});
+
 const deviceChartOption = computed(() => {
   const d = deviceStats.value;
-  const colors = ['#67c23a', '#909399', '#f56c6c', '#faad14'];
-  const names = ['在线', '待新建', '故障', '维护中'];
-  const values = [d.online, d.offline, d.fault, d.maintenance];
+  const items = [
+    { name: '在线', value: d.online, color: '#67c23a' },
+    { name: '待新建', value: d.offline, color: '#909399' },
+    { name: '故障', value: d.fault, color: '#f56c6c' },
+  ];
+  if (d.maintenance > 0) items.push({ name: '维护中', value: d.maintenance, color: '#faad14' });
   return {
-    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', borderColor: '#67c23a', textStyle: { color: '#fff' } },
-    series: [{ type: 'pie', radius: ['45%', '72%'], center: ['50%', '52%'], label: { show: true, fontSize: 11, color: '#595959' }, itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 }, data: values.map((v, i) => ({ name: names[i], value: v, itemStyle: { color: colors[i] } })) }],
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', textStyle: { color: '#fff' } },
+    series: [{ type: 'pie', radius: ['45%', '72%'], center: ['50%', '52%'], label: { show: true, fontSize: 11, color: '#595959' }, itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 }, data: items }],
+  };
+});
+
+const regionChartOption = computed(() => {
+  const d = regionData.value;
+  const colors = ['#1890ff', '#36cfc9', '#52c41a', '#faad14', '#722ed1'];
+  return {
+    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)', backgroundColor: 'rgba(26,26,46,0.9)', textStyle: { color: '#fff' } },
+    series: [{
+      type: 'pie', radius: ['45%', '72%'], center: ['50%', '52%'],
+      label: { show: true, fontSize: 11, color: '#595959', formatter: '{b}\n{c}台' },
+      itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+      data: d.map((item: any, i: number) => ({ name: item.name, value: item.value, itemStyle: { color: colors[i % colors.length] } })),
+    }],
+  };
+});
+
+const agingChartOption = computed(() => {
+  const d = agingData.value;
+  return {
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(26,26,46,0.9)', textStyle: { color: '#fff' } },
+    grid: { left: 50, right: 20, bottom: 40, top: 20 },
+    xAxis: { type: 'category', data: d.buckets.map((b: any) => b.label), axisLabel: { color: '#8c8c8c', fontSize: 10, rotate: 15 }, axisLine: { lineStyle: { color: '#e8e8e8' } } },
+    yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#f0f0f0' } }, axisLabel: { color: '#8c8c8c' } },
+    series: [{
+      type: 'bar', data: d.buckets.map((b: any, i: number) => ({
+        value: b.value,
+        itemStyle: { color: i < 3 ? '#52c41a' : i < 4 ? '#faad14' : '#ff4d4f', borderRadius: [4, 4, 0, 0] },
+      })),
+      barWidth: '60%',
+    }],
   };
 });
 
@@ -258,17 +393,31 @@ async function loadTrend() {
 onMounted(async () => {
   loading.value = true;
   try {
-    const [statsRes, recentRes, trendRes, typesRes, techRes] = await Promise.all([
-      dashboardApi.stats(), dashboardApi.recentTickets(8), dashboardApi.trend(7), dashboardApi.types(), dashboardApi.technicianStats().catch(() => ({ data: [] })),
+    const [statsRes, recentRes, trendRes, typesRes, techRes, regionsRes, prioritiesRes, agingRes, rankingRes, todayRes] = await Promise.all([
+      dashboardApi.stats(),
+      dashboardApi.recentTickets(10),
+      dashboardApi.trend(7),
+      dashboardApi.types(),
+      dashboardApi.technicianStats().catch(() => ({ data: [] })),
+      dashboardApi.regions().catch(() => ({ data: [] })),
+      dashboardApi.priorities().catch(() => ({ data: [] })),
+      dashboardApi.aging().catch(() => ({ data: { buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 } })),
+      dashboardApi.technicianRanking().catch(() => ({ data: [] })),
+      dashboardApi.today().catch(() => ({ data: { created: 0, closed: 0, inProgress: 0, net: 0 } })),
     ]);
     const d = statsRes.data;
-    stats.value = { pending: d.tickets.pending, inProgress: d.tickets.inProgress, today: d.tickets.today, urgent: d.tickets.urgent, pendingReview: d.tickets.pendingReview || 0, completed: d.tickets.completed, closed: d.tickets.closed || 0, reopened: d.tickets.reopened || 0, active: d.tickets.active || 0, month: d.tickets.month || 0, assigned: d.tickets.assigned || 0 };
+    stats.value = d.tickets;
     deviceStats.value = d.devices;
     performance.value = d.performance || { avgResolveHours: 0, completionRate: 0 };
     recentTickets.value = recentRes.data;
     trendData.value = trendRes.data;
     typeData.value = typesRes.data;
     techStats.value = techRes.data || [];
+    regionData.value = regionsRes.data || [];
+    priorityData.value = prioritiesRes.data || d.priorityDistribution || [];
+    agingData.value = agingRes.data;
+    techRanking.value = rankingRes.data || [];
+    todaySummary.value = todayRes.data;
   } finally { loading.value = false; }
   timer = setInterval(() => { currentTime.value = dayjs().format('HH:mm:ss'); }, 1000);
 });
@@ -278,15 +427,27 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
 
 <style scoped>
 .dashboard { padding: 0; }
-.welcome-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.welcome-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .welcome-title { margin: 0; color: #1a1a2e; font-size: 24px; }
 .welcome-sub { margin: 4px 0 0; color: #8c8c8c; font-size: 14px; }
 .welcome-right { display: flex; align-items: center; gap: 12px; }
 .perf-badges { display: flex; gap: 8px; }
 
+/* Today strip */
+.today-strip { display: flex; align-items: center; background: linear-gradient(135deg, #1a1a2e, #16213e); border-radius: 14px; padding: 16px 24px; margin-bottom: 16px; gap: 0; }
+.today-item { flex: 1; text-align: center; }
+.today-label { display: block; font-size: 12px; color: rgba(255,255,255,0.6); margin-bottom: 4px; }
+.today-value { font-size: 28px; font-weight: 700; }
+.today-created { color: #36cfc9; }
+.today-closed { color: #67c23a; }
+.today-net-pos { color: #ff4d4f; }
+.today-net-neg { color: #67c23a; }
+.today-progress { color: #faad14; }
+.today-divider { width: 1px; height: 36px; background: rgba(255,255,255,0.15); }
+
+/* Stats */
 .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }
 .stats-row-secondary { grid-template-columns: repeat(5, 1fr); }
-
 .stat-card { background: #fff; border-radius: 16px; padding: 24px; display: flex; align-items: center; gap: 16px; cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden; border: 1px solid #f0f0f0; }
 .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08); }
 .stat-icon { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -296,7 +457,6 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
 .stat-card-review .stat-icon { background: linear-gradient(135deg, #f9f0ff, #efdbff); color: #722ed1; }
 .stat-value { font-size: 32px; font-weight: 700; color: #1a1a2e; line-height: 1; }
 .stat-label { font-size: 13px; color: #8c8c8c; margin-top: 4px; }
-
 .stat-card-mini { background: #fff; border-radius: 12px; padding: 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.3s; border: 1px solid #f0f0f0; position: relative; }
 .stat-card-mini:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
 .stat-mini-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
@@ -307,31 +467,38 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
 .stat-mini-device { background: #f9f0ff; color: #722ed1; }
 .stat-mini-value { font-size: 20px; font-weight: 700; color: #1a1a2e; line-height: 1; }
 .stat-mini-label { font-size: 12px; color: #8c8c8c; margin-top: 2px; }
-
 .stat-pulse { position: absolute; top: 12px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: #faad14; animation: pulse 2s infinite; }
 .stat-pulse-red { background: #f5222d; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(250,173,20,0.4); } 70% { box-shadow: 0 0 0 10px rgba(250,173,20,0); } 100% { box-shadow: 0 0 0 0 rgba(250,173,20,0); } }
 
-.charts-row { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 16px; }
+/* Charts */
+.charts-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .chart-card { background: #fff; border-radius: 16px; padding: 20px; border: 1px solid #f0f0f0; }
+.chart-card-wide { grid-column: span 1; }
 .chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .chart-header h3 { margin: 0; font-size: 15px; font-weight: 600; color: #1a1a2e; }
 
-.device-summary { display: flex; align-items: center; gap: 12px; font-size: 13px; color: #8c8c8c; margin-top: 8px; justify-content: center; }
-.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 8px; }
-.dot-green { background: #67c23a; }
-.dot-yellow { background: #faad14; }
-.dot-red { background: #f56c6c; }
-.dot-gray { background: #909399; }
-
-.tech-stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-.tech-stat-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: #fafafa; border-radius: 12px; }
+/* Tech ranking */
+.tech-ranking { display: flex; flex-direction: column; gap: 12px; }
+.tech-rank-card { display: flex; align-items: center; gap: 12px; padding: 14px; background: #fafafa; border-radius: 12px; transition: background 0.2s; }
+.tech-rank-card:hover { background: #f0f5ff; }
+.tech-rank-num { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; background: #f0f0f0; color: #8c8c8c; }
+.rank-1 { background: linear-gradient(135deg, #faad14, #ffc53d); color: #fff; }
+.rank-2 { background: linear-gradient(135deg, #8c8c8c, #bfbfbf); color: #fff; }
+.rank-3 { background: linear-gradient(135deg, #d48806, #fa8c16); color: #fff; }
 .tech-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; flex-shrink: 0; }
+.tech-detail { flex: 1; min-width: 0; }
+.tech-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .tech-name { font-size: 14px; font-weight: 600; color: #1a1a2e; }
-.tech-counts { display: flex; gap: 4px; margin-top: 4px; }
+.tech-bar-container { margin-bottom: 6px; }
+.tech-bar { height: 8px; background: #f0f0f0; border-radius: 4px; display: flex; overflow: hidden; }
+.tech-bar-assigned { background: #1890ff; height: 100%; }
+.tech-bar-progress { background: #faad14; height: 100%; }
+.tech-bar-closed { background: #67c23a; height: 100%; }
+.tech-counts { display: flex; gap: 12px; font-size: 12px; color: #8c8c8c; flex-wrap: wrap; }
+.count-item { white-space: nowrap; }
 
 .card-header-flex { display: flex; justify-content: space-between; align-items: center; }
 .card-header-title { font-weight: 600; display: flex; align-items: center; }
-
 :deep(.urgent-row) { background: #fff9f0 !important; }
 </style>

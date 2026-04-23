@@ -10,7 +10,13 @@ export class DashboardService {
     const today = dayjs().startOf('day').toDate();
     const thisMonth = dayjs().startOf('month').toDate();
 
-    const [totalTickets, pendingTickets, assignedTickets, inProgressTickets, completedTickets, closedTickets, todayTickets, monthTickets, urgentTickets, pendingReviewTickets, reopenedTickets, deviceStats, avgCloseTime] = await Promise.all([
+    const [
+      totalTickets, pendingTickets, assignedTickets, inProgressTickets,
+      completedTickets, closedTickets, todayTickets, monthTickets,
+      urgentTickets, pendingReviewTickets, reopenedTickets,
+      deviceStats, avgCloseTime,
+      priorityStats, typeStats,
+    ] = await Promise.all([
       this.prisma.ticket.count(),
       this.prisma.ticket.count({ where: { status: 'PENDING' } }),
       this.prisma.ticket.count({ where: { status: 'ASSIGNED' } }),
@@ -23,12 +29,13 @@ export class DashboardService {
       this.prisma.ticket.count({ where: { status: 'PENDING_REVIEW' } }),
       this.prisma.ticket.count({ where: { status: 'REOPENED' } }),
       this.prisma.device.groupBy({ by: ['status'], _count: true }),
-      // Average close time for closed tickets this month
       this.prisma.ticket.findMany({
         where: { status: 'CLOSED', updatedAt: { gte: thisMonth } },
         select: { createdAt: true, updatedAt: true },
         take: 100,
       }),
+      this.prisma.ticket.groupBy({ by: ['priority'], _count: true, where: { status: { notIn: ['CLOSED'] } } }),
+      this.prisma.ticket.groupBy({ by: ['type'], _count: true, where: { status: { notIn: ['CLOSED'] } } }),
     ]);
 
     const devices: any = { total: 0, online: 0, offline: 0, fault: 0, maintenance: 0 };
@@ -41,7 +48,6 @@ export class DashboardService {
     });
     devices.onlineRate = devices.total > 0 ? Math.round(devices.online / devices.total * 100) : 0;
 
-    // Calculate average resolution time in hours
     let avgResolveHours = 0;
     if (avgCloseTime.length > 0) {
       const totalMs = avgCloseTime.reduce((sum, t) => sum + (t.updatedAt.getTime() - t.createdAt.getTime()), 0);
@@ -50,6 +56,17 @@ export class DashboardService {
 
     const activeTickets = pendingTickets + assignedTickets + inProgressTickets + pendingReviewTickets + reopenedTickets;
     const completionRate = totalTickets > 0 ? Math.round((closedTickets + completedTickets) / totalTickets * 100) : 0;
+
+    // Priority distribution
+    const priorityLabels: Record<string, string> = { LOW: '低', NORMAL: '普通', HIGH: '高', URGENT: '紧急' };
+    const priorityDist = priorityStats.map(p => ({ name: priorityLabels[p.priority] || p.priority, value: p._count }));
+
+    // Type distribution
+    const typeLabels: Record<string, string> = {
+      FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
+      INSPECTION: '巡检', UPGRADE: '升级改造', NEW_BUILD: '新建建设', OTHER: '其他',
+    };
+    const typeDist = typeStats.map(t => ({ name: typeLabels[t.type] || t.type, value: t._count }));
 
     return {
       tickets: {
@@ -72,6 +89,8 @@ export class DashboardService {
         avgResolveHours,
         completionRate,
       },
+      priorityDistribution: priorityDist,
+      typeDistribution: typeDist,
     };
   }
 
@@ -165,11 +184,135 @@ export class DashboardService {
       ),
     );
 
+    const completedCounts = await Promise.all(
+      technicians.map(t =>
+        this.prisma.ticket.count({
+          where: { assigneeId: t.id, status: 'IN_PROGRESS' },
+        }),
+      ),
+    );
+
     return technicians.map((t, i) => ({
       id: t.id,
       realName: t.realName,
       activeTickets: t._count.assignedTickets,
       closedTickets: closedCounts[i],
+      inProgressTickets: completedCounts[i],
     }));
+  }
+
+  // ========== 新增：区域设备分布 ==========
+  async regionDistribution() {
+    const devices = await this.prisma.device.groupBy({
+      by: ['location'],
+      _count: true,
+      _avg: { longitude: true, latitude: true },
+    });
+
+    const regionLabels: Record<string, string> = {
+      '经开区': '经开区', '岳池县': '岳池县', '广安区': '广安区',
+    };
+
+    return devices.map(d => ({
+      name: regionLabels[d.location] || d.location || '未分配',
+      value: d._count,
+    }));
+  }
+
+  // ========== 新增：工单优先级分布 ==========
+  async priorityDistribution() {
+    const priorities = await this.prisma.ticket.groupBy({
+      by: ['priority'],
+      _count: true,
+      where: { status: { notIn: ['CLOSED'] } },
+    });
+
+    const labels: Record<string, string> = { LOW: '低', NORMAL: '普通', HIGH: '高', URGENT: '紧急' };
+    const colors: Record<string, string> = { LOW: '#8c8c8c', NORMAL: '#1890ff', HIGH: '#faad14', URGENT: '#f5222d' };
+
+    return priorities.map(p => ({
+      name: labels[p.priority] || p.priority,
+      value: p._count,
+      color: colors[p.priority] || '#1890ff',
+    }));
+  }
+
+  // ========== 新增：工单时效分析 ==========
+  async ticketAging() {
+    const now = dayjs();
+    const activeTickets = await this.prisma.ticket.findMany({
+      where: { status: { notIn: ['CLOSED', 'COMPLETED'] } },
+      select: { createdAt: true, priority: true, status: true, assignee: { select: { realName: true } } },
+    });
+
+    // Aging buckets: <1h, 1-4h, 4-8h, 8-24h, 1-3d, >3d
+    const buckets = [
+      { label: '<1小时', min: 0, max: 1, count: 0 },
+      { label: '1-4小时', min: 1, max: 4, count: 0 },
+      { label: '4-8小时', min: 4, max: 8, count: 0 },
+      { label: '8-24小时', min: 8, max: 24, count: 0 },
+      { label: '1-3天', min: 24, max: 72, count: 0 },
+      { label: '>3天', min: 72, max: Infinity, count: 0 },
+    ];
+
+    let totalHours = 0;
+    let overdueCount = 0; // >24h
+
+    activeTickets.forEach(t => {
+      const hours = now.diff(dayjs(t.createdAt), 'hour', true);
+      totalHours += hours;
+      if (hours > 24) overdueCount++;
+      for (const b of buckets) {
+        if (hours >= b.min && hours < b.max) { b.count++; break; }
+      }
+    });
+
+    const avgHours = activeTickets.length > 0 ? Math.round(totalHours / activeTickets.length * 10) / 10 : 0;
+
+    return {
+      buckets: buckets.map(b => ({ label: b.label, value: b.count })),
+      avgHours,
+      overdueCount,
+      totalActive: activeTickets.length,
+    };
+  }
+
+  // ========== 新增：技术员完成率排行 ==========
+  async technicianRanking() {
+    const technicians = await this.prisma.user.findMany({
+      where: { role: 'TECHNICIAN', isActive: true },
+      select: { id: true, realName: true },
+    });
+
+    const results = await Promise.all(technicians.map(async (t) => {
+      const [total, closed, inProgress, assigned] = await Promise.all([
+        this.prisma.ticket.count({ where: { assigneeId: t.id } }),
+        this.prisma.ticket.count({ where: { assigneeId: t.id, status: 'CLOSED' } }),
+        this.prisma.ticket.count({ where: { assigneeId: t.id, status: 'IN_PROGRESS' } }),
+        this.prisma.ticket.count({ where: { assigneeId: t.id, status: 'ASSIGNED' } }),
+      ]);
+      return {
+        id: t.id,
+        realName: t.realName,
+        total,
+        closed,
+        inProgress,
+        assigned,
+        completionRate: total > 0 ? Math.round(closed / total * 100) : 0,
+      };
+    }));
+
+    return results.sort((a, b) => b.closed - a.closed);
+  }
+
+  // ========== 新增：今日实时统计 ==========
+  async todaySummary() {
+    const today = dayjs().startOf('day').toDate();
+    const [created, closed, inProgress] = await Promise.all([
+      this.prisma.ticket.count({ where: { createdAt: { gte: today } } }),
+      this.prisma.ticket.count({ where: { status: 'CLOSED', updatedAt: { gte: today } } }),
+      this.prisma.ticket.count({ where: { status: 'IN_PROGRESS' } }),
+    ]);
+    return { created, closed, inProgress, net: created - closed };
   }
 }

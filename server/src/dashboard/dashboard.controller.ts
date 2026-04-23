@@ -11,7 +11,7 @@ export class DashboardController {
   constructor(private dashboardService: DashboardService) {}
 
   @Get('stats')
-  @ApiOperation({ summary: '统计数据' })
+  @ApiOperation({ summary: '统计数据（含优先级/类型分布）' })
   async stats() {
     const data = await this.dashboardService.stats();
     return { code: 0, data };
@@ -42,6 +42,41 @@ export class DashboardController {
   @ApiOperation({ summary: '技术员工作量统计' })
   async technicianStats() {
     const data = await this.dashboardService.technicianStats();
+    return { code: 0, data };
+  }
+
+  @Get('regions')
+  @ApiOperation({ summary: '区域设备分布' })
+  async regionDistribution() {
+    const data = await this.dashboardService.regionDistribution();
+    return { code: 0, data };
+  }
+
+  @Get('priorities')
+  @ApiOperation({ summary: '工单优先级分布' })
+  async priorityDistribution() {
+    const data = await this.dashboardService.priorityDistribution();
+    return { code: 0, data };
+  }
+
+  @Get('aging')
+  @ApiOperation({ summary: '工单时效分析' })
+  async ticketAging() {
+    const data = await this.dashboardService.ticketAging();
+    return { code: 0, data };
+  }
+
+  @Get('technician-ranking')
+  @ApiOperation({ summary: '技术员完成率排行' })
+  async technicianRanking() {
+    const data = await this.dashboardService.technicianRanking();
+    return { code: 0, data };
+  }
+
+  @Get('today')
+  @ApiOperation({ summary: '今日实时统计' })
+  async todaySummary() {
+    const data = await this.dashboardService.todaySummary();
     return { code: 0, data };
   }
 }

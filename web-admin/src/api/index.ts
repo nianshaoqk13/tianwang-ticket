@@ -65,6 +65,12 @@ export const dashboardApi = {
   recentTickets: (limit?: number) => apiGet('/dashboard/recent', { limit }),
   trend: (days?: number) => apiGet('/dashboard/trend', { days }),
   types: () => apiGet('/dashboard/types'),
+  technicianStats: () => apiGet('/dashboard/technicians'),
+  regions: () => apiGet('/dashboard/regions'),
+  priorities: () => apiGet('/dashboard/priorities'),
+  aging: () => apiGet('/dashboard/aging'),
+  technicianRanking: () => apiGet('/dashboard/technician-ranking'),
+  today: () => apiGet('/dashboard/today'),
 };
 
 export const reportApi = {
