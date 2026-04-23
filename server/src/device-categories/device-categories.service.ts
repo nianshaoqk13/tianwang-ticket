@@ -30,7 +30,7 @@ export class DeviceCategoriesService {
     return this.prisma.deviceCategory.findMany({
       where: { isActive: true },
       orderBy: [{ level: 'asc' }, { sort: 'asc' }],
-      select: { id: true, name: true, code: true, parentId: true, level: true, sort: true },
+      select: { id: true, name: true, code: true, parentId: true, level: true, sort: true, remark: true },
     });
   }
 

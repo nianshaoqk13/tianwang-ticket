@@ -27,7 +27,7 @@ export class UsersService {
         orderBy: { createdAt: 'desc' },
         select: {
           id: true, username: true, realName: true, role: true, phone: true,
-          department: true, avatar: true, isActive: true, createdAt: true,
+          department: true, avatar: true, isActive: true, permissionGroup: true, createdAt: true,
         },
       }),
       this.prisma.user.count({ where }),

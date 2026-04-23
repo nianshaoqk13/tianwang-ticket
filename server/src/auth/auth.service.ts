@@ -120,7 +120,7 @@ export class AuthService {
       where: { id: userId },
       select: {
         id: true, username: true, realName: true, role: true,
-        avatar: true, phone: true, department: true, createdAt: true,
+        avatar: true, phone: true, department: true, permissionGroup: true, isActive: true, createdAt: true,
       },
     });
     if (!user) throw new NotFoundException('用户不存在');
