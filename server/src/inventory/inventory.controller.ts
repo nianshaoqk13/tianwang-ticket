@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { InventoryService } from './inventory.service';
+import { PrismaService } from '../common/prisma.service';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 
 @ApiTags('库存管理')
@@ -8,17 +9,19 @@ import { JwtAuthGuard } from '../common/guards/auth.guard';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class InventoryController {
-  constructor(private svc: InventoryService) {}
+  constructor(private svc: InventoryService, private prisma: PrismaService) {}
 
   // ========== 物料管理 ==========
   @Get('items') async listItems(@Query() q: any) { return { code: 0, data: await this.svc.listItems(q) }; }
   @Get('items/:id') async getItem(@Param('id') id: string) { const d = await this.svc.getItem(id); if (!d) throw new HttpException('物料不存在', 404); return { code: 0, data: d }; }
   @Post('items') async createItem(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.createItem(b), message: '创建成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
   @Put('items/:id') async updateItem(@Param('id') id: string, @Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     return { code: 0, data: await this.svc.updateItem(id, b), message: '更新成功' };
   }
   @Delete('items/:id') async deleteItem(@Param('id') id: string, @Request() req: any) {
@@ -28,19 +31,22 @@ export class InventoryController {
 
   // ========== 入库 ==========
   @Post('inbound') async inbound(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.inbound(b.itemId, b.quantity, req.user.userId, b.remark, b.serialNo), message: '入库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 出库（库管直接操作）==========
   @Post('outbound') async outbound(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.outbound(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '出库成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 退还（库管直接操作）==========
   @Post('return') async returnItem(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.returnItem(b.itemId, b.quantity, req.user.userId, b.technicianId, b.ticketId, b.remark, b.serialNo), message: '退还成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
@@ -51,21 +57,25 @@ export class InventoryController {
 
   // ========== 盘点调整 ==========
   @Post('adjust') async adjustStock(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.adjustStock(b.itemId, b.newQty, req.user.userId, b.remark), message: '调整成功' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 
   // ========== 调拨 ==========
   @Post('transfer') async createTransfer(@Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.createTransfer(b, req.user.userId), message: '调拨申请已提交' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
   @Post('transfer/:id/approve') async approveTransfer(@Param('id') id: string, @Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.approveTransfer(id, req.user.userId, b.approved !== false, b.remark), message: b.approved !== false ? '已批准' : '已拒绝' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
   @Post('transfer/:id/complete') async completeTransfer(@Param('id') id: string, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.completeTransfer(id, req.user.userId), message: '调拨完成' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
   @Post('transfer/:id/cancel') async cancelTransfer(@Param('id') id: string, @Request() req: any) {
@@ -90,7 +100,8 @@ export class InventoryController {
 
   // ========== 审批申请（库管）==========
   @Post('requisition/:id/approve') async approveRequisition(@Param('id') id: string, @Body() b: any, @Request() req: any) {
-    if (!['ADMIN','MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 库管或管理员可审批
+    if (!['ADMIN','MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.inventoryRequisition || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.approveRequisition(id, req.user.userId, b.approved !== false, b.items, b.rejectReason), message: b.approved !== false ? '已批准' : '已拒绝' }; } catch(e) { throw new HttpException(e.message, 400); }
   }
 

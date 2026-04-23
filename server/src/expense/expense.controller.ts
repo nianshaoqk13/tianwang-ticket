@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Param, Body, Query, UseGuards, Request, HttpException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { ExpenseService } from './expense.service';
+import { PrismaService } from '../common/prisma.service';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 
 @ApiTags('报销管理')
@@ -8,7 +9,7 @@ import { JwtAuthGuard } from '../common/guards/auth.guard';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class ExpenseController {
-  constructor(private svc: ExpenseService) {}
+  constructor(private svc: ExpenseService, private prisma: PrismaService) {}
 
   @Get()
   @ApiOperation({ summary: '报销单列表' })
@@ -64,7 +65,8 @@ export class ExpenseController {
   @Post(':id/approve')
   @ApiOperation({ summary: '审批报销单' })
   async approve(@Param('id') id: string, @Body() body: any, @Request() req: any) {
-    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 管理员或有审批权限的角色可审批
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.expenseApprove || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.approve(id, req.user.userId, body.approved !== false, body.rejectReason), message: body.approved !== false ? '已批准' : '已拒绝' }; }
     catch (e) { throw new HttpException(e.message, 400); }
   }
@@ -72,7 +74,8 @@ export class ExpenseController {
   @Post(':id/pay')
   @ApiOperation({ summary: '标记已支付' })
   async pay(@Param('id') id: string, @Request() req: any) {
-    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    // 管理员或有审批权限的角色可审批
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) { const pc = await this.prisma.systemConfig.findUnique({ where: { key: 'permissions' } }); const perms = pc ? JSON.parse(pc.value) : {}; if (!(perms.expenseApprove || []).includes(req.user.role)) throw new HttpException('权限不足', 403); }
     try { return { code: 0, data: await this.svc.pay(id), message: '已标记支付' }; }
     catch (e) { throw new HttpException(e.message, 400); }
   }

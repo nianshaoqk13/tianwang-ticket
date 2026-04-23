@@ -11,8 +11,8 @@
         <div class="brand-icon">
           <img src="/logo.svg" style="width:56px;height:56px;" />
         </div>
-        <h1 class="brand-title">月馨科技</h1>
-        <p class="brand-subtitle">YUEXIN TECH · 智慧运维管理平台</p>
+        <h1 class="brand-title">天网运维</h1>
+        <p class="brand-subtitle">TWYUNWEI · 视频监控设备维护平台</p>
       </div>
 
       <!-- Login card -->

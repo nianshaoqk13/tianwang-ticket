@@ -533,9 +533,9 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 **你做完的事情，只有写下来，下一个 agent 才能知道。文档就是你的传承。**
 
 ---
-*Git HEAD: 5405737
+*Git HEAD: d699ca224030ed0ed35f7f1873fdcbb48572d348
 *系统状态: 后端在线，自适应导入+批量接单+AI智能建议已上线
-*Git HEAD: 5405737
+*Git HEAD: d699ca224030ed0ed35f7f1873fdcbb48572d348
 *系统状态: 后端在线，自适应导入+批量接单+AI智能建议已上线
 
 
@@ -948,7 +948,7 @@ cd /opt/tianwang-ticket && git add -A && git commit -m "描述"
 | 新增 | 5 | Stocktaking.vue, inventory-check/*, marker-*.png |
 
 ### 系统状态
-- Git HEAD: 7a88497
+- Git HEAD: d699ca224030ed0ed35f7f1873fdcbb48572d348
 - 后端: PM2 在线，tsc 编译无错误
 - 前端: npm run build 成功
 - 小程序: v1.2.1 体验版已上传
@@ -1431,5 +1431,5 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 ---
 
 *最后更新: 2026-04-23 19:10 GMT+8*
-*Git HEAD: a655cc9*
+*Git HEAD: d699ca224030ed0ed35f7f1873fdcbb48572d348
 *系统状态: 后端在线，数据看板增强+智能派单+报销模块+工单删除已上线*
