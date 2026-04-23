@@ -17,6 +17,10 @@ Page({
     solutionText: '',
     completePhotos: [],
     completing: false,
+    usedParts: [],
+    myStock: [],
+    showParts: false,
+    partsRemark: '',
     
     myId: '',
     userInfo: null,
@@ -484,6 +488,90 @@ Page({
         }
       },
     });
+  },
+
+
+  // ===== 备件使用 =====
+  async loadUsedParts() {
+    if (!this.ticketId) return;
+    try {
+      const res = await app.request({ url: '/inventory/transactions', data: { ticketId: this.ticketId, pageSize: 100 } });
+      const parts = (res.data?.list || [])
+        .filter(t => t.type === 'USE' || t.type === 'OUTBOUND')
+        .map(t => ({
+          id: t.id,
+          name: t.item?.name || '未知',
+          unit: t.item?.unit || '',
+          quantity: t.quantity,
+          remark: t.remark,
+          date: t.createdAt,
+        }));
+      this.setData({ usedParts: parts });
+    } catch(e) {}
+  },
+
+  async showPartsPicker() {
+    try {
+      const res = await app.request({ url: '/inventory/my-stock' });
+      const stock = (res.data || []).filter(i => i.quantity > 0).map(i => ({
+        itemId: i.itemId,
+        name: i.item.name,
+        code: i.item.code,
+        unit: i.item.unit || '个',
+        quantity: i.quantity,
+        useQty: '',
+      }));
+      this.setData({ myStock: stock, showParts: true });
+    } catch(e) {
+      wx.showToast({ title: '加载库存失败', icon: 'none' });
+    }
+  },
+
+  hidePartsPicker() {
+    this.setData({ showParts: false });
+  },
+
+  onPartQtyChange(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const val = Number(e.detail.value);
+    const myStock = [...this.data.myStock];
+    myStock[idx].useQty = val;
+    this.setData({ myStock });
+  },
+
+  onPartsRemarkInput(e) {
+    this.setData({ partsRemark: e.detail.value });
+  },
+
+  async submitUseParts() {
+    const items = this.data.myStock.filter(i => i.useQty > 0);
+    if (items.length === 0) {
+      wx.showToast({ title: '请填写使用数量', icon: 'none' });
+      return;
+    }
+    for (const item of items) {
+      if (item.useQty > item.quantity) {
+        wx.showToast({ title: item.name + ' 数量超出', icon: 'none' });
+        return;
+      }
+    }
+    wx.showLoading({ title: '提交中...' });
+    try {
+      for (const item of items) {
+        await app.request({
+          url: '/inventory/use-from-stock',
+          method: 'POST',
+          data: { itemId: item.itemId, quantity: item.useQty, ticketId: this.ticketId, remark: this.data.partsRemark || '工单使用' },
+        });
+      }
+      wx.hideLoading();
+      wx.showToast({ title: '已记录', icon: 'success' });
+      this.setData({ showParts: false, partsRemark: '' });
+      this.loadUsedParts();
+    } catch(e) {
+      wx.hideLoading();
+      wx.showToast({ title: e.message || '提交失败', icon: 'none' });
+    }
   },
 
 });

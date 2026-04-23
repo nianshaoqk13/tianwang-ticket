@@ -166,6 +166,58 @@
     </button>
   </view>
 
+  <!-- 使用备件 -->
+  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-top: 16rpx;">
+    <view class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+      <text>🔧 使用备件</text>
+      <text class="use-parts-btn" bindtap="showPartsPicker">从个人库存领用</text>
+    </view>
+    <view wx:if="{{usedParts.length > 0}}" style="margin-top: 12rpx;">
+      <view wx:for="{{usedParts}}" wx:key="id" class="used-part-item">
+        <text class="part-name">{{item.name}}</text>
+        <text class="part-qty">×{{item.quantity}}{{item.unit}}</text>
+      </view>
+    </view>
+    <view wx:else style="margin-top: 8rpx;">
+      <text class="text-muted" style="font-size: 24rpx;">暂无备件使用记录</text>
+    </view>
+  </view>
+
+  <!-- 已完成工单的备件使用记录 -->
+  <view wx:if="{{usedParts.length > 0 && ticket.status !== 'IN_PROGRESS'}}" class="card" style="margin-top: 16rpx;">
+    <text class="card-title">🔧 使用备件</text>
+    <view style="margin-top: 12rpx;">
+      <view wx:for="{{usedParts}}" wx:key="id" class="used-part-item">
+        <text class="part-name">{{item.name}}</text>
+        <text class="part-qty">×{{item.quantity}}{{item.unit}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 备件选择弹窗 -->
+  <view wx:if="{{showParts}}" class="parts-overlay" bindtap="hidePartsPicker">
+    <view class="parts-panel" catchtap="">
+      <view class="parts-header">
+        <text class="card-title">选择备件</text>
+        <text class="text-muted" bindtap="hidePartsPicker">关闭</text>
+      </view>
+      <view wx:if="{{myStock.length === 0}}" style="padding: 40rpx; text-align: center;">
+        <text class="text-muted">个人库存为空，请先申请领用</text>
+      </view>
+      <view wx:for="{{myStock}}" wx:key="itemId" class="parts-item">
+        <view style="flex: 1;">
+          <text class="item-name">{{item.name}}</text>
+          <text class="text-muted" style="font-size: 24rpx;"> 持有: {{item.quantity}}{{item.unit}}</text>
+        </view>
+        <input class="qty-input" type="number" value="{{item.useQty}}" data-idx="{{index}}" bindinput="onPartQtyChange" placeholder="0" />
+      </view>
+      <view class="remark-row" style="margin-top: 16rpx;">
+        <input class="remark-input" placeholder="备注（可选）" value="{{partsRemark}}" bindinput="onPartsRemarkInput" />
+      </view>
+      <button class="btn-primary" style="margin-top: 16rpx;" bindtap="submitUseParts">确认使用</button>
+    </view>
+  </view>
+
   <!-- 操作按钮 -->
   <view class="action-bar safe-bottom">
     <button wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}" class="btn-primary" bindtap="claimTicket">接 单</button>

@@ -33,8 +33,8 @@
   </view>
 
   <!-- 底部操作栏 -->
-  <view wx:if="{{selectedMap && getSelectedCount() > 0}}" class="bottom-bar">
-    <text class="bottom-info">已选 {{getSelectedCount()}} 种物料</text>
+  <view wx:if="{{selectedCount > 0}}" class="bottom-bar">
+    <text class="bottom-info">已选 {{selectedCount}} 种物料</text>
     <button class="btn-primary" bindtap="submitReturn">确认退还</button>
   </view>
 </view>

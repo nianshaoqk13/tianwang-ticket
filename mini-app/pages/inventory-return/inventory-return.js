@@ -6,6 +6,7 @@ Page({
     items: [],
     loading: false,
     selectedMap: {},  // { id: returnQty }
+    selectedCount: 0,
     remark: '',
   },
 
@@ -53,6 +54,7 @@ Page({
       selectedMap[id] = 1;
     }
     this.setData({ selectedMap });
+    this.updateSelectedCount();
   },
 
   onQtyChange(e) {
@@ -67,10 +69,15 @@ Page({
       selectedMap[id] = Math.min(val, item.myQty);
     }
     this.setData({ selectedMap });
+    this.updateSelectedCount();
   },
 
   getSelectedCount() {
     return Object.keys(this.data.selectedMap).filter(id => this.data.selectedMap[id] > 0).length;
+  },
+  updateSelectedCount() {
+    const count = Object.keys(this.data.selectedMap).filter(id => this.data.selectedMap[id] > 0).length;
+    this.setData({ selectedCount: count });
   },
 
   // 提交退还申请
