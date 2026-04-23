@@ -1,7 +1,7 @@
 /* pages/index/index.wxss */
 .hero-card {
   position: relative; border-radius: 24rpx; overflow: hidden;
-  margin-bottom: 20rpx; background: linear-gradient(135deg, #1890ff, #36cfc9);
+  margin-bottom: 20rpx; background: #1890ff;
 }
 
 .hero-bg { position: absolute; inset: 0; overflow: hidden; }

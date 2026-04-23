@@ -40,7 +40,7 @@
   width: 140rpx;
   height: 140rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   color: #fff;
   display: flex;
   align-items: center;

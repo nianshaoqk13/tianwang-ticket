@@ -7,7 +7,7 @@
 .status-bg-submitted { background: linear-gradient(135deg, #fa8c16, #ffc53d); }
 .status-bg-approved { background: linear-gradient(135deg, #52c41a, #95de64); }
 .status-bg-rejected { background: linear-gradient(135deg, #f5222d, #ff7875); }
-.status-bg-paid { background: linear-gradient(135deg, #1890ff, #36cfc9); }
+.status-bg-paid { background: #1890ff; }
 .status-bg-cancelled { background: linear-gradient(135deg, #8c8c8c, #bfbfbf); }
 .card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 20rpx; }
 .section-title { font-size: 28rpx; font-weight: 600; color: #1a1a2e; margin-bottom: 16rpx; display: block; }

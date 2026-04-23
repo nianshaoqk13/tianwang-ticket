@@ -1,6 +1,6 @@
 /* pages/device-detail/device-detail.wxss */
 .detail-header {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   border-radius: 20rpx;
   padding: 32rpx;
   color: #fff;
@@ -95,7 +95,7 @@
 }
 
 .btn-ticket {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   color: #fff;
   box-shadow: 0 6rpx 16rpx rgba(24, 144, 255, 0.3);
 }
@@ -163,7 +163,7 @@
 }
 
 .calibrate-btn {
-  background: linear-gradient(135deg, #1890ff, #36cfc9) !important;
+  background: #1890ff !important;
   color: #fff !important;
   border: none !important;
   border-radius: 16rpx !important;
@@ -185,7 +185,7 @@
 
 /* 头部卡片 */
 .header-card {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   border-radius: 20rpx;
   padding: 32rpx;
   color: #fff;

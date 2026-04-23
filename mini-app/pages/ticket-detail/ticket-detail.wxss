@@ -7,7 +7,7 @@
 }
 
 .status-bg-pending { background: linear-gradient(135deg, #fa8c16, #ffc53d); }
-.status-bg-assigned { background: linear-gradient(135deg, #1890ff, #69c0ff); }
+.status-bg-assigned { background: #1890ff; }
 .status-bg-in-progress { background: linear-gradient(135deg, #13c2c2, #36cfc9); }
 .status-bg-pending-review { background: linear-gradient(135deg, #722ed1, #b37feb); }
 .status-bg-closed, .status-bg-completed { background: linear-gradient(135deg, #52c41a, #95de64); }
@@ -123,7 +123,7 @@
 }
 
 .step-item.current .step-dot {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   color: #fff;
 }
 
@@ -177,7 +177,7 @@
   border-radius: 16rpx;
   font-size: 30rpx;
   font-weight: 600;
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   color: #fff;
   border: none;
   line-height: 88rpx;
@@ -342,7 +342,7 @@
   border-radius: 16rpx;
   font-size: 30rpx;
   font-weight: 600;
-  background: linear-gradient(135deg, #1890ff, #36cfc9) !important;
+  background: #1890ff !important;
   color: #fff !important;
   border: none !important;
   box-shadow: 0 8rpx 24rpx rgba(24, 144, 255, 0.35);

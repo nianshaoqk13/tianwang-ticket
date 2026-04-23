@@ -49,7 +49,7 @@
 }
 
 .filter-chip.active {
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  background: #1890ff;
   color: #fff;
   box-shadow: 0 4rpx 16rpx rgba(24, 144, 255, 0.3);
 }

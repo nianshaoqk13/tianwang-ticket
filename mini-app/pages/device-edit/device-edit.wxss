@@ -74,7 +74,7 @@
 }
 
 .btn-save {
-  background: linear-gradient(135deg, #1890ff, #36b5ff);
+  background: #1890ff;
   color: #fff;
   border-radius: 12rpx;
   font-size: 30rpx;

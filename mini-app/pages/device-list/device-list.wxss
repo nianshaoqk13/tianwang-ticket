@@ -9,7 +9,7 @@
 .filter-scroll { white-space: nowrap; margin-bottom: 20rpx; }
 .filter-list { display: inline-flex; gap: 10rpx; }
 .fc { display: inline-flex; align-items: center; padding: 10rpx 24rpx; background: #fff; border-radius: 24rpx; font-size: 24rpx; color: #595959; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.04); white-space: nowrap; }
-.fc-active { background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; box-shadow: 0 4rpx 12rpx rgba(24,144,255,0.25); }
+.fc-active { background: #1890ff; color: #fff; box-shadow: 0 4rpx 12rpx rgba(24,144,255,0.25); }
 
 .dc { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 14rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); }
 .dc:active { transform: scale(0.98); }

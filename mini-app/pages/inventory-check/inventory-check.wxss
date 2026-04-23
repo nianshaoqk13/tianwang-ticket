@@ -57,7 +57,7 @@
 .filter-scroll { white-space: nowrap; margin-bottom: 20rpx; }
 .filter-list { display: inline-flex; gap: 12rpx; }
 .filter-chip { display: inline-flex; padding: 12rpx 28rpx; background: #fff; border-radius: 30rpx; font-size: 24rpx; color: #595959; box-shadow: 0 2rpx 6rpx rgba(0,0,0,0.04); white-space: nowrap; }
-.filter-chip.active { background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; }
+.filter-chip.active { background: #1890ff; color: #fff; }
 
 /* 选择器 */
 .item-select-row {

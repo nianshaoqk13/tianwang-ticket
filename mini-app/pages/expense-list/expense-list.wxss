@@ -9,7 +9,7 @@
 .filter-tabs { display: flex; gap: 12rpx; }
 .tab { padding: 10rpx 24rpx; border-radius: 32rpx; font-size: 24rpx; background: #f5f5f5; color: #8c8c8c; }
 .tab.active { background: #1890ff; color: #fff; }
-.btn-create { padding: 10rpx 28rpx; border-radius: 32rpx; font-size: 24rpx; background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; font-weight: 600; }
+.btn-create { padding: 10rpx 28rpx; border-radius: 32rpx; font-size: 24rpx; background: #1890ff; color: #fff; font-weight: 600; }
 .claim-card { background: #fff; border-radius: 16rpx; padding: 24rpx; margin-bottom: 16rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.04); }
 .claim-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8rpx; }
 .claim-no { font-size: 24rpx; color: #8c8c8c; }
