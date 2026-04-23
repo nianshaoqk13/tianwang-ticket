@@ -16,6 +16,9 @@ Page({
     tickets: [],
     loading: false,
     filters: { status: '', keyword: '' },
+    batchMode: false,
+    selectedIds: [],
+    batchClaiming: false,
     page: 1,
     pageSize: 20,
     total: 0,
@@ -122,4 +125,58 @@ Page({
   onPullDownRefresh() {
     this.loadData(true).then(() => wx.stopPullDownRefresh());
   },
+
+  // ========== 批量接单 ==========
+  toggleBatchMode() {
+    this.setData({ batchMode: !this.data.batchMode, selectedIds: [] });
+  },
+  toggleSelect(e) {
+    const id = e.currentTarget.dataset.id;
+    const ids = [...this.data.selectedIds];
+    const idx = ids.indexOf(id);
+    if (idx >= 0) ids.splice(idx, 1); else ids.push(id);
+    this.setData({ selectedIds: ids });
+  },
+  selectAll() {
+    const pending = this.data.tickets.filter(t => t.status === 'PENDING').map(t => t.id);
+    const allSelected = pending.length > 0 && pending.every(id => this.data.selectedIds.includes(id));
+    this.setData({ selectedIds: allSelected ? [] : pending });
+  }
+  
+  ,async batchClaim() {
+    if (this.data.selectedIds.length === 0) {
+      wx.showToast({ title: '请先选择工单', icon: 'none' }); return;
+    }
+    wx.showModal({
+      title: '批量接单',
+      content: '确认接下 ' + this.data.selectedIds.length + ' 个工单？',
+      success: async (res) => {
+        if (!res.confirm) return;
+        this.setData({ batchClaiming: true });
+        try {
+          const app = getApp();
+          const r = await new Promise((resolve, reject) => {
+            wx.request({
+              url: app.globalData.apiBase + '/tickets/batch-claim',
+              method: 'POST',
+              header: { Authorization: 'Bearer ' + wx.getStorageSync('token') },
+              data: { ids: this.data.selectedIds },
+              success: resolve, fail: reject
+            });
+          });
+          if (r.data.code === 0) {
+            wx.showToast({ title: '接单成功 ' + r.data.data.success + ' 条', icon: 'success' });
+            this.setData({ batchMode: false, selectedIds: [] });
+            this.loadData();
+          } else {
+            wx.showToast({ title: r.data.message || '接单失败', icon: 'none' });
+          }
+        } catch(e) {
+          wx.showToast({ title: '网络错误', icon: 'none' });
+        } finally {
+          this.setData({ batchClaiming: false });
+        }
+      }
+    });
+  }
 });

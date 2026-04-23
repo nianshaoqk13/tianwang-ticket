@@ -23,6 +23,21 @@
     </view>
   </scroll-view>
 
+  <!-- 批量操作栏 -->
+  <view class="batch-bar">
+    <view class="batch-toggle {{batchMode ? 'active' : ''}}" bindtap="toggleBatchMode">
+      <text>{{batchMode ? '✕ 取消' : '☑ 批量接单'}}</text>
+    </view>
+    <block wx:if="{{batchMode}}">
+      <view class="batch-select-all" bindtap="selectAll">
+        <text>{{selectedIds.length > 0 ? '已选 ' + selectedIds.length + ' 项' : '全选待处理'}}</text>
+      </view>
+      <view class="batch-claim-btn {{selectedIds.length === 0 ? 'disabled' : ''}}" bindtap="batchClaim">
+        <text>接单 ({{selectedIds.length}})</text>
+      </view>
+    </block>
+  </view>
+
   <!-- 工单列表 -->
   <view wx:if="{{tickets.length === 0 && !loading}}" class="empty-state">
     <text class="empty-icon">📋</text>
@@ -34,7 +49,11 @@
   </view>
 
   <block wx:else>
-    <view class="ticket-card" wx:for="{{tickets}}" wx:key="id" bindtap="goToDetail" data-id="{{item.id}}">
+    <view class="ticket-card {{batchMode && selectedIds.includes(item.id) ? 'selected' : ''}}" wx:for="{{tickets}}" wx:key="id" bindtap="{{batchMode ? 'toggleSelect' : 'goToDetail'}}" data-id="{{item.id}}">
+      <!-- 批量选择框 -->
+      <view wx:if="{{batchMode}}" class="select-check {{selectedIds.includes(item.id) ? 'checked' : ''}} {{item.status !== 'PENDING' ? 'disabled' : ''}}">
+        <text wx:if="{{selectedIds.includes(item.id)}}">✓</text>
+      </view>
       <!-- 顶部：编号 + 状态 -->
       <view class="ticket-header">
         <view class="ticket-no-badge">

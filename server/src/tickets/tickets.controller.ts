@@ -153,7 +153,23 @@ export class TicketsController {
 
   // ========== 建设工单步骤 ==========
 
-  @Post(':id/claim')
+    @Post('batch-claim')
+  @ApiOperation({ summary: '批量接单' })
+  async batchClaim(@Body() body: { ids: string[] }, @Request() req: any) {
+    if (!body.ids?.length) throw new HttpException('请选择工单', HttpStatus.BAD_REQUEST);
+    const data = await this.ticketsService.batchClaim(body.ids, req.user.userId);
+    return { code: 0, data, message: `批量接单完成: 成功${data.success}条, 失败${data.failed}条` };
+  }
+
+  @Post('suggest')
+  @ApiOperation({ summary: 'AI 智能建议（类型/优先级/设备/处理人）' })
+  async suggest(@Body() body: { description: string }) {
+    if (!body.description) throw new HttpException('请输入描述', HttpStatus.BAD_REQUEST);
+    const data = await this.ticketsService.suggestTicket(body.description);
+    return { code: 0, data };
+  }
+
+@Post(':id/claim')
   @ApiOperation({ summary: '自主接单' })
   async claim(@Param('id') id: string, @Request() req: any) {
     try {

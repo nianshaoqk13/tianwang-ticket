@@ -93,7 +93,7 @@
         class="input-field desc-field"
         placeholder="请详细描述问题现象或建设需求"
         value="{{form.description}}"
-        bindinput="onDescInput"
+        bindinput="onDescriptionInput"
       />
     </view>
 

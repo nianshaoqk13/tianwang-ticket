@@ -169,7 +169,7 @@ Page({
     this.setData({ priorityIndex: idx, 'form.priority': this.data.priorityOptions[idx].value });
   },
 
-  onDescInput(e) { this.setData({ 'form.description': e.detail.value }); },
+  
   hideSearch() { setTimeout(() => this.setData({ showSearchPanel: false }), 200); },
 
   addWatermark(filePath) {
@@ -272,4 +272,72 @@ Page({
       setTimeout(() => wx.navigateBack(), 1000);
     } catch(err) {} finally { this.setData({ submitting: false }); }
   },
+
+  // ========== 智能建议 ==========
+  _suggestTimer: null,
+  onDescriptionInput(e) {
+    const val = e.detail.value;
+    this.setData({ 'form.description': val });
+    // Debounce: 800ms 后触发 AI 建议
+    if (this._suggestTimer) clearTimeout(this._suggestTimer);
+    if (val.length < 4) return;
+    this._suggestTimer = setTimeout(() => this._fetchSuggest(val), 800);
+  },
+  
+  async _fetchSuggest(desc) {
+    try {
+      const app = getApp();
+      const r = await new Promise((resolve, reject) => {
+        wx.request({
+          url: app.globalData.apiBase + '/tickets/suggest',
+          method: 'POST',
+          header: { Authorization: 'Bearer ' + wx.getStorageSync('token') },
+          data: { description: desc },
+          success: resolve, fail: reject
+        });
+      });
+      if (r.data.code !== 0) return;
+      const s = r.data.data;
+      
+      // 更新类型和优先级
+      const typeIdx = this.data.typeOptions.findIndex(t => t.value === s.type);
+      const prioIdx = this.data.priorityOptions.findIndex(p => p.value === s.priority);
+      
+      const updates = {};
+      if (typeIdx >= 0) {
+        updates.typeIndex = typeIdx;
+        updates['form.type'] = s.type;
+      }
+      if (prioIdx >= 0) {
+        updates.priorityIndex = prioIdx;
+        updates['form.priority'] = s.priority;
+      }
+      this.setData(updates);
+      
+      // 匹配到设备则自动填充
+      if (s.matchedDevices && s.matchedDevices.length === 1) {
+        const d = s.matchedDevices[0];
+        this.setData({
+          selectedDevice: d,
+          'form.deviceId': d.id,
+          searchKeyword: d.name,
+          showSearchPanel: false,
+        });
+        wx.showToast({ title: '已智能匹配设备', icon: 'none', duration: 1500 });
+      } else if (s.matchedDevices && s.matchedDevices.length > 1) {
+        this.setData({ searchResults: s.matchedDevices, showSearchPanel: true });
+        wx.showToast({ title: '找到 ' + s.matchedDevices.length + ' 个匹配设备', icon: 'none' });
+      }
+      
+      // 推荐处理人
+      if (s.suggestedAssignee) {
+        this.setData({
+          'form.assigneeId': s.suggestedAssignee.id,
+          suggestedAssigneeName: s.suggestedAssignee.realName || s.suggestedAssignee.username,
+        });
+      }
+    } catch(e) {
+      // 静默失败
+    }
+  }
 });

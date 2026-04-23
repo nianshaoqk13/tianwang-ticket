@@ -314,6 +314,140 @@ export class TicketsService {
 
   // ========== 建设工单4步流程 ==========
 
+  // ========== 批量接单 ==========
+  async batchClaim(ids: string[], userId: string) {
+    const results = { success: 0, failed: 0, errors: [] as string[] };
+    
+    for (const id of ids) {
+      try {
+        const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+        if (!ticket) { results.failed++; results.errors.push(id + ': 工单不存在'); continue; }
+        if (ticket.status !== 'PENDING') { results.failed++; results.errors.push(id + ': ' + ticket.ticketNo + ' 已被接单'); continue; }
+        
+        await this.prisma.ticket.update({
+          where: { id },
+          data: { assigneeId: userId, status: 'ASSIGNED' },
+        });
+        
+        await this.prisma.operationLog.create({
+          data: { ticketId: id, userId, action: 'BATCH_CLAIM', remark: '批量接单' },
+        });
+        
+        if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+        results.success++;
+      } catch (e: any) {
+        results.failed++;
+        results.errors.push(id + ': ' + e.message);
+      }
+    }
+    
+    this.logger.log('批量接单: 成功 ' + results.success + ', 失败 ' + results.failed);
+    return results;
+  }
+
+  // ========== AI 智能建议 ==========
+  async suggestTicket(description: string) {
+    const desc = description.toLowerCase();
+    
+    // 类型推断
+    let type = 'FAULT_REPAIR';
+    const typeRules: [string[], string][] = [
+      [['故障', '坏了', '不工作', '黑屏', '花屏', '模糊', '看不清', '没画面', '离线', '断线'], 'FAULT_REPAIR'],
+      [['维护', '保养', '巡检', '检查', '清洗', '调整'], 'REGULAR_MAINT'],
+      [['紧急', '马上', '立即', '尽快', 'urgent'], 'EMERGENCY'],
+      [['升级', '更新', '改造', '换', '替换'], 'UPGRADE'],
+      [['新建', '安装', '建设', '装', '新增', '加装'], 'NEW_BUILD'],
+    ];
+    for (const [keywords, t] of typeRules) {
+      if (keywords.some(k => desc.includes(k))) { type = t; break; }
+    }
+    
+    // 优先级推断
+    let priority = 'NORMAL';
+    const priorityRules: [string[], string][] = [
+      [['紧急', '马上', '立即', '尽快', '严重', '大面积', '全部'], 'URGENT'],
+      [['重要', '关键', '主要', '核心'], 'HIGH'],
+      [['一般', '普通', '例行', '常规'], 'NORMAL'],
+      [['轻微', '偶尔', '小问题', '不急'], 'LOW'],
+    ];
+    for (const [keywords, p] of priorityRules) {
+      if (keywords.some(k => desc.includes(k))) { priority = p; break; }
+    }
+    
+    // 设备匹配（模糊搜索）
+    let matchedDevices: any[] = [];
+    if (description.length >= 2) {
+      matchedDevices = await this.prisma.device.findMany({
+        where: {
+          OR: [
+            { name: { contains: description, mode: 'insensitive' } },
+            { location: { contains: description, mode: 'insensitive' } },
+            { code: { contains: description, mode: 'insensitive' } },
+          ],
+        },
+        select: { id: true, code: true, name: true, location: true, status: true },
+        take: 5,
+      });
+    }
+    
+    // 推荐处理人（根据当前工单负载）
+    const technicians = await this.prisma.user.findMany({
+      where: { role: 'TECHNICIAN', isActive: true },
+      select: { id: true, username: true, realName: true },
+    });
+    
+    const techLoads = await Promise.all(
+      technicians.map(async (t: any) => {
+        const count = await this.prisma.ticket.count({
+          where: { assigneeId: t.id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
+        });
+        return { ...t, activeTickets: count };
+      }),
+    );
+    techLoads.sort((a: any, b: any) => a.activeTickets - b.activeTickets);
+    
+    return {
+      type,
+      priority,
+      matchedDevices,
+      suggestedAssignee: techLoads.length > 0 ? techLoads[0] : null,
+      allTechnicians: techLoads,
+    };
+  }
+
+  // ========== 智能搜索（自然语言解析）==========
+  private parseSmartQuery(keyword: string) {
+    const q = keyword.toLowerCase();
+    const filters: any = {};
+    
+    // 状态关键词
+    const statusMap: Record<string, string> = {
+      '待处理': 'PENDING', '待接单': 'PENDING', '未指派': 'PENDING',
+      '已指派': 'ASSIGNED', '处理中': 'IN_PROGRESS', '进行中': 'IN_PROGRESS',
+      '已完成': 'COMPLETED', '已关闭': 'CLOSED', '已完结': 'CLOSED',
+    };
+    for (const [k, v] of Object.entries(statusMap)) {
+      if (q.includes(k)) { filters.status = v; break; }
+    }
+    
+    // 类型关键词
+    const typeMap: Record<string, string> = {
+      '故障': 'FAULT_REPAIR', '维修': 'FAULT_REPAIR',
+      '维护': 'REGULAR_MAINT', '巡检': 'INSPECTION',
+      '紧急': 'EMERGENCY', '升级': 'UPGRADE',
+      '新建': 'NEW_BUILD', '建设': 'NEW_BUILD',
+    };
+    for (const [k, v] of Object.entries(typeMap)) {
+      if (q.includes(k)) { filters.type = v; break; }
+    }
+    
+    // 优先级关键词
+    if (q.includes('紧急') || q.includes('urgent')) filters.priority = 'URGENT';
+    else if (q.includes('高优先') || q.includes('重要')) filters.priority = 'HIGH';
+    
+    return filters;
+}
+
   async completeStep(id: string, step: number, data: any, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');

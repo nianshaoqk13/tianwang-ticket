@@ -19,6 +19,8 @@ export const ticketApi = {
   reopen: (id: string, reason: string) => apiPost(`/tickets/${id}/reopen`, { reason }),
   addComment: (id: string, data: any) => apiPost(`/tickets/${id}/comments`, data),
   getLogs: (id: string) => apiGet(`/tickets/${id}/logs`),
+  batchClaim: (ids: string[]) => apiPost('/tickets/batch-claim', { ids }),
+  suggest: (description: string) => apiPost('/tickets/suggest', { description }),
 };
 
 export const deviceApi = {
