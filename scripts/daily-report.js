@@ -260,7 +260,7 @@ async function main() {
     prisma.ticket.findMany({ where: { createdAt: { gte: start, lt: end } }, include: { assignee: { select: { realName: true } }, creator: { select: { realName: true } }, device: { select: { code: true, name: true, location: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.ticket.findMany({ where: { closedAt: { gte: start, lt: end } }, include: { assignee: { select: { realName: true } } } }),
     prisma.ticket.groupBy({ by: ['status'], _count: true }),
-    prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['CLOSED', 'COMPLETED'] } } }),
+    prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['CLOSED', 'COMPLETED'] }, type: { not: 'NEW_BUILD' } } }),
     prisma.ticket.count({ where: { helpNeeded: true, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } } }),
     prisma.ticket.findMany({ where: { status: { in: ['ASSIGNED', 'IN_PROGRESS'] }, createdAt: { lt: new Date(Date.now() - 48*3600000) } }, include: { assignee: { select: { realName: true } } }, orderBy: { createdAt: 'asc' } }),
     prisma.device.count({ where: { category: { name: { notIn: ['2025天网新建', '天网新建2026'] } } } }),

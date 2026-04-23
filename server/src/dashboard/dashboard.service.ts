@@ -25,9 +25,9 @@ export class DashboardService {
       this.prisma.ticket.count({ where: { status: 'CLOSED' } }),
       this.prisma.ticket.count({ where: { createdAt: { gte: today } } }),
       this.prisma.ticket.count({ where: { createdAt: { gte: thisMonth } } }),
-      this.prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['COMPLETED', 'CLOSED'] } } }),
+      this.prisma.ticket.count({ where: { priority: 'URGENT', status: { notIn: ['COMPLETED', 'CLOSED'] }, type: { not: 'NEW_BUILD' } } }),
       this.prisma.ticket.count({ where: { status: 'PENDING_REVIEW' } }),
-      this.prisma.ticket.count({ where: { status: 'REOPENED' } }),
+      this.prisma.ticket.count({ where: { status: 'REOPENED', type: { not: 'NEW_BUILD' } } }),
       this.prisma.device.findMany({ select: { status: true, categoryId: true, category: { select: { name: true, level: true, parent: { select: { name: true } } } } } }),
       this.prisma.ticket.findMany({
         where: { status: 'CLOSED', updatedAt: { gte: thisMonth } },
@@ -278,8 +278,8 @@ export class DashboardService {
   async ticketAging() {
     const now = dayjs();
     const activeTickets = await this.prisma.ticket.findMany({
-      where: { status: { notIn: ['CLOSED', 'COMPLETED'] } },
-      select: { createdAt: true, priority: true, status: true, assignee: { select: { realName: true } } },
+      where: { status: { notIn: ['CLOSED', 'COMPLETED'] }, type: { not: 'NEW_BUILD' } },
+      select: { createdAt: true, priority: true, status: true, type: true, assignee: { select: { realName: true } } },
     });
 
     // Aging buckets: <1h, 1-4h, 4-8h, 8-24h, 1-3d, >3d
