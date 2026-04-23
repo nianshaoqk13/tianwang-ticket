@@ -40,6 +40,7 @@
 .sb-num { font-size: 40rpx; font-weight: 700; display: block; }
 .sb-orange { color: #fa8c16; }
 .sb-blue { color: #1890ff; }
+.sb-cyan { color: #13c2c2; }
 .sb-red { color: #f5222d; }
 .sb-purple { color: #722ed1; }
 .sb-label { font-size: 22rpx; color: #8c8c8c; margin-top: 4rpx; }

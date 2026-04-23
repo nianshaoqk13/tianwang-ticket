@@ -206,4 +206,17 @@ export class TicketsController {
       throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
     }
   }
+
+  @Post('smart-dispatch')
+  @ApiOperation({ summary: '智能派单' })
+  async smartDispatch(@Body() body: { assigneeIds: string[] }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', 403);
+    try {
+      const data = await this.ticketsService.smartDispatch(body.assigneeIds);
+      return { code: 0, data, message: '智能派单完成' };
+    } catch (e) {
+      throw new HttpException(e.message, 400);
+    }
+  }
+
 }

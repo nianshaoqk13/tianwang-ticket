@@ -69,6 +69,10 @@ Page({
     this.setData({ selectedMap });
   },
 
+  getSelectedCount() {
+    return Object.keys(this.data.selectedMap).filter(id => this.data.selectedMap[id] > 0).length;
+  },
+
   // 提交退还申请
   async submitReturn() {
     const selectedMap = this.data.selectedMap;

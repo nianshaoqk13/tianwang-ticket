@@ -28,6 +28,7 @@
         <el-form-item style="float: right">
           <el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
           <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
+          <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
           <el-button @click="showImport = true"><el-icon><Upload /></el-icon> 导入</el-button>
         </el-form-item>
       </el-form>
@@ -90,6 +91,83 @@
       </template>
     </el-dialog>
 
+    <!-- 智能派单弹窗 -->
+    <el-dialog v-model="dispatchVisible" title="⚡ 智能派单" width="680px" :close-on-click-modal="false">
+      <div v-if="!dispatchResult">
+        <div style="margin-bottom: 16px; padding: 14px; background: linear-gradient(135deg, #fff7e6, #fff1f0); border-radius: 10px; border: 1px solid #ffd591">
+          <div style="font-weight: 600; color: #d46b08; margin-bottom: 8px">🤖 智能分配策略</div>
+          <div style="font-size: 13px; color: #8c6800">
+            根据各区域工单数量，按技术员当前工作量均衡分配。优先分配紧急工单，同区域工单尽量分配给同一技术员。
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px; font-weight: 600; color: #1a1a2e">
+          选择参与派单的技术员 <span style="color: #8c8c8c; font-weight: 400; font-size: 12px">（至少选1人）</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px">
+          <div
+            v-for="tech in technicians" :key="tech.id"
+            @click="toggleDispatchTech(tech.id)"
+            :style="{
+              padding: '10px 18px', borderRadius: '10px', cursor: 'pointer', border: '2px solid',
+              borderColor: dispatchSelected.includes(tech.id) ? '#1890ff' : '#e8e8e8',
+              background: dispatchSelected.includes(tech.id) ? '#e6f7ff' : '#fff',
+              transition: 'all 0.2s'
+            }"
+          >
+            <div style="display: flex; align-items: center; gap: 8px">
+              <div :style="{
+                width: '20px', height: '20px', borderRadius: '4px', border: '2px solid',
+                borderColor: dispatchSelected.includes(tech.id) ? '#1890ff' : '#d9d9d9',
+                background: dispatchSelected.includes(tech.id) ? '#1890ff' : '#fff',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: '12px'
+              }">{{ dispatchSelected.includes(tech.id) ? '✓' : '' }}</div>
+              <span style="font-weight: 600">{{ tech.realName }}</span>
+              <el-tag size="small" type="info">{{ tech.activeTickets || 0 }} 单</el-tag>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="dispatchSelected.length > 0" style="padding: 12px; background: #f6ffed; border-radius: 8px; border: 1px solid #b7eb8f">
+          <div style="font-size: 13px; color: #389e0d">
+            已选 {{ dispatchSelected.length }} 人 · 待分配工单将按工作量均衡分配
+          </div>
+        </div>
+      </div>
+
+      <div v-else>
+        <div style="text-align: center; padding: 20px 0">
+          <div style="font-size: 48px; margin-bottom: 12px">✅</div>
+          <div style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 8px">派单完成</div>
+          <div style="color: #8c8c8c">共 {{ dispatchResult.total }} 个工单，成功分配 {{ dispatchResult.assigned }} 个</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0">
+          <div v-for="(info, id) in dispatchResult.byAssignee" :key="id"
+            style="padding: 12px; background: #f0f5ff; border-radius: 8px; text-align: center">
+            <div style="font-weight: 600; color: #1890ff; font-size: 16px">{{ info.count }}</div>
+            <div style="font-size: 13px; color: #595959">{{ info.name }}</div>
+          </div>
+        </div>
+
+        <div v-if="dispatchResult.byRegion" style="margin-top: 12px">
+          <div style="font-size: 13px; font-weight: 600; color: #8c8c8c; margin-bottom: 8px">按区域</div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <el-tag v-for="(count, region) in dispatchResult.byRegion" :key="region" effect="plain">
+              {{ region }}: {{ count }} 个
+            </el-tag>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <el-button @click="dispatchVisible = false">{{ dispatchResult ? '关闭' : '取消' }}</el-button>
+        <el-button v-if="!dispatchResult" type="warning" @click="executeSmartDispatch" :loading="dispatchLoading" :disabled="dispatchSelected.length === 0">
+          🚀 执行派单
+        </el-button>
+      </template>
+    </el-dialog>
+
     <!-- 导入弹窗 -->
     <el-dialog v-model="showImport" title="自适应批量导入工单" width="560px">
       <div style="margin-bottom:16px; padding:12px; background:#f0f9ff; border-radius:8px; border:1px solid #bae6fd">
@@ -148,6 +226,12 @@ const assignLoading = ref(false);
 const assigneeId = ref('');
 const technicians = ref<any[]>([]);
 let currentTicket: any = null;
+
+// 智能派单
+const dispatchVisible = ref(false);
+const dispatchLoading = ref(false);
+const dispatchSelected = ref<string[]>([]);
+const dispatchResult = ref<any>(null);
 
 // 状态选项（去掉待审核）
 const statusOptions = [
@@ -235,6 +319,37 @@ async function confirmAssign() {
     await ticketApi.assign(currentTicket.id, assigneeId.value);
     ElMessage.success('指派成功'); assignVisible.value = false; loadData();
   } finally { assignLoading.value = false; }
+}
+
+// 智能派单
+function openSmartDispatch() {
+  dispatchSelected.value = [];
+  dispatchResult.value = null;
+  dispatchVisible.value = true;
+  if (!technicians.value.length) {
+    userApi.technicians().then(r => technicians.value = r.data);
+  }
+}
+
+function toggleDispatchTech(id: string) {
+  const idx = dispatchSelected.value.indexOf(id);
+  if (idx >= 0) dispatchSelected.value.splice(idx, 1);
+  else dispatchSelected.value.push(id);
+}
+
+async function executeSmartDispatch() {
+  if (dispatchSelected.value.length === 0) return ElMessage.warning('请至少选择一个技术员');
+  dispatchLoading.value = true;
+  try {
+    const res = await ticketApi.smartDispatch(dispatchSelected.value);
+    dispatchResult.value = res.data;
+    ElMessage.success('智能派单完成！');
+    loadData();
+  } catch (e: any) {
+    ElMessage.error(e.message || '派单失败');
+  } finally {
+    dispatchLoading.value = false;
+  }
 }
 
 function downloadTemplate() {

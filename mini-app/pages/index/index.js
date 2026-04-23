@@ -4,7 +4,7 @@ const app = getApp();
 Page({
   data: {
     userInfo: null,
-    stats: { pending: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0, active: 0 },
+    stats: { pending: 0, assigned: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0, active: 0 },
     deviceStats: { total: 0, online: 0, fault: 0, onlineRate: 0 },
     recentTickets: [],
     loading: false,
@@ -50,6 +50,7 @@ Page({
       this.setData({
         stats: {
           pending: (d.tickets && d.tickets.pending) || 0,
+          assigned: (d.tickets && d.tickets.assigned) || 0,
           inProgress: (d.tickets && d.tickets.inProgress) || 0,
           urgent: (d.tickets && d.tickets.urgent) || 0,
           pendingReview: (d.tickets && d.tickets.pendingReview) || 0,

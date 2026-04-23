@@ -26,6 +26,11 @@
       <text class="sb-label">待处理</text>
     </view>
     <view class="sb-divider"></view>
+    <view class="sb-item" bindtap="goToTicketList" data-status="ASSIGNED">
+      <text class="sb-num sb-cyan">{{stats.assigned}}</text>
+      <text class="sb-label">已指派</text>
+    </view>
+    <view class="sb-divider"></view>
     <view class="sb-item" bindtap="goToTicketList" data-status="IN_PROGRESS">
       <text class="sb-num sb-blue">{{stats.inProgress}}</text>
       <text class="sb-label">处理中</text>

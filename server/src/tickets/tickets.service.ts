@@ -1003,4 +1003,87 @@ export class TicketsService {
     };
   }
 
+
+  // ========== 智能派单 ==========
+  async smartDispatch(assigneeIds: string[]) {
+    const pendingTickets = await this.prisma.ticket.findMany({
+      where: { status: 'PENDING', assigneeId: null },
+      include: {
+        device: { select: { id: true, name: true, code: true, location: true, longitude: true, latitude: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    if (pendingTickets.length === 0) throw new Error('没有待分配的工单');
+    if (!assigneeIds || assigneeIds.length === 0) throw new Error('请选择至少一个技术员');
+
+    const workloads = await Promise.all(
+      assigneeIds.map(async (id) => {
+        const active = await this.prisma.ticket.count({
+          where: { assigneeId: id, status: { in: ['ASSIGNED', 'IN_PROGRESS'] } },
+        });
+        const user = await this.prisma.user.findUnique({ where: { id }, select: { id: true, realName: true } });
+        return { id, realName: user?.realName || '未知', activeTickets: active };
+      }),
+    );
+
+    const regionGroups: Record<string, typeof pendingTickets> = {};
+    pendingTickets.forEach(t => {
+      const region = t.device?.location || '未分配';
+      if (!regionGroups[region]) regionGroups[region] = [];
+      regionGroups[region].push(t);
+    });
+
+    const assignments: { ticketId: string; assigneeId: string; assigneeName: string; ticketNo: string; region: string }[] = [];
+    const assigneeMap = new Map(workloads.map(w => [w.id, { ...w }]));
+    const sortedRegions = Object.entries(regionGroups).sort((a, b) => b[1].length - a[1].length);
+
+    for (const [region, tickets] of sortedRegions) {
+      tickets.sort((a, b) => {
+        if (a.priority === 'URGENT' && b.priority !== 'URGENT') return -1;
+        if (b.priority === 'URGENT' && a.priority !== 'URGENT') return 1;
+        return a.createdAt.getTime() - b.createdAt.getTime();
+      });
+
+      for (const ticket of tickets) {
+        const sorted = Array.from(assigneeMap.values()).sort((a, b) => a.activeTickets - b.activeTickets);
+        const chosen = sorted[0];
+        assignments.push({ ticketId: ticket.id, assigneeId: chosen.id, assigneeName: chosen.realName, ticketNo: ticket.ticketNo, region });
+        chosen.activeTickets++;
+      }
+    }
+
+    const results = [];
+    for (const a of assignments) {
+      try {
+        await this.prisma.ticket.update({
+          where: { id: a.ticketId },
+          data: { assigneeId: a.assigneeId, status: 'ASSIGNED' },
+        });
+        const ticket = await this.prisma.ticket.findUnique({ where: { id: a.ticketId }, select: { deviceId: true } });
+        if (ticket?.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+        results.push({ ...a, status: 'success' });
+      } catch (e) {
+        results.push({ ...a, status: 'failed', error: e.message });
+      }
+    }
+
+    const summary: Record<string, { name: string; count: number }> = {};
+    results.forEach(r => {
+      if (r.status === 'success') {
+        if (!summary[r.assigneeId]) summary[r.assigneeId] = { name: r.assigneeName, count: 0 };
+        summary[r.assigneeId].count++;
+      }
+    });
+
+    return {
+      total: pendingTickets.length,
+      assigned: results.filter(r => r.status === 'success').length,
+      failed: results.filter(r => r.status === 'failed').length,
+      byRegion: Object.fromEntries(Object.entries(regionGroups).map(([k, v]) => [k, v.length])),
+      byAssignee: summary,
+      details: results,
+    };
+  }
+
 }

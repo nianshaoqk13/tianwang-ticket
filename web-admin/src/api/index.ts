@@ -6,6 +6,7 @@ export const authApi = {
 };
 
 export const ticketApi = {
+  smartDispatch: (assigneeIds: string[]) => apiPost('/tickets/smart-dispatch', { assigneeIds }),
   csvTemplate: () => apiGet('/tickets/csv-template'),
   importCsv: (d: any) => apiPost('/tickets/import', d),
   list: (params?: any) => apiGet('/tickets', params),
