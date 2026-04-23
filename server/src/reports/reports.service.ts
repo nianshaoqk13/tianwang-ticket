@@ -100,9 +100,16 @@ export class ReportsService {
       },
     });
 
+    // 协助工单查询
+    const allTicketsWithHelpers = await this.prisma.ticket.findMany({
+      where: { ...dateFilter, helperIds: { not: null } },
+      select: { id: true, helperIds: true, status: true },
+    });
+
     const employeeStats = technicians.map((emp) => {
       const assigned = emp.assignedTickets;
       const created = emp.createdTickets;
+      const helpedTickets = allTicketsWithHelpers.filter(t => (t.helperIds || '').split(',').filter(Boolean).includes(emp.id));
       const completed = assigned.filter((t) => ['COMPLETED', 'CLOSED'].includes(t.status));
       const inProgress = assigned.filter((t) => t.status === 'IN_PROGRESS');
       const pending = assigned.filter((t) => ['PENDING', 'ASSIGNED'].includes(t.status));
@@ -118,7 +125,7 @@ export class ReportsService {
 
       return {
         id: emp.id, realName: emp.realName, role: emp.role, department: emp.department, phone: emp.phone,
-        totalAssigned: assigned.length, totalCreated: created.length,
+        totalAssigned: assigned.length, totalCreated: created.length, helpedCount: helpedTickets.length,
         completed: completed.length, inProgress: inProgress.length, pending: pending.length,
         urgent: urgent.length, completionRate: rate, avgProcessHours: avgHours,
       };
@@ -140,7 +147,13 @@ export class ReportsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    const header = '工单号,标题,类型,优先级,状态,设备编号,设备名称,设备位置,创建人,指派人,创建时间,完成时间';
+    // 获取协助人姓名
+    const allHIds = new Set<string>();
+    tickets.forEach(t => { if (t.helperIds) t.helperIds.split(',').filter(Boolean).forEach(id => allHIds.add(id)); });
+    const helperUsers = allHIds.size > 0 ? await this.prisma.user.findMany({ where: { id: { in: Array.from(allHIds) } }, select: { id: true, realName: true } }) : [];
+    const helperNameMap = new Map(helperUsers.map(u => [u.id, u.realName]));
+
+    const header = '工单号,标题,类型,优先级,状态,设备编号,设备名称,设备位置,创建人,指派人,协助人,创建时间,完成时间';
     const rows = tickets.map((t) => [
       t.ticketNo,
       '"' + (t.title || '').replace(/"/g, '""') + '"',
@@ -149,6 +162,7 @@ export class ReportsService {
       this.statusMap[t.status] || t.status,
       t.device?.code || '', t.device?.name || '', t.device?.location || '',
       t.creator?.realName || '', t.assignee?.realName || '',
+      t.helperIds ? t.helperIds.split(',').filter(Boolean).map(id => helperNameMap.get(id) || id).join('+') : '',
       dayjs(t.createdAt).format('YYYY-MM-DD HH:mm'),
       t.completedAt ? dayjs(t.completedAt).format('YYYY-MM-DD HH:mm') : '',
     ].join(','));
@@ -157,10 +171,10 @@ export class ReportsService {
 
   async exportEmployeesCsv(range: string, startDate?: string, endDate?: string) {
     const data = await this.employeeReport(range, startDate, endDate);
-    const header = '姓名,角色,部门,电话,分配工单数,创建工单数,已完成,处理中,待处理,紧急工单,完成率(%),平均处理时长(小时)';
+    const header = '姓名,角色,部门,电话,分配工单数,创建工单数,协助工单数,已完成,处理中,待处理,紧急工单,完成率(%),平均处理时长(小时)';
     const rows = data.employees.map((e) => [
       e.realName, this.roleMap[e.role] || e.role, e.department || '', e.phone || '',
-      e.totalAssigned, e.totalCreated, e.completed, e.inProgress, e.pending, e.urgent,
+      e.totalAssigned, e.totalCreated, e.helpedCount, e.completed, e.inProgress, e.pending, e.urgent,
       e.completionRate, e.avgProcessHours,
     ].join(','));
     return [header, ...rows].join('\n');
