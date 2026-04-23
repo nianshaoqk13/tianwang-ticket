@@ -192,12 +192,19 @@ export class DashboardService {
       ),
     );
 
+    // 协助工单统计
+    const ticketsWithHelpers = await this.prisma.ticket.findMany({
+      where: { helperIds: { not: null }, status: { in: ['IN_PROGRESS', 'ASSIGNED'] } },
+      select: { helperIds: true },
+    });
+
     return technicians.map((t, i) => ({
       id: t.id,
       realName: t.realName,
       activeTickets: t._count.assignedTickets,
       closedTickets: closedCounts[i],
       inProgressTickets: completedCounts[i],
+      helpedTickets: ticketsWithHelpers.filter(tk => (tk.helperIds || '').split(',').includes(t.id)).length,
     }));
   }
 
