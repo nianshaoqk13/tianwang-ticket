@@ -27,11 +27,7 @@ Page({
     
     myId: '',
     userInfo: null,
-    solutionOptions: [
-      '无电-空开跳闸', '无电-线路断开', '无电-线路短路',
-      '无电-电表欠费', '无电-其他（请填写）',
-      '链路问题-光猫红灯', '链路问题-其他（请填写）',
-    ],
+    solutionOptions: [],
     solutionIndex: -1,
     showCustomSolution: false,
     customSolution: '',
@@ -45,6 +41,7 @@ Page({
   onLoad(options) {
     this.setData({ myId: app.globalData.userInfo?.id || '', userInfo: app.globalData.userInfo || {} });
     this._requestCameraAuth();
+    this.loadSolutions();
     if (options.id) {
       this.ticketId = options.id;
       this.loadDetail();
@@ -257,6 +254,18 @@ Page({
     });
   },
 
+  loadSolutions() {
+    app.request({ url: '/solutions' }).then(res => {
+      const templates = (res.data || []).map(t => t.name);
+      // Add "其他" option at the end
+      templates.push('其他（请填写）');
+      this.setData({ solutionOptions: templates });
+    }).catch(() => {
+      // Fallback to basic options
+      this.setData({ solutionOptions: ['无电-空开跳闸', '无电-线路断开', '链路问题-已修复', '其他（请填写）'] });
+    });
+  },
+
   onSolutionInput(e) {
     this.setData({ solutionText: e.detail.value });
   },
@@ -432,7 +441,8 @@ Page({
 
   onSolutionChange(e) {
     const idx = e.detail.value;
-    const isCustom = this.data.solutionOptions[idx].includes('其他');
+    const selected = this.data.solutionOptions[idx] || '';
+    const isCustom = selected.includes('其他');
     this.setData({
       solutionIndex: idx,
       showCustomSolution: isCustom,

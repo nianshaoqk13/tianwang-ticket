@@ -120,6 +120,7 @@ const allMenuItems = [
       { path: '/reports/employees', title: '员工报表' },
     ],
   },
+  { path: '/solutions', title: '处理方案', icon: 'Document', roles: ['ADMIN', 'MANAGER'] },
   {
     path: '/users', title: '员工管理', icon: 'User', roles: ['ADMIN', 'MANAGER'],
     children: [

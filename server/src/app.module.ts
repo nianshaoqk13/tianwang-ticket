@@ -13,6 +13,7 @@ import { DeviceCategoriesModule } from './device-categories/device-categories.mo
 import { ReportsModule } from './reports/reports.module';
 import { InventoryModule } from './inventory/inventory.module';
 import { ExpenseModule } from './expense/expense.module';
+import { SolutionsModule } from './solutions/solutions.module';
 import { PermissionsController } from './permissions.controller';
 import { EventsGateway } from './common/events.gateway';
 import { TilesController } from './tiles.controller';
@@ -40,6 +41,7 @@ import { AuthController } from './auth/auth.controller';
     ReportsModule,
     InventoryModule,
     ExpenseModule,
+    SolutionsModule,
   ],
   controllers: [TilesController, HealthController, LogsController, PermissionsController, LocationController],
   providers: [PrismaService, EventsGateway],

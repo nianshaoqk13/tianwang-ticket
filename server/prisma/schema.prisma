@@ -515,3 +515,16 @@ model ExpenseItem {
 
   @@map("expense_items")
 }
+
+model SolutionTemplate {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  category  String   @default("other")
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("solution_templates")
+}
+

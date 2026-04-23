@@ -145,3 +145,12 @@ export const expenseApi = {
   monthlyReport: (params?: any) => apiGet('/expenses/monthly-report', params),
   categories: () => apiGet('/expenses/categories'),
 };
+
+// 处理方案模板
+export const solutionApi = {
+  list: () => apiGet('/solutions'),
+  listAll: () => apiGet('/solutions/all'),
+  create: (data: any) => apiPost('/solutions', data),
+  update: (id: string, data: any) => apiPut('/solutions/' + id, data),
+  delete: (id: string) => apiDelete('/solutions/' + id),
+};
