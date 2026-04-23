@@ -426,3 +426,29 @@ L.Icon.Default.mergeOptions({
 **根因：** 原始Excel数据录入错误，前导1多打
 **修复：** 手动修正为106.x
 **教训：** 批量导入时应自动检测坐标异常（经度>130或<95，纬度>45或<20），导入后跑一次异常检查脚本
+
+### 坑 47：微信地图原生组件遮挡（2026-04-23）
+**症状：** 普通view放在地图上方用z-index无效，搜索栏/筛选栏点不了
+**根因：** 微信`<map>`是原生组件，渲染层级高于所有web view
+**cover-view方案：** 可以浮在地图上但CSS支持极差（无flex/圆角/阴影），改了全乱
+**修复：** 地图不全屏(50vh)，其他元素放在地图外面用普通view
+**教训：** 需要浮在地图上的简单文字用cover-view，复杂UI必须放地图外面
+
+### 坑 48：WeChat dataset传复杂对象丢失（2026-04-23）
+**症状：** `data-device="{item}"` 后 dataset.device 为undefined或字符串
+**根因：** 部分微信版本不支持dataset传复杂对象
+**修复：** 改传索引 `data-idx="{index}"`，JS中从数组取
+**教训：** WeChat dataset只传简单类型（string/number），不传对象
+
+### 坑 49：Prisma db push 会删除不在schema中的列（2026-04-23）
+**症状：** prisma db push 提示 "drop column step3_remark, step4_remark"
+**根因：** 这两个列在数据库中存在但不在schema.prisma中定义
+**修复：** 这些列本来就没用（service中未使用），允许删除
+**教训：** prisma db push --accept-data-loss 前检查warning，确认要删的列是否真的没用
+
+### 坑 50：地图全屏时元素遮挡的最佳实践（2026-04-23）
+**方案对比：**
+1. 全屏地图 + z-index → ❌ 原生组件遮挡
+2. 全屏地图 + cover-view → ❌ 样式支持差
+3. 地图50vh + 普通view上下排列 → ✅ 最终方案
+**教训：** 微信小程序中涉及地图的页面，优先考虑流式布局而非全屏覆盖

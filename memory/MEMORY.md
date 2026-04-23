@@ -1860,6 +1860,75 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - **坐标异常检测**：经度>140 或 纬度>55 的设备应自动标记异常
 - **el-tag 颜色映射**：新增分类时记得更新 catTypeMap
 
-*最后更新: 2026-04-23 14:32 GMT+8*
-*Git HEAD: 0dd30dc
-*系统状态: 后端在线，设备照片功能+看板修复+筛选优化已上线
+
+
+---
+
+## 📋 2026-04-23 Session 工作汇总（14:34-15:09 GMT+8）
+
+**Commits: 63b2b60 → c7d9ed3 → e9603cf → bea4085 → 1ee08df → 48dc648 → aa26f74 → 378cc28** — 8 commits
+
+### 做了什么
+
+#### 1. Web端步骤详情弹窗
+- Detail.vue 添加缺失的 `showStepDetail()` 方法
+- 点击建设工单步骤条弹出详情弹窗（基础/放线/立杆/安装调试）
+
+#### 2. Step1 新增支臂/法兰/箱子方向字段
+- Prisma schema: Ticket 新增 step1BracketType/step1FlangeType/step1BoxDirection
+- tickets.service.ts: completeStep case1 处理新字段
+- 小程序 ticket-steps: Step1 表单新增 3 个 picker
+- Web Detail.vue: 弹窗和统计行显示新字段
+
+#### 3. 设备状态逻辑重构（关键）
+- **旧逻辑**：PENDING→FAULT，有指派→MAINTENANCE，无工单→ONLINE
+- **新逻辑**：有非建设工单→FAULT，仅有建设工单→OFFLINE(待新建)，无工单→ONLINE
+- 用户需求：新建工单不算故障，单独归类"待新建"
+- 批量修复数据库：451台→FAULT，最终 63台FAULT + 420台OFFLINE + 1371台ONLINE
+
+#### 4. 离线→待新建 全局替换
+- 小程序+Web 全部12个文件，"离线"改为"待新建"
+
+#### 5. 转单功能（三端联动）
+- 后端：POST /tickets/:id/transfer（含操作日志+WebSocket通知）
+- Web端：工单详情页新增转单按钮+弹窗（管理员/主管可见）
+
+#### 6. 小程序地图修复（3轮迭代）
+- MAX_MARKERS 500→5000，全量显示1854台设备
+- 搜索 data-device→data-idx 修复对象丢失+300ms防抖
+- cover-view方案失败（样式全乱）→ 改为流式布局（搜索栏→筛选栏→地图50vh→面板→状态栏）
+- 最终方案：普通 view + 地图不占满全屏，彻底解决遮挡问题
+
+#### 7. 小程序上传
+- v2.8.0: 设备状态三分离+转单
+- v2.8.1: 地图全量显示+搜索防抖
+- v2.8.2: cover-view（失败）
+- v2.8.3: 流式布局（最终方案）
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/prisma/schema.prisma | 新增3个step1字段 |
+| server/src/tickets/tickets.service.ts | syncDeviceStatus重构+transfer方法+step1新字段 |
+| server/src/tickets/tickets.controller.ts | transfer路由 |
+| web-admin/src/views/tickets/Detail.vue | showStepDetail+转单按钮+step1字段显示 |
+| web-admin/src/api/index.ts | transfer API |
+| web-admin/src/views/dashboard/Index.vue | 离线→待新建 |
+| web-admin/src/views/map/Index.vue | 离线→待新建 |
+| web-admin/src/views/devices/List.vue | 离线→待新建 |
+| mini-app/pages/map/map.js | MAX_MARKERS+搜索修复 |
+| mini-app/pages/map/map.wxml | 流式布局重写 |
+| mini-app/pages/map/map.wxss | 普通流式CSS |
+| mini-app/pages/ticket-steps/* | step1新字段 |
+| mini-app/pages/device-list/* | 离线→待新建 |
+| mini-app/pages/device-detail/* | 离线→待新建 |
+
+### 踩坑教训
+- **微信地图是原生组件**：普通view用z-index没用，会被地图盖住
+- **cover-view限制极大**：不支持flex/border-radius/box-shadow等，改了全乱
+- **最终方案**：地图不占满全屏，其他元素用普通view放在地图外面
+- **WeChat dataset传复杂对象**：`data-device="{{item}}"` 在部分版本会丢失，改用 `data-idx` + 数组查找
+- **设备状态同步**：用户期望"有工单=故障"，但建设工单要单独归类
+*最后更新: 2026-04-23 15:09 GMT+8*
+*Git HEAD: 378cc28
+*系统状态: 后端在线，设备状态三分离+转单功能+地图修复已上线
