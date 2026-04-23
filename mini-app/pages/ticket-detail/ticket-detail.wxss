@@ -216,7 +216,7 @@
 
 .complete-panel-close {
   font-size: 36rpx;
-  color: #bfbfbf;
+  color: #999;
   padding: 8rpx;
 }
 
@@ -257,7 +257,7 @@
 
 .picker-arrow {
   font-size: 22rpx;
-  color: #bfbfbf;
+  color: #999;
 }
 
 .input-field {

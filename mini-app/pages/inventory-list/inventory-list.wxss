@@ -27,7 +27,7 @@
 .item-code { font-size: 24rpx; color: #8c8c8c; margin-top: 4rpx; display: block; }
 .item-stock { font-size: 28rpx; font-weight: 600; color: #52c41a; }
 .stock-low { color: #f5222d; }
-.item-spec { font-size: 24rpx; color: #bfbfbf; margin-top: 8rpx; display: block; }
+.item-spec { font-size: 24rpx; color: #999; margin-top: 8rpx; display: block; }
 .item-bottom { margin-top: 16rpx; display: flex; justify-content: flex-end; }
 
 /* 数量控制 */
@@ -66,4 +66,4 @@
   padding: 14rpx 28rpx; white-space: nowrap;
 }
 
-.empty-state { text-align: center; padding: 80rpx 0; color: #bfbfbf; font-size: 28rpx; }
+.empty-state { text-align: center; padding: 80rpx 0; color: #999; font-size: 28rpx; }

@@ -44,4 +44,4 @@
   padding: 14rpx 28rpx; white-space: nowrap;
 }
 
-.empty-state { text-align: center; padding: 80rpx 0; color: #bfbfbf; font-size: 28rpx; }
+.empty-state { text-align: center; padding: 80rpx 0; color: #999; font-size: 28rpx; }

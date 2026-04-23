@@ -58,7 +58,7 @@
 }
 .photo-add-icon { font-size: 48rpx; margin-bottom: 4rpx; }
 .photo-add-text { font-size: 22rpx; color: #8c8c8c; }
-.photo-hint { font-size: 24rpx; color: #bfbfbf; display: block; margin-top: 8rpx; }
+.photo-hint { font-size: 24rpx; color: #999; display: block; margin-top: 8rpx; }
 
 /* 底部按钮 */
 .bottom-actions {

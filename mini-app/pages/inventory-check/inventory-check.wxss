@@ -95,3 +95,5 @@
   font-size: 22rpx;
   color: #8c8c8c;
 }
+
+.picker-arrow { font-size: 24rpx; color: #999; }

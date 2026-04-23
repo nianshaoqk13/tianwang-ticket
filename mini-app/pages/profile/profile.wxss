@@ -172,7 +172,7 @@
 
 .menu-arrow {
   font-size: 32rpx;
-  color: #bfbfbf;
+  color: #999;
 }
 
 /* 弹窗 */

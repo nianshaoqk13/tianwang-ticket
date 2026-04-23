@@ -136,7 +136,7 @@
   justify-content: space-between;
   align-items: center;
 }
-.picker-arrow { font-size: 24rpx; color: #909399; }
+.picker-arrow { font-size: 24rpx; color: #999; }
 
 /* 照片 */
 .photo-list {

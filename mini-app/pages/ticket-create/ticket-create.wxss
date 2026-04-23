@@ -161,7 +161,7 @@
 
 .picker-arrow {
   font-size: 22rpx;
-  color: #bfbfbf;
+  color: #999;
 }
 
 /* 提示框 */

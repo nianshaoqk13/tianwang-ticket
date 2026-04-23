@@ -103,7 +103,7 @@
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.08);
 }
 .picker-item.active { background: #1890ff; color: #fff; }
-.picker-arrow { font-size: 18rpx; opacity: 0.6; }
+.picker-arrow { font-size: 18rpx; color: #999; }
 
 /* 数量提示 */
 .count-hint {
