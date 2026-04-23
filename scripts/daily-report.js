@@ -98,6 +98,39 @@ async function generateXlsx(data) {
     ws.views = [{ state: 'frozen', ySplit: 1 }];
   }
 
+  // Sheet 0: 今日完结工单（所有关闭工单+处理方案，方便发运营商）
+  const ws0 = wb.addWorksheet('今日完结工单', { properties: { tabColor: { argb: 'FF52C41A' } } });
+  const cols0 = [
+    { label: '工单号', key: 'ticketNo', width: 18 }, { label: '标题', key: 'title', width: 30 },
+    { label: '类型', key: 'type', width: 12 }, { label: '处理方案', key: 'solution', width: 35 },
+    { label: '区域', key: 'region', width: 10 }, { label: '项目', key: 'project', width: 14 },
+    { label: '设备编号', key: 'deviceCode', width: 14 }, { label: '设备位置', key: 'deviceLocation', width: 22 },
+    { label: '设备IP', key: 'deviceIp', width: 15 },
+    { label: '指派人', key: 'assignee', width: 10 }, { label: '创建人', key: 'creator', width: 10 },
+    { label: '创建时间', key: 'createdAt', width: 18 }, { label: '完成时间', key: 'closedAt', width: 18 },
+    { label: '耗时(h)', key: 'hours', width: 10 },
+  ];
+  styleHeader(ws0, cols0);
+  data.closedTickets.forEach(t => {
+    const region = t.device?.category?.parent?.name || '';
+    const project = t.device?.category?.name || '';
+    const h = hoursBetween(t.createdAt, t.closedAt);
+    const isLink = (t.solution || '').startsWith('链路');
+    const r = ws0.addRow({
+      ticketNo: t.ticketNo, title: t.title, type: TYPE_MAP[t.type] || t.type,
+      solution: t.solution || '（未填）',
+      region, project,
+      deviceCode: t.device?.code || '', deviceLocation: t.device?.location || '', deviceIp: t.device?.ipAddress || '',
+      assignee: t.assignee?.realName || '', creator: t.creator?.realName || '',
+      createdAt: fmt(t.createdAt), closedAt: fmt(t.closedAt), hours: h,
+    });
+    // 链路问题行高亮紫色
+    if (isLink) {
+      r.getCell('solution').font = { color: { argb: 'FF722ED1' }, bold: true };
+      r.eachCell(c => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF9F0FF' } }; });
+    }
+  });
+
   // Sheet 1: 工单明细（全部工单）
   const ws1 = wb.addWorksheet('工单明细', { properties: { tabColor: { argb: '1890FF' } } });
   const cols1 = [
@@ -310,6 +343,34 @@ async function generateWord(data) {
     ], spacing: { after: 100 } }));
   });
 
+  // 今日完结工单
+  if (data.closedTickets.length > 0) {
+    children.push(new Paragraph({ children: [new TextRun({ text: `完结工单（${data.closedTickets.length} 单）`, bold: true, size: 28 })], spacing: { before: 200, after: 200 } }));
+    // Group by solution prefix
+    const byType = {};
+    data.closedTickets.forEach(t => {
+      const sol = t.solution || '未填';
+      const prefix = sol.split('-')[0].split('—')[0].trim();
+      if (!byType[prefix]) byType[prefix] = [];
+      byType[prefix].push(t);
+    });
+    Object.entries(byType).sort((a,b) => b[1].length - a[1].length).forEach(([prefix, tickets]) => {
+      children.push(new Paragraph({ children: [
+        new TextRun({ text: `▎${prefix}`, bold: true, size: 22, color: prefix === '链路问题' ? '722ED1' : '1890FF' }),
+        new TextRun({ text: `（${tickets.length}单）`, size: 22, color: '8C8C8C' }),
+      ], spacing: { before: 160, after: 80 } }));
+      tickets.slice(0, 10).forEach(t => {
+        children.push(new Paragraph({ children: [
+          new TextRun({ text: `• ${t.ticketNo}`, bold: true, size: 20 }),
+          new TextRun({ text: ` ${t.title}`, size: 20 }),
+          new TextRun({ text: ` → ${t.solution || '未填'}`, size: 20, color: (t.solution||'').startsWith('链路') ? '722ED1' : '52C41A' }),
+          new TextRun({ text: ` (${t.assignee?.realName || '?'})`, size: 20, color: '8C8C8C' }),
+        ], spacing: { after: 40 } }));
+      });
+      if (tickets.length > 10) children.push(new Paragraph({ children: [new TextRun({ text: `  ...共 ${tickets.length} 单`, size: 20, color: 'BFBFBF' })], spacing: { after: 40 } }));
+    });
+  }
+
   // 二、各项目在线率
   if (data.projectRates.length > 0) {
     children.push(new Paragraph({ children: [new TextRun({ text: '二、各项目在线率', bold: true, size: 28 })], spacing: { before: 400, after: 200 } }));
@@ -491,6 +552,7 @@ async function main() {
   }
 
   const data = {
+    closedTickets: closedTk,
     allTickets: allTk, projectRates, techStats, overdueTickets: overdueTk,
     linkIssues, helpTickets, devices: eff, monthlyStats,
     newCount, closedCount, active, urgent, helpNeeded, overdueCount: overdueTk.length,

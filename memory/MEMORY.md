@@ -1522,3 +1522,59 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 | scripts/daily-report.js | 链路问题明细查询+XLSX/Word/MD输出 |
 
 *最后更新: 2026-04-24 00:36 GMT+8*
+
+## 📋 2026-04-24 Session 工作汇总（00:27-00:49 GMT+8）
+
+**Commits: e4eb158 → 829b313**
+
+### 做了什么
+
+#### 1. 早报改 10:00
+- OpenClaw cron 早报 08:00 → 10:00，晚报 18:00 不变
+
+#### 2. 处理方案模板管理（CRUD）
+- 新增 Prisma model SolutionTemplate（id/name/category/sortOrder/isActive）
+- 新增后端 SolutionsModule：GET/POST/PUT/DELETE /api/solutions
+- Web管理端新增「处理方案」页面：分类筛选（链路/电力/设备/其他）、增删改查、启用禁用
+- 小程序 ticket-detail 提交完成时从 API 动态加载方案列表，不再硬编码
+- 预置 17 个方案模板
+
+#### 3. 报表全面升级（8 Sheet）
+- Sheet1 工单明细（18列：含区域/项目/设备IP/耗时/是否超时）
+- Sheet2 各项目在线率（9列：含区域/维护中/有效设备）
+- Sheet3 技术员工作量（10列：含待审核/平均耗时）
+- Sheet4 超时工单（11列：含区域/项目/设备信息）
+- Sheet5 链路问题明细（13列）
+- Sheet6 协助工单（9列）
+- Sheet7 设备状态明细（11列：全部有效设备）
+- Sheet8 月度统计（仅月报，按区域-项目分组）
+- 所有表格含区域+项目列，XLSX 表头带自动筛选
+
+#### 4. 月报定时任务
+- 每月 28-31 日 18:30 自动发送月报
+- node scripts/daily-report.js monthly
+- 包含月度按区域-项目统计
+
+#### 5. 微信用户僵尸账号修复 🔴
+- **问题**：每次微信绑定系统账号后，临时 wx_ 账号只是被禁用(isActive=false)而非删除，导致僵尸账号越积越多
+- **修复1**：bindWxAccount 中改为直接 prisma.user.delete() 删除临时 wx_ 账号
+- **修复2**：wxLogin 中新增检查——如果有同 openid 的禁用账号，直接复用(isActive=true)而非创建新账号
+- **清理**：删除数据库中所有 isActive=false 的 wx_ 账号
+- **根因**：之前设计时考虑「保留数据」所以用禁用，但 wx_ 临时账号没有实际业务数据，应该直接删除
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/prisma/schema.prisma | 新增 SolutionTemplate model |
+| server/src/solutions/* | 新增3个文件（module/controller/service）|
+| server/src/app.module.ts | 注册 SolutionsModule |
+| server/src/auth/auth.service.ts | 微信绑定删除+复用逻辑 |
+| web-admin/src/views/solutions/Index.vue | 处理方案管理页面 |
+| web-admin/src/router/index.ts | 新增 solutions 路由 |
+| web-admin/src/layouts/MainLayout.vue | 新增处理方案菜单 |
+| web-admin/src/api/index.ts | 新增 solutionApi |
+| mini-app/pages/ticket-detail/ticket-detail.js | 方案从API加载 |
+| scripts/daily-report.js | 全面重写（8 Sheet+月报）|
+
+*最后更新: 2026-04-24 00:49 GMT+8*
+*Git HEAD: 829b313*

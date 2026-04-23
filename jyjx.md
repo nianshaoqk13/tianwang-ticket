@@ -492,3 +492,12 @@ L.Icon.Default.mergeOptions({
 **症状**：只有 ADMIN/MANAGER 能审批，无法扩展
 **修复**：改为检查 permission 配置项，通过权限组管理控制
 **教训**：权限控制用 permission 配置，不用 role 硬编码
+
+### 坑 35：微信临时账号应删除而非禁用（2026-04-24 新增）
+**症状：** 员工列表中不断出现「微信用户」，禁用后仍然占位，越积越多
+**根因：** bindWxAccount 绑定成功后，将临时 wx_ 账号设为 isActive=false（禁用），而非删除。这些账号没有关联业务数据（无工单/库存/报销），禁用毫无意义
+**修复：** 
+1. bindWxAccount 改为 prisma.user.delete() 直接删除临时 wx_ 账号
+2. wxLogin 新增检查：如果有同 openid 的禁用账号，复用而非新建
+3. 定期清理：DELETE FROM users WHERE username LIKE 'wx_%' AND is_active = false
+**教训：** 临时/自动生成的账号，如果没有业务数据关联，绑定到真实账号后应该直接删除，不要「以防万一」留着
