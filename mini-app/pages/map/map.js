@@ -96,7 +96,12 @@ Page({
   },
 
   async _loadMarkers() {
-    this.setData({ loading:true, showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    this.setData({ loading:true });
+    // Only close panel if this is a filter change (not initial load while panel is closed)
+    if (this.data.showDevicePanel) {
+      this._resetHighlight();
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    }
     this._lastSelectedIdx = -1;
     const params = { lightweight:'1' };
     if (this.data.filterStatus) params.status = this.data.filterStatus;
@@ -203,6 +208,7 @@ Page({
   },
 
   onRegionChange(e) {
+    // Only react to scale changes, and only rebuild if crossing the clustering threshold
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
@@ -210,15 +216,17 @@ Page({
       ctx.getScale({
         success: (r) => {
           const ns = r.scale || this.data.scale;
-          if (ns !== this.data.scale) {
-            this.setData({ scale: ns });
-            if (this._rawDevices.length > 0) {
-              this.setData({ markers: this._buildMarkers(this._rawDevices) });
-            }
+          const oldScale = this.data.scale;
+          if (ns === oldScale) return;
+          // Only rebuild markers if crossing the clustering threshold
+          const crossed = (oldScale >= MIN_ZOOM_INDIVIDUAL) !== (ns >= MIN_ZOOM_INDIVIDUAL);
+          this.setData({ scale: ns });
+          if (crossed && this._rawDevices.length > 0) {
+            this.setData({ markers: this._buildMarkers(this._rawDevices) });
           }
         },
       });
-    }, 300);
+    }, 500);
   },
 
   _highlightMarker(idx) {
@@ -252,8 +260,12 @@ Page({
   },
 
   async _openPanel(device, markerIdx) {
-    this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     if (markerIdx !== undefined) this._highlightMarker(markerIdx);
+    // Only move map if panel was not already open (prevents jump when switching devices)
+    const wasOpen = this.data.showDevicePanel;
+    if (!wasOpen) {
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    }
     if (device.latitude && device.longitude) {
       this.setData({ latitude:Number(device.latitude), longitude:Number(device.longitude), scale:17 });
     }
@@ -364,7 +376,18 @@ Page({
 
   onClosePanel() { this._resetHighlight(); this.setData({showDevicePanel:false,selectedDevice:null,deviceFields:[],panelRefPhoto:'',panelPowerPhoto:''}); },
   onPanelDetail() { if(this.data.selectedDevice) wx.navigateTo({url:'/pages/device-detail/device-detail?id='+this.data.selectedDevice.id}); },
-  onPanelTicket() { const d=this.data.selectedDevice; if(d) wx.navigateTo({url:'/pages/ticket-create/ticket-create?deviceId='+d.id+'&deviceName='+d.name}); },
+  onPanelTicket() {
+    const d = this.data.selectedDevice;
+    if (!d) return;
+    // Check for active ticket (PENDING/ASSIGNED/IN_PROGRESS/PENDING_REVIEW/REOPENED)
+    const tickets = d.tickets || [];
+    const active = tickets.find(t => ['PENDING','ASSIGNED','IN_PROGRESS','PENDING_REVIEW','REOPENED'].includes(t.status));
+    if (active) {
+      wx.navigateTo({url:'/pages/ticket-detail/ticket-detail?id='+active.id});
+    } else {
+      wx.navigateTo({url:'/pages/ticket-create/ticket-create?deviceId='+d.id+'&deviceName='+d.name});
+    }
+  },
   onNavigate() { const d=this.data.selectedDevice; if(d&&d.latitude) wx.openLocation({latitude:Number(d.latitude),longitude:Number(d.longitude),name:d.name,scale:18}); },
 
   onLocate() {
