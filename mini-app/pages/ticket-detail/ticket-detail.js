@@ -258,7 +258,6 @@ Page({
   loadSolutions() {
     app.request({ url: '/solutions' }).then(res => {
       const items = res.data || [];
-      // Build flat list with category prefix for display
       const catEmoji = { link: '🔗', power: '⚡', device: '📹', other: '📋' };
       const catName = { link: '链路问题', power: '电力问题', device: '设备故障', other: '其他' };
       const grouped = {};
@@ -267,14 +266,14 @@ Page({
         if (!grouped[cat]) grouped[cat] = [];
         grouped[cat].push(t.name);
       });
-      // Build display names (with emoji) and value names (without)
+      // Build selectable options (no __category__ separators)
       const displayNames = [];
       const valueNames = [];
       Object.keys(grouped).forEach(cat => {
-        displayNames.push(catEmoji[cat] + ' ' + (catName[cat] || cat));
-        valueNames.push('__category__');  // separator
+        const emoji = catEmoji[cat] || '📋';
+        const label = catName[cat] || cat;
         grouped[cat].forEach(name => {
-          displayNames.push('  ' + name);
+          displayNames.push(emoji + ' [' + label + '] ' + name);
           valueNames.push(name);
         });
       });
@@ -284,7 +283,7 @@ Page({
     }).catch(() => {
       this.setData({
         solutionOptions: ['无电-空开跳闸', '无电-线路断开', '链路问题-已修复', '其他（请填写）'],
-        solutionDisplayOptions: ['⚡ 电力问题', '  无电-空开跳闸', '  无电-线路断开', '🔗 链路问题', '  链路问题-已修复', '📝 其他（请填写）'],
+        solutionDisplayOptions: ['⚡ [电力问题] 无电-空开跳闸', '⚡ [电力问题] 无电-线路断开', '🔗 [链路问题] 链路问题-已修复', '📝 其他（请填写）'],
       });
     });
   },

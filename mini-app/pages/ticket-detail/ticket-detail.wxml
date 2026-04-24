@@ -149,9 +149,9 @@
     <!-- 处理方案选择 -->
     <view class="form-item">
       <text class="form-label">处理方案</text>
-      <picker mode="selector" range="{{solutionOptions}}" bindchange="onSolutionChange">
+      <picker mode="selector" range="{{solutionDisplayOptions}}" bindchange="onSolutionChange">
         <view class="picker-field">
-          {{solutionIndex >= 0 ? solutionOptions[solutionIndex] : '请选择处理方案'}}
+          {{solutionIndex >= 0 ? solutionDisplayOptions[solutionIndex] : '请选择处理方案'}}
           <text class="picker-arrow">▼</text>
         </view>
       </picker>
