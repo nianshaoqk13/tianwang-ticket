@@ -24,7 +24,12 @@
         </div>
         <div class="filter-group">
           <label class="filter-label">日期</label>
-          <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" style="width: 240px" size="default" />
+          <div style="display:flex;align-items:center;gap:8px">
+            <el-date-picker v-model="filters.dateRange" type="daterange" range-separator="-" start-placeholder="开始" end-placeholder="结束" value-format="YYYY-MM-DD" style="width: 240px" size="default" />
+            <div class="quick-dates">
+              <el-button v-for="q in quickDates" :key="q.label" :type="activeQuick === q.label ? 'primary' : ''" link size="small" @click="applyQuickDate(q)">{{ q.label }}</el-button>
+            </div>
+          </div>
         </div>
         <div class="filter-group">
           <label class="filter-label">搜索</label>
@@ -328,6 +333,23 @@ const closeSolution = ref('');
 const closeTicketId = ref('');
 const tickets = ref<any[]>([]);
 const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any });
+const activeQuick = ref('');
+const quickDates = [
+  { label: '今天', getRange: () => { const d = new Date(); const s = fmt(d); return [s, s]; } },
+  { label: '昨天', getRange: () => { const d = new Date(); d.setDate(d.getDate()-1); const s = fmt(d); return [s, s]; } },
+  { label: '本周', getRange: () => { const d = new Date(); const day = d.getDay() || 7; d.setDate(d.getDate()-day+1); return [fmt(d), fmt(new Date())]; } },
+  { label: '上周', getRange: () => { const d = new Date(); const day = d.getDay() || 7; d.setDate(d.getDate()-day-6); const e = new Date(d); e.setDate(e.getDate()+6); return [fmt(d), fmt(e)]; } },
+  { label: '本月', getRange: () => { const d = new Date(); d.setDate(1); return [fmt(d), fmt(new Date())]; } },
+  { label: '上月', getRange: () => { const d = new Date(); d.setMonth(d.getMonth()-1); d.setDate(1); const e = new Date(d.getFullYear(), d.getMonth()+1, 0); return [fmt(d), fmt(e)]; } },
+  { label: '近7天', getRange: () => { const d = new Date(); d.setDate(d.getDate()-6); return [fmt(d), fmt(new Date())]; } },
+  { label: '近30天', getRange: () => { const d = new Date(); d.setDate(d.getDate()-29); return [fmt(d), fmt(new Date())]; } },
+];
+function fmt(d: Date) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function applyQuickDate(q: any) {
+  if (activeQuick.value === q.label) { activeQuick.value = ''; filters.dateRange = null; }
+  else { activeQuick.value = q.label; filters.dateRange = q.getRange(); }
+  pagination.page = 1; loadData();
+}
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const assignVisible = ref(false);
 const assignLoading = ref(false);
@@ -406,6 +428,7 @@ async function loadData() {
 function search() { pagination.page = 1; loadData(); }
 function resetFilters() {
   Object.assign(filters, { status: '', type: '', priority: '', keyword: '', dateRange: null });
+  activeQuick.value = '';
   pagination.page = 1;
   loadData();
 }
@@ -672,4 +695,10 @@ onMounted(() => {
 .import-result-ok { background: #dcfce7; border: 1px solid #86efac; }
 
 .image-ocr-preview { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 12px; }
+
+/* 快捷日期 */
+.quick-dates { display: flex; gap: 2px; flex-wrap: nowrap; }
+.quick-dates .el-button { font-size: 12px; padding: 4px 6px; color: #8c8c8c; }
+.quick-dates .el-button:hover { color: #1890ff; }
+.quick-dates .el-button--primary { color: #1890ff; font-weight: 600; }
 </style>
