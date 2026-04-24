@@ -1,120 +1,153 @@
 <!--pages/ticket-create/ticket-create.wxml-->
-<view class="container" bindtap="hideSearch">
-  <view class="card">
-    <!-- 设备标题搜索 -->
-    <view class="form-item">
-      <text class="form-label">工单标题 *</text>
-      <view class="search-wrap">
-        <input
-          class="input-field"
-          placeholder="输入设备名称或编号搜索"
-          value="{{searchKeyword}}"
-          bindinput="onTitleInput"
-          maxlength="100"
-        />
-        <view wx:if="{{selectedDevice}}" class="selected-device">
-          <text class="device-tag">✓ {{selectedDevice.name}} ({{selectedDevice.code}})</text>
-          <text class="clear-btn" bindtap="clearDevice">✕</text>
-        </view>
-        <view wx:if="{{selectedDevice}}" class="device-info-card">
-          <view class="device-info-row">
-            <text class="device-info-label">编号</text>
-            <text class="device-info-value">{{selectedDevice.code}}</text>
+<view class="page" bindtap="hideSearch">
+  <!-- 设备选择卡片 -->
+  <view class="section-card">
+    <view class="section-header">
+      <text class="section-icon">📹</text>
+      <text class="section-title">关联设备</text>
+    </view>
+    <view class="search-wrap">
+      <view class="search-field">
+        <text class="field-icon">🔍</text>
+        <input class="field-input" placeholder="输入设备名称或编号搜索" value="{{searchKeyword}}" bindinput="onTitleInput" maxlength="100" />
+        <text wx:if="{{searchKeyword && !selectedDevice}}" class="field-clear" bindtap="clearDevice">✕</text>
+      </view>
+      <!-- 搜索结果下拉 -->
+      <view wx:if="{{showSearchPanel && searchResults.length > 0}}" class="search-dropdown">
+        <view wx:for="{{searchResults}}" wx:key="id" class="dropdown-item" data-idx="{{index}}" bindtap="onSelectDevice">
+          <view class="dropdown-left">
+            <view class="device-status-dot dot-{{item.status ? item.status.toLowerCase() : 'online'}}"></view>
+            <text class="dropdown-name">{{item.name}}</text>
           </view>
-          <view class="device-info-row" wx:if="{{selectedDevice.location}}">
-            <text class="device-info-label">位置</text>
-            <text class="device-info-value">{{selectedDevice.location}}</text>
-          </view>
-          <view class="device-info-row" wx:if="{{selectedDevice.model}}">
-            <text class="device-info-label">型号</text>
-            <text class="device-info-value">{{selectedDevice.model}}</text>
-          </view>
-          <view class="device-info-row" wx:if="{{selectedDevice.ipAddress}}">
-            <text class="device-info-label">IP</text>
-            <text class="device-info-value">{{selectedDevice.ipAddress}}</text>
-          </view>
-          <view class="device-info-row">
-            <text class="device-info-label">状态</text>
-            <text class="device-info-value device-status-{{selectedDevice.status}}">{{selectedDevice.status === 'ONLINE' ? '在线' : selectedDevice.status === 'OFFLINE' ? '待新建' : selectedDevice.status === 'FAULT' ? '故障' : selectedDevice.status === 'MAINTENANCE' ? '维护中' : selectedDevice.status}}</text>
-          </view>
-        </view>
-        <view wx:if="{{showSearchPanel && searchResults.length > 0}}" class="search-panel">
-          <view
-            wx:for="{{searchResults}}"
-            wx:key="id"
-            class="search-item"
-            data-idx="{{index}}"
-            bindtap="onSelectDevice"
-          >
-            <text class="search-name">{{item.name}}</text>
-            <text class="search-code">{{item.code}}</text>
-          </view>
+          <text class="dropdown-code">{{item.code}}</text>
         </view>
       </view>
     </view>
 
-    <view class="form-item">
-      <text class="form-label">工单类型</text>
-      <picker mode="selector" range="{{typeOptions}}" range-key="label" bindchange="onTypeChange">
-        <view class="picker-field">
-          {{typeOptions[typeIndex].label}}
-          <text class="picker-arrow">▼</text>
+    <!-- 已选设备信息 -->
+    <view wx:if="{{selectedDevice}}" class="device-card">
+      <view class="device-card-header">
+        <view class="device-status-pill pill-{{selectedDevice.status ? selectedDevice.status.toLowerCase() : 'online'}}">
+          {{selectedDevice.status === 'ONLINE' ? '在线' : selectedDevice.status === 'OFFLINE' ? '待新建' : selectedDevice.status === 'FAULT' ? '故障' : selectedDevice.status === 'MAINTENANCE' ? '维护中' : selectedDevice.status}}
         </view>
-      </picker>
-    </view>
-
-    <view class="form-item">
-      <text class="form-label">优先级</text>
-      <picker mode="selector" range="{{priorityOptions}}" range-key="label" bindchange="onPriorityChange">
-        <view class="picker-field">
-          {{priorityOptions[priorityIndex].label}}
-          <text class="picker-arrow">▼</text>
+        <text class="device-clear" bindtap="clearDevice">更换 ✕</text>
+      </view>
+      <text class="device-card-name">{{selectedDevice.name}}</text>
+      <view class="device-card-grid">
+        <view class="device-card-item" wx:if="{{selectedDevice.code}}">
+          <text class="item-label">编号</text>
+          <text class="item-value">{{selectedDevice.code}}</text>
         </view>
-      </picker>
-    </view>
-
-    <view class="form-item">
-      <text class="form-label">负责人</text>
-      <picker mode="selector" range="{{users}}" range-key="realName" bindchange="onAssigneeChange" value="{{assigneeIndex}}">
-        <view class="picker-field">
-          {{assigneeIndex >= 0 ? users[assigneeIndex].realName : '请选择负责人（可选）'}}
-          <text class="picker-arrow">▼</text>
+        <view class="device-card-item" wx:if="{{selectedDevice.location}}">
+          <text class="item-label">位置</text>
+          <text class="item-value">{{selectedDevice.location}}</text>
         </view>
-      </picker>
-    </view>
-
-    <view wx:if="{{form.type === 'NEW_BUILD'}}" class="tip-box">
-      <text>建设工单创建后将进入4步流程：基础 → 放线 → 立杆 → 设备安装调试</text>
-    </view>
-
-    <view class="form-item">
-      <text class="form-label">问题描述 *</text>
-      <textarea
-        class="input-field desc-field"
-        placeholder="请详细描述问题现象或建设需求"
-        value="{{form.description}}"
-        bindinput="onDescriptionInput"
-      />
-    </view>
-
-    <view class="form-item">
-      <text class="form-label">现场照片</text>
-      <view class="photo-list">
-        <view wx:for="{{photos}}" wx:key="*this" class="photo-item">
-          <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
-          <text class="photo-del" data-idx="{{index}}" bindtap="removePhoto">✕</text>
+        <view class="device-card-item" wx:if="{{selectedDevice.model}}">
+          <text class="item-label">型号</text>
+          <text class="item-value">{{selectedDevice.model}}</text>
         </view>
-        <view wx:if="{{photos.length < 9}}" class="photo-btn" bindtap="takePhoto">
-          <text class="photo-btn-icon">📷</text>
-          <text class="photo-btn-text">拍照</text>
+        <view class="device-card-item" wx:if="{{selectedDevice.ipAddress}}">
+          <text class="item-label">IP</text>
+          <text class="item-value">{{selectedDevice.ipAddress}}</text>
         </view>
       </view>
     </view>
   </view>
 
-  <button class="btn-primary submit-btn" loading="{{submitting}}" bindtap="handleSubmit">
-    提交工单
-  </button>
+  <!-- 昨日工单提示 -->
+  <view wx:if="{{yesterdayHint}}" class="hint-card">
+    <view class="hint-header">
+      <text class="hint-icon">💡</text>
+      <text class="hint-title">该设备昨日有工单记录</text>
+    </view>
+    <text class="hint-desc">已自动参考上次回单内容填充描述</text>
+  </view>
+
+  <!-- 工单信息卡片 -->
+  <view class="section-card">
+    <view class="section-header">
+      <text class="section-icon">📝</text>
+      <text class="section-title">工单信息</text>
+    </view>
+
+    <!-- 工单标题 -->
+    <view class="form-item">
+      <text class="form-label">工单标题 <text class="required">*</text></text>
+      <input class="input-field" placeholder="请输入工单标题" value="{{form.title}}" bindinput="onTitleInput" />
+    </view>
+
+    <!-- 类型 & 优先级 并排 -->
+    <view class="form-row">
+      <view class="form-item flex-1">
+        <text class="form-label">类型</text>
+        <picker mode="selector" range="{{typeOptions}}" range-key="label" bindchange="onTypeChange">
+          <view class="picker-field">
+            <text>{{typeOptions[typeIndex].label}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+      <view class="form-item flex-1">
+        <text class="form-label">优先级</text>
+        <picker mode="selector" range="{{priorityOptions}}" range-key="label" bindchange="onPriorityChange">
+          <view class="picker-field">
+            <text>{{priorityOptions[priorityIndex].label}}</text>
+            <text class="picker-arrow">▾</text>
+          </view>
+        </picker>
+      </view>
+    </view>
+
+    <!-- 负责人 -->
+    <view class="form-item">
+      <text class="form-label">负责人</text>
+      <picker mode="selector" range="{{users}}" range-key="realName" bindchange="onAssigneeChange" value="{{assigneeIndex}}">
+        <view class="picker-field">
+          <text>{{assigneeIndex >= 0 ? users[assigneeIndex].realName : '自动分配或手动选择'}}</text>
+          <text class="picker-arrow">▾</text>
+        </view>
+      </picker>
+    </view>
+
+    <!-- 建设工单提示 -->
+    <view wx:if="{{form.type === 'NEW_BUILD'}}" class="tip-box tip-info">
+      <text class="tip-icon">ℹ️</text>
+      <text class="tip-text">建设工单创建后将进入4步流程：基础 → 放线 → 立杆 → 安装调试</text>
+    </view>
+
+    <!-- 问题描述 -->
+    <view class="form-item">
+      <text class="form-label">问题描述 <text class="required">*</text></text>
+      <textarea class="input-field textarea" placeholder="请详细描述问题现象或建设需求" value="{{form.description}}" bindinput="onDescriptionInput" auto-height maxlength="2000" />
+      <text class="char-count">{{form.description.length || 0}}/2000</text>
+    </view>
+  </view>
+
+  <!-- 现场照片卡片 -->
+  <view class="section-card">
+    <view class="section-header">
+      <text class="section-icon">📷</text>
+      <text class="section-title">现场照片</text>
+      <text class="section-extra">{{photos.length}}/9</text>
+    </view>
+    <view class="photo-grid">
+      <view wx:for="{{photos}}" wx:key="*this" class="photo-item">
+        <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
+        <view class="photo-remove" data-idx="{{index}}" bindtap="removePhoto">✕</view>
+      </view>
+      <view wx:if="{{photos.length < 9}}" class="photo-add" bindtap="takePhoto">
+        <text class="photo-add-icon">📷</text>
+        <text class="photo-add-text">拍照</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 提交按钮 -->
+  <view class="submit-section">
+    <button class="submit-btn {{(!form.title || !form.description) ? 'disabled' : ''}}" loading="{{submitting}}" bindtap="handleSubmit">
+      提交工单
+    </button>
+  </view>
 
   <!-- 隐藏的Canvas用于水印 -->
   <canvas type="2d" id="wm-canvas" style="width: 400px; height: 300px; position: fixed; left: -9999px; top: 0;" />

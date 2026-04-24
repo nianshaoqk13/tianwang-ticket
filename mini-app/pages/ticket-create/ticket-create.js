@@ -34,6 +34,7 @@ Page({
     ],
     photos: [],
     submitting: false,
+    yesterdayHint: false,
     // 负责人
     users: [],
     assigneeIndex: -1,
@@ -144,6 +145,7 @@ Page({
       'form.description': desc,
       showSearchPanel: false,
       searchKeyword: device.name,
+      yesterdayHint: false,
     });
     if (this._cachedWmInfo) this._cachedWmInfo.deviceName = device.name || '';
     // 查询昨日工单并自动填充
@@ -152,10 +154,10 @@ Page({
 
   _checkYesterdayTickets: function(deviceId) {
     var that = this;
-    if (!deviceId) return;
+    if (!deviceId) { that.setData({ yesterdayHint: false }); return; }
     app.request({ url: '/tickets/yesterday-tickets', data: { deviceId: deviceId } }).then(function(res) {
       var tickets = res.data || [];
-      if (tickets.length === 0) return;
+      if (tickets.length === 0) { that.setData({ yesterdayHint: false }); return; }
       var parts = [];
       for (var i = 0; i < tickets.length; i++) {
         var t = tickets[i];
@@ -175,13 +177,14 @@ Page({
         } else {
           that.setData({ 'form.description': currentDesc + appendix });
         }
+        that.setData({ yesterdayHint: true });
         wx.showToast({ title: '已自动填充昨日回单', icon: 'none', duration: 2000 });
       }
     }).catch(function() {});
   },
 
   clearDevice() {
-    this.setData({ selectedDevice: null, 'form.deviceId': '', searchKeyword: '', searchResults: [] });
+    this.setData({ selectedDevice: null, 'form.deviceId': '', searchKeyword: '', searchResults: [], yesterdayHint: false });
     if (this._cachedWmInfo) this._cachedWmInfo.deviceName = '';
   },
 

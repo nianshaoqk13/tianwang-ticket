@@ -286,10 +286,22 @@
 
   <!-- 操作按钮 -->
   <view class="action-bar safe-bottom">
-    <button wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}" class="btn-primary" bindtap="claimTicket">接 单</button>
-    <button wx:if="{{ticket.status === 'PENDING' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="btn-primary" bindtap="showAssign">指派工单</button>
-    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="startTicket">开始处理</button>
-    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="btn-primary" bindtap="goToSteps">继续处理步骤</button>
+    <button wx:if="{{ticket.status === 'PENDING' && !ticket.assigneeId}}" class="action-btn action-claim" bindtap="claimTicket">
+      <text class="action-btn-icon">✋</text>
+      <text>接 单</text>
+    </button>
+    <button wx:if="{{ticket.status === 'PENDING' && userInfo && userInfo.role !== 'TECHNICIAN'}}" class="action-btn action-assign" bindtap="showAssign">
+      <text class="action-btn-icon">👤</text>
+      <text>指派工单</text>
+    </button>
+    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}" class="action-btn action-start" bindtap="startTicket">
+      <text class="action-btn-icon">▶</text>
+      <text>开始处理</text>
+    </button>
+    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="action-btn action-start" bindtap="goToSteps">
+      <text class="action-btn-icon">📋</text>
+      <text>继续处理步骤</text>
+    </button>
   </view>
 </view>
 
