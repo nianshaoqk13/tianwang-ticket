@@ -63,6 +63,16 @@ export class TicketsService {
     if (type) where.type = type;
     if (deviceId) where.deviceId = deviceId;
     if (assigneeId) where.assigneeId = assigneeId;
+    if (query.creatorOrAssignee) {
+      // Filter: tickets created by me OR assigned to me
+      const uid = query.creatorOrAssignee;
+      const baseOR = where.OR || [];
+      where.AND = [
+        ...(where.AND || []),
+        { OR: [...baseOR.length ? baseOR.map(c => ({ AND: [c] })) : [], { creatorId: uid }, { assigneeId: uid }] },
+      ];
+      delete where.OR;
+    }
     if (keyword) {
       const keywordOR = [
         { title: { contains: keyword, mode: 'insensitive' } },

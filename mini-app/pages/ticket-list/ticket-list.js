@@ -58,16 +58,25 @@ Page({
 
     try {
       const reqData = { page, pageSize: this.data.pageSize };
-      if (this.data.filters.status === 'CLAIMABLE') {
+      const st = this.data.filters.status;
+      const myId = app.globalData.userInfo?.id || '';
+      if (st === 'CLAIMABLE') {
+        // 可接单：全局，所有待处理未指派
         reqData.status = 'PENDING';
         reqData.claimable = '1';
-      } else if (this.data.filters.status === 'MINE') {
-        reqData.assigneeId = app.globalData.userInfo?.id || '';
-      } else if (this.data.filters.status === 'NEW_BUILD') {
-        reqData.type = 'NEW_BUILD';
-      } else if (this.data.filters.status) {
-        reqData.status = this.data.filters.status;
+      } else if (st && st !== '') {
+        // 具体状态：只看自己的（指派给我的 + 我创建的）
+        if (st === 'MINE') {
+          reqData.assigneeId = myId;
+        } else if (st === 'NEW_BUILD') {
+          reqData.type = 'NEW_BUILD';
+          reqData.creatorOrAssignee = myId;
+        } else {
+          reqData.status = st;
+          reqData.creatorOrAssignee = myId;
+        }
       }
+      // 全部（st为空）：不额外限制，用后端默认的可见范围
       if (this.data.filters.keyword) reqData.keyword = this.data.filters.keyword;
 
       const res = await app.request({
