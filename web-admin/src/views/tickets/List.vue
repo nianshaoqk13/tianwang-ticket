@@ -40,6 +40,7 @@
         <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
         <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
         <el-button @click="showImport = true"><el-icon><Upload /></el-icon> 导入</el-button>
+        <el-button type="danger" @click="showImageImport = true"><el-icon><Camera /></el-icon> 图片识别</el-button>
         <el-button type="success" @click="handleExport" style="margin-left: auto"><el-icon><Download /></el-icon> 导出</el-button>
       </div>
     </el-card>
@@ -198,6 +199,67 @@
         <el-button v-else type="primary" @click="importResult=null; importFile=null; importFileList=[]">继续导入</el-button>
       </template>
     </el-dialog>
+
+    <!-- 图片识别导入弹窗 -->
+    <el-dialog v-model="showImageImport" title="📸 图片识别导入工单" width="900px" :close-on-click-modal="false">
+      <div v-if="!ocrResult">
+        <div class="import-tip">
+          <div class="import-tip-title">📸 上传监控截图</div>
+          <div class="import-tip-desc">支持从监控平台导出的设备状态截图，自动识别设备编号、故障状态等信息。<br/>识别后可预览并选择性创建工单。</div>
+        </div>
+        <el-upload drag :auto-upload="false" :limit="1" accept="image/*" :on-change="onOcrFileChange" :file-list="ocrFileList" style="margin-top:16px">
+          <el-icon style="font-size:48px;color:#c0c4cc"><Camera /></el-icon>
+          <div style="margin-top:8px">拖拽或点击上传监控截图</div>
+        </el-upload>
+        <div style="margin-top:16px;text-align:right">
+          <el-button @click="showImageImport=false">取消</el-button>
+          <el-button type="primary" @click="handleOcrRecognize" :loading="ocrLoading">
+            {{ ocrLoading ? '识别中...' : '开始识别' }}
+          </el-button>
+        </div>
+      </div>
+
+      <div v-else>
+        <div style="display:flex;gap:16px;margin-bottom:16px">
+          <div style="flex:1">
+            <div style="font-weight:600;margin-bottom:8px">📊 识别结果</div>
+            <div style="font-size:13px;color:#64748b">
+              共识别 <b>{{ ocrResult.totalDevices }}</b> 台设备，
+              其中 <b style="color:#ef4444">{{ ocrResult.faultDevices }}</b> 台标记故障
+            </div>
+          </div>
+          <el-button size="small" @click="ocrResult=null;ocrFileList=[];ocrFile=null">重新上传</el-button>
+        </div>
+
+        <el-table :data="ocrResult.devices" border size="small" max-height="400" @selection-change="onOcrSelectionChange" style="width:100%">
+          <el-table-column type="selection" width="40" />
+          <el-table-column label="设备名称" prop="name" min-width="200" show-overflow-tooltip />
+          <el-table-column label="编号" prop="deviceNo" width="80" />
+          <el-table-column label="在线时长" prop="duration" width="120" />
+          <el-table-column label="状态" width="80">
+            <template #default="{row}">
+              <el-tag v-if="row.isFault" type="danger" size="small" effect="dark">故障</el-tag>
+              <el-tag v-else type="success" size="small">正常</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="备注" prop="remark" width="100" show-overflow-tooltip />
+        </el-table>
+
+        <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <span style="font-size:13px;color:#64748b">已选 {{ ocrSelected.length }} 台</span>
+            <el-button size="small" style="margin-left:12px" @click="ocrSelectFaults">只选故障设备</el-button>
+          </div>
+          <div>
+            <el-button @click="showImageImport=false;ocrResult=null">取消</el-button>
+            <el-button type="primary" @click="handleOcrCreateTickets" :loading="ocrCreating" :disabled="ocrSelected.length===0">
+              {{ ocrCreating ? '创建中...' : '创建 ' + ocrSelected.length + ' 个工单' }}
+            </el-button>
+          </div>
+        </div>
+      </div>
+    </el-dialog>
+
   </div>
 </template>
 
@@ -220,6 +282,15 @@ const importing = ref(false);
 const importResult = ref<any>(null);
 const importFileList = ref<any[]>([]);
 let importFile: File|null = null;
+
+// 图片识别导入
+const showImageImport = ref(false);
+const ocrLoading = ref(false);
+const ocrCreating = ref(false);
+const ocrResult = ref<any>(null);
+const ocrFileList = ref<any[]>([]);
+let ocrFile: File|null = null;
+const ocrSelected = ref<any[]>([]);
 const tickets = ref<any[]>([]);
 const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
@@ -412,6 +483,70 @@ async function handleImport() {
   finally { importing.value = false; }
 }
 
+
+function onOcrFileChange(f: any) {
+  ocrFile = f.raw;
+  ocrFileList.value = [f];
+  ocrResult.value = null;
+}
+
+function onOcrSelectionChange(rows: any[]) {
+  ocrSelected.value = rows;
+}
+
+function ocrSelectFaults() {
+  ocrSelected.value = ocrResult.value?.devices?.filter((d: any) => d.isFault) || [];
+}
+
+async function handleOcrRecognize() {
+  if (!ocrFile) { ElMessage.warning('请选择图片'); return; }
+  ocrLoading.value = true;
+  const fd = new FormData(); fd.append('file', ocrFile);
+  try {
+    const d = await ticketApi.imageImport(fd);
+    if (d.code !== 0) { ElMessage.error(d.message || '识别失败'); return; }
+    ocrResult.value = d.data;
+    // Auto-select fault devices
+    ocrSelected.value = d.data.devices?.filter((x: any) => x.isFault) || [];
+    ElMessage.success(`识别完成: ${d.data.totalDevices} 台设备`);
+  } catch(e: any) { ElMessage.error('识别失败: ' + (e.message || '未知错误')); }
+  finally { ocrLoading.value = false; }
+}
+
+async function handleOcrCreateTickets() {
+  if (ocrSelected.value.length === 0) { ElMessage.warning('请选择要创建工单的设备'); return; }
+  ocrCreating.value = true;
+  let success = 0, failed = 0;
+  for (const dev of ocrSelected.value) {
+    try {
+      const fd = new FormData();
+      fd.append('file', ocrFile!);
+      // Create ticket for each selected device via the regular create API
+      const ticketData = {
+        title: dev.name + ' - 故障维修',
+        description: `设备编号: ${dev.deviceNo}\n在线时长: ${dev.duration}\n备注: ${dev.remark || '从图片识别导入'}`,
+        type: dev.isFault ? 'FAULT_REPAIR' : 'OTHER',
+        priority: dev.isFault ? 'HIGH' : 'NORMAL',
+      };
+      const r = await fetch('/api/tickets', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' },
+        body: JSON.stringify(ticketData),
+      });
+      const d = await r.json();
+      if (d.code === 0) success++; else failed++;
+    } catch { failed++; }
+  }
+  ocrCreating.value = false;
+  ElMessage.success(`创建完成: 成功 ${success} 个${failed > 0 ? '，失败 ' + failed + ' 个' : ''}`);
+  showImageImport.value = false;
+  ocrResult.value = null;
+  ocrFileList.value = [];
+  ocrFile = null;
+  loadData();
+}
+
+
 onMounted(() => {
   const route = useRoute();
   if (route.query.status) filters.status = route.query.status as string;
@@ -496,4 +631,6 @@ onMounted(() => {
 .import-result { margin-top: 16px; padding: 14px; border-radius: 10px; }
 .import-result-warn { background: #fef3c7; border: 1px solid #fcd34d; }
 .import-result-ok { background: #dcfce7; border: 1px solid #86efac; }
+
+.image-ocr-preview { max-width: 100%; max-height: 300px; border-radius: 8px; margin-top: 12px; }
 </style>

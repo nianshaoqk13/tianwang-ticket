@@ -1292,4 +1292,35 @@ export class TicketsService {
       details: results,
     };
   }
+
+  async imageImport(imageBuffer: Buffer) {
+    const fs = require('fs');
+    const path = require('path');
+    const { execSync } = require('child_process');
+    const os = require('os');
+
+    // Save buffer to temp file
+    const tmpFile = path.join(os.tmpdir(), `ocr_${Date.now()}.png`);
+    fs.writeFileSync(tmpFile, imageBuffer);
+
+    try {
+      // Run OCR parser script
+      const scriptPath = path.join('/opt/tianwang-ticket', 'scripts', 'ocr_parser.py');
+      const result = execSync(`python3 "${scriptPath}" "${tmpFile}"`, {
+        timeout: 60000,
+        encoding: 'utf-8',
+        maxBuffer: 1024 * 1024,
+      });
+
+      const parsed = JSON.parse(result);
+      return parsed;
+    } catch (e: any) {
+      this.logger.error('Image OCR failed: ' + e.message);
+      throw new Error('图片识别失败: ' + e.message);
+    } finally {
+      // Clean up temp file
+      try { fs.unlinkSync(tmpFile); } catch {}
+    }
+  }
+
 }

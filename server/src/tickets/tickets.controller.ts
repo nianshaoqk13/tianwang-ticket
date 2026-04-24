@@ -69,6 +69,21 @@ export class TicketsController {
     }
   }
 
+  @Post('image-import')
+  @ApiOperation({ summary: '图片识别导入工单（OCR）' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(FileInterceptor('file'))
+  async imageImport(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    if (!file) throw new HttpException('请选择图片文件', HttpStatus.BAD_REQUEST);
+    try {
+      const data = await this.ticketsService.imageImport(file.buffer);
+      return { code: 0, data };
+    } catch (e: any) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
 @Get(':id')
   @ApiOperation({ summary: '工单详情' })
   async detail(@Param('id') id: string) {
