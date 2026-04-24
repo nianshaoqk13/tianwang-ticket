@@ -52,7 +52,7 @@ export class DashboardService {
       else if (d.status === 'FAULT') devices.fault++;
       else if (d.status === 'MAINTENANCE') devices.maintenance++;
     });
-    devices.onlineRate = devices.total > 0 ? Math.round(devices.online / devices.total * 100) : 0;
+    devices.onlineRate = devices.total > 0 ? parseFloat((devices.online / devices.total * 100).toFixed(2)) : 0;
 
     // 按区域+项目分组在线率
     const projectMap: Record<string, { total: number; online: number; fault: number; offline: number }> = {};
@@ -68,7 +68,7 @@ export class DashboardService {
     });
     const projectRates = Object.entries(projectMap).map(([name, s]) => ({
       name, total: s.total, online: s.online, fault: s.fault, offline: s.offline,
-      onlineRate: s.total > 0 ? Math.round(s.online / s.total * 100) : 0,
+      onlineRate: s.total > 0 ? parseFloat((s.online / s.total * 100).toFixed(2)) : 0,
     })).sort((a, b) => b.total - a.total);
 
     let avgResolveHours = 0;
@@ -378,7 +378,7 @@ export class DashboardService {
         fault,
         offline,
         maintenance,
-        onlineRate: total > 0 ? Math.round(online / total * 100) : 0,
+        onlineRate: total > 0 ? parseFloat((online / total * 100).toFixed(2)) : 0,
       };
     }).filter(p => p.total > 0);
   }
