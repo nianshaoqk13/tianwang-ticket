@@ -22,6 +22,16 @@ export class ReportsService {
     return { start: start.toDate(), end: end.toDate() };
   }
 
+  /** Get solution names by category for filtering */
+  private async getSolutionNamesByCategory(category?: string): Promise<string[] | null> {
+    if (!category || category === 'all') return null;
+    const templates = await this.prisma.solutionTemplate.findMany({
+      where: { category, isActive: true },
+      select: { name: true },
+    });
+    return templates.map(t => t.name);
+  }
+
   private readonly statusMap: Record<string, string> = {
     PENDING: '待处理', ASSIGNED: '已指派', IN_PROGRESS: '处理中',
     PENDING_REVIEW: '待审核', COMPLETED: '已完成', CLOSED: '已关闭', REOPENED: '已重开',
@@ -29,13 +39,23 @@ export class ReportsService {
   private readonly priorityMap: Record<string, string> = { LOW: '低', NORMAL: '普通', HIGH: '高', URGENT: '紧急' };
   private readonly typeMap: Record<string, string> = {
     FAULT_REPAIR: '故障维修', REGULAR_MAINT: '定期维护', EMERGENCY: '紧急抢修',
-    INSPECTION: '巡检', UPGRADE: '升级改造', OTHER: '其他',
+    INSPECTION: '巡检', UPGRADE: '升级改造', OTHER: '其他', NEW_BUILD: '新建建设',
   };
   private readonly roleMap: Record<string, string> = { ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' };
 
-  async ticketReport(range: string, startDate?: string, endDate?: string) {
+  private readonly categoryMap: Record<string, string> = {
+    link: '链路问题', power: '无电问题', device: '设备故障', other: '其他原因',
+  };
+
+  async ticketReport(range: string, startDate?: string, endDate?: string, solutionCategory?: string) {
     const { start, end } = this.getDateRange(range, startDate, endDate);
     const where: any = { createdAt: { gte: start, lte: end } };
+
+    // Solution category filter
+    const solutionNames = await this.getSolutionNamesByCategory(solutionCategory);
+    if (solutionNames) {
+      where.solution = { in: solutionNames };
+    }
 
     const [total, byStatus, byPriority, byType, completedTickets, dailyTrend] = await Promise.all([
       this.prisma.ticket.count({ where }),
@@ -43,7 +63,7 @@ export class ReportsService {
       this.prisma.ticket.groupBy({ by: ['priority'], where, _count: true }),
       this.prisma.ticket.groupBy({ by: ['type'], where, _count: true }),
       this.prisma.ticket.findMany({ where: { ...where, completedAt: { not: null }, startedAt: { not: null } }, select: { startedAt: true, completedAt: true } }),
-      this.getDailyTrend(start, end),
+      this.getDailyTrend(start, end, solutionNames),
     ]);
 
     let avgProcessHours = 0;
@@ -55,11 +75,28 @@ export class ReportsService {
     const closedCount = byStatus.find((s) => ['COMPLETED', 'CLOSED'].includes(s.status))?._count || 0;
     const completionRate = total > 0 ? Math.round((closedCount / total) * 100) : 0;
 
+    // Solution distribution (when filtering by category, show individual solutions)
+    let bySolution: { label: string; value: number }[] = [];
+    if (solutionCategory && solutionCategory !== 'all') {
+      const solutionFilter = solutionNames
+        ? { in: solutionNames }
+        : { not: null };
+      const grouped = await this.prisma.ticket.groupBy({
+        by: ['solution'],
+        where: { ...where, solution: solutionFilter },
+        _count: true,
+      });
+      bySolution = grouped
+        .map(g => ({ label: g.solution || '未填写', value: g._count }))
+        .sort((a, b) => b.value - a.value);
+    }
+
     return {
       total, completionRate, avgProcessHours,
       byStatus: byStatus.map((s) => ({ label: this.statusMap[s.status] || s.status, value: s._count, key: s.status })),
       byPriority: byPriority.map((p) => ({ label: this.priorityMap[p.priority] || p.priority, value: p._count, key: p.priority })),
       byType: byType.map((t) => ({ label: this.typeMap[t.type] || t.type, value: t._count, key: t.type })),
+      bySolution,
       dailyTrend,
       projectOnlineRates: await this.getProjectOnlineRates(),
       dateRange: { start, end },
@@ -91,9 +128,13 @@ export class ReportsService {
     })).sort((a, b) => b.total - a.total);
   }
 
-  private async getDailyTrend(start: Date, end: Date) {
+  private async getDailyTrend(start: Date, end: Date, solutionNames?: string[] | null) {
+    const where: any = { createdAt: { gte: start, lte: end } };
+    if (solutionNames) {
+      where.solution = { in: solutionNames };
+    }
     const tickets = await this.prisma.ticket.findMany({
-      where: { createdAt: { gte: start, lte: end } },
+      where,
       select: { createdAt: true, status: true },
     });
     const trendMap: Record<string, { date: string; total: number; completed: number }> = {};
@@ -127,7 +168,6 @@ export class ReportsService {
       },
     });
 
-    // 协助工单查询
     const allTicketsWithHelpers = await this.prisma.ticket.findMany({
       where: { ...dateFilter, helperIds: { not: null } },
       select: { id: true, helperIds: true, status: true },
@@ -162,10 +202,18 @@ export class ReportsService {
     return { employees: employeeStats, dateRange: { start, end } };
   }
 
-  async exportTicketsCsv(range: string, startDate?: string, endDate?: string) {
+  async exportTicketsCsv(range: string, startDate?: string, endDate?: string, solutionCategory?: string) {
     const { start, end } = this.getDateRange(range, startDate, endDate);
+    const where: any = { createdAt: { gte: start, lte: end } };
+
+    // Solution category filter
+    const solutionNames = await this.getSolutionNamesByCategory(solutionCategory);
+    if (solutionNames) {
+      where.solution = { in: solutionNames };
+    }
+
     const tickets = await this.prisma.ticket.findMany({
-      where: { createdAt: { gte: start, lte: end } },
+      where,
       include: {
         creator: { select: { realName: true } },
         assignee: { select: { realName: true } },
@@ -174,19 +222,20 @@ export class ReportsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    // 获取协助人姓名
+    // Get helper names
     const allHIds = new Set<string>();
     tickets.forEach(t => { if (t.helperIds) t.helperIds.split(',').filter(Boolean).forEach(id => allHIds.add(id)); });
     const helperUsers = allHIds.size > 0 ? await this.prisma.user.findMany({ where: { id: { in: Array.from(allHIds) } }, select: { id: true, realName: true } }) : [];
     const helperNameMap = new Map(helperUsers.map(u => [u.id, u.realName]));
 
-    const header = '工单号,标题,类型,优先级,状态,设备编号,设备名称,设备位置,创建人,指派人,协助人,创建时间,完成时间';
+    const header = '工单号,标题,类型,优先级,状态,处理方案,设备编号,设备名称,设备位置,创建人,指派人,协助人,创建时间,完成时间';
     const rows = tickets.map((t) => [
       t.ticketNo,
       '"' + (t.title || '').replace(/"/g, '""') + '"',
       this.typeMap[t.type] || t.type,
       this.priorityMap[t.priority] || t.priority,
       this.statusMap[t.status] || t.status,
+      t.solution ? '"' + t.solution.replace(/"/g, '""') + '"' : '',
       t.device?.code || '', t.device?.name || '', t.device?.location || '',
       t.creator?.realName || '', t.assignee?.realName || '',
       t.helperIds ? t.helperIds.split(',').filter(Boolean).map(id => helperNameMap.get(id) || id).join('+') : '',

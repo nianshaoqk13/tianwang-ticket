@@ -23,7 +23,16 @@
             style="margin-left: 8px; width: 260px;"
           />
         </div>
-        <el-button type="success" :icon="Download" @click="exportReport">导出报表</el-button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <el-select v-model="solutionCategory" placeholder="结单原因" clearable style="width: 140px;" @change="fetchReport">
+            <el-option label="全部原因" value="all" />
+            <el-option label="🔗 链路问题" value="link" />
+            <el-option label="⚡ 无电问题" value="power" />
+            <el-option label="📹 设备故障" value="device" />
+            <el-option label="📋 其他原因" value="other" />
+          </el-select>
+          <el-button type="success" :icon="Download" @click="exportReport">导出报表</el-button>
+        </div>
       </div>
     </el-card>
 
@@ -57,6 +66,17 @@
         </el-card>
       </el-col>
     </el-row>
+
+    <!-- 结单原因明细（仅选择原因分类时显示） -->
+    <el-card v-if="report.bySolution && report.bySolution.length" header="结单原因明细" style="margin-top: 16px">
+      <el-table :data="report.bySolution" size="small" stripe>
+        <el-table-column label="处理方案" prop="label" />
+        <el-table-column label="数量" prop="value" width="120" />
+        <el-table-column label="占比" width="120">
+          <template #default="{ row }">{{ report.total > 0 ? Math.round(row.value / report.total * 100) : 0 }}%</template>
+        </el-table-column>
+      </el-table>
+    </el-card>
 
     <!-- 图表区 -->
     <el-row :gutter="16" style="margin-top: 16px">
@@ -137,10 +157,11 @@ const activeRange = ref('7days');
 const customMode = ref(false);
 const customDates = ref<[string, string] | null>(null);
 const loading = ref(false);
+const solutionCategory = ref('all');
 
 const report = ref<any>({
   total: 0, completionRate: 0, avgProcessHours: 0,
-  byStatus: [], byPriority: [], byType: [], dailyTrend: [],
+  byStatus: [], byPriority: [], byType: [], bySolution: [], dailyTrend: [],
   dateRange: {},
 });
 
@@ -170,17 +191,25 @@ function onCustomDateChange(val: [string, string] | null) {
   if (val) fetchReport();
 }
 
+function getParams() {
+  const params: any = {};
+  if (customMode.value && customDates.value) {
+    params.range = 'custom';
+    params.startDate = customDates.value[0];
+    params.endDate = customDates.value[1];
+  } else {
+    params.range = activeRange.value;
+  }
+  if (solutionCategory.value && solutionCategory.value !== 'all') {
+    params.solutionCategory = solutionCategory.value;
+  }
+  return params;
+}
+
 async function fetchReport() {
   loading.value = true;
   try {
-    const params: any = {};
-    if (customMode.value && customDates.value) {
-      params.range = 'custom';
-      params.startDate = customDates.value[0];
-      params.endDate = customDates.value[1];
-    } else {
-      params.range = activeRange.value;
-    }
+    const params = getParams();
     const res = await reportApi.tickets(params);
     report.value = res.data;
     await nextTick();
@@ -191,7 +220,6 @@ async function fetchReport() {
 }
 
 function renderCharts() {
-  // 状态饼图
   if (!statusChart) statusChart = echarts.init(statusChartRef.value);
   statusChart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
@@ -202,7 +230,6 @@ function renderCharts() {
     }],
   });
 
-  // 优先级饼图
   if (!priorityChart) priorityChart = echarts.init(priorityChartRef.value);
   const priorityColors = ['#67c23a', '#409eff', '#e6a23c', '#f56c6c'];
   priorityChart.setOption({
@@ -214,7 +241,6 @@ function renderCharts() {
     }],
   });
 
-  // 类型柱状图
   if (!typeChart) typeChart = echarts.init(typeChartRef.value);
   typeChart.setOption({
     tooltip: { trigger: 'axis' },
@@ -224,7 +250,6 @@ function renderCharts() {
     series: [{ type: 'bar', data: report.value.byType.map((t: any) => t.value), itemStyle: { color: '#409eff', borderRadius: [4, 4, 0, 0] } }],
   });
 
-  // 趋势折线图
   if (!trendChart) trendChart = echarts.init(trendChartRef.value);
   const trend = report.value.dailyTrend;
   trendChart.setOption({
@@ -241,19 +266,13 @@ function renderCharts() {
 }
 
 function exportReport() {
-  const params: any = {};
-  if (customMode.value && customDates.value) {
-    params.range = 'custom';
-    params.startDate = customDates.value[0];
-    params.endDate = customDates.value[1];
-  } else {
-    params.range = activeRange.value;
-  }
+  const params = getParams();
+  // Append JWT token for window.open (browser won't send Authorization header)
+  params.token = localStorage.getItem('token') || '';
   const query = new URLSearchParams(params).toString();
   window.open('/api/reports/tickets/export?' + query, '_blank');
 }
 
-// 日期选择器激活自定义模式
 watch(customDates, (val) => {
   if (val) {
     customMode.value = true;
@@ -263,7 +282,6 @@ watch(customDates, (val) => {
 
 onMounted(() => fetchReport());
 
-// 窗口变化时重绘
 window.addEventListener('resize', () => {
   statusChart?.resize();
   priorityChart?.resize();

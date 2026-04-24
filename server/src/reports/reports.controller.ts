@@ -18,8 +18,9 @@ export class ReportsController {
     @Query('range') range: string = '7days',
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('solutionCategory') solutionCategory?: string,
   ) {
-    const data = await this.reportsService.ticketReport(range, startDate, endDate);
+    const data = await this.reportsService.ticketReport(range, startDate, endDate, solutionCategory);
     return { code: 0, data };
   }
 
@@ -41,8 +42,9 @@ export class ReportsController {
     @Query('range') range: string = '7days',
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
+    @Query('solutionCategory') solutionCategory?: string,
   ) {
-    const csv = await this.reportsService.exportTicketsCsv(range, startDate, endDate);
+    const csv = await this.reportsService.exportTicketsCsv(range, startDate, endDate, solutionCategory);
     const filename = '工单报表_' + dayjs().format('YYYYMMDDHHmm') + '.csv';
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(filename));
