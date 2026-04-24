@@ -30,6 +30,7 @@ Page({
       { value: 'PENDING', label: '待处理' },
       { value: 'ASSIGNED', label: '已指派' },
       { value: 'IN_PROGRESS', label: '处理中' },
+      { value: 'PENDING_REVIEW', label: '待审核' },
       { value: 'NEW_BUILD', label: '🔧 新建' },
       { value: 'CLOSED', label: '已关闭' },
     ],
@@ -61,7 +62,7 @@ Page({
         reqData.status = 'PENDING';
         reqData.claimable = '1';
       } else if (this.data.filters.status === 'MINE') {
-        // 不传status，让后端返回技术员自己的工单
+        reqData.assigneeId = app.globalData.userInfo?.id || '';
       } else if (this.data.filters.status === 'NEW_BUILD') {
         reqData.type = 'NEW_BUILD';
       } else if (this.data.filters.status) {

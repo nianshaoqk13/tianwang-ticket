@@ -225,7 +225,6 @@ Page({
   },
 
   onRegionChange(e) {
-    // Only track scale internally - NEVER setData({scale}) which causes map to jump/re-center
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
@@ -233,10 +232,19 @@ Page({
       ctx.getScale({
         success: (r) => {
           const ns = r.scale || this._currentScale || 13;
+          const oldScale = this._currentScale || 13;
           this._currentScale = ns;
+          // Rebuild markers only when crossing the clustering threshold
+          const wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
+          const nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
+          if (wasClustered !== nowClustered && this._rawDevices.length > 0) {
+            const ms = this._buildMarkers(this._rawDevices);
+            this._deviceMarkers = ms;
+            this.setData({ markers: ms });
+          }
         },
       });
-    }, 500);
+    }, 800);
   },
 
   _highlightMarker(idx) {
