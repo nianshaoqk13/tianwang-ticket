@@ -25,6 +25,22 @@ export class UsersController {
     return { code: 0, data };
   }
 
+  // ⚠️ 具体路由必须在 :id 之前，否则会被 :id 拦截
+
+  @Post('location')
+  @ApiOperation({ summary: '上报我的位置' })
+  async updateLocation(@Body() body: any, @Request() req: any) {
+    await this.usersService.updateLocation(req.user.userId, body.latitude, body.longitude);
+    return { code: 0, message: 'ok' };
+  }
+
+  @Get('locations')
+  @ApiOperation({ summary: '获取所有技术员位置' })
+  async getLocations(@Request() req: any) {
+    const data = await this.usersService.getLocations(req.user.userId);
+    return { code: 0, data };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '用户详情' })
   async detail(@Param('id') id: string) {
@@ -60,19 +76,5 @@ export class UsersController {
     if (id === req.user.userId) throw new HttpException('不能禁用自己的账号', HttpStatus.BAD_REQUEST);
     await this.usersService.delete(id);
     return { code: 0, message: '已删除' };
-  }
-
-  @Post('location')
-  @ApiOperation({ summary: '上报我的位置' })
-  async updateLocation(@Body() body: any, @Request() req: any) {
-    await this.usersService.updateLocation(req.user.userId, body.latitude, body.longitude);
-    return { code: 0, message: 'ok' };
-  }
-
-  @Get('locations')
-  @ApiOperation({ summary: '获取所有技术员位置' })
-  async getLocations(@Request() req: any) {
-    const data = await this.usersService.getLocations(req.user.userId);
-    return { code: 0, data };
   }
 }

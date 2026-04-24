@@ -94,7 +94,22 @@ export class TicketsController {
     }
   }
 
-@Get(':id')
+@Get('yesterday-tickets')
+  @ApiOperation({ summary: '查找昨日同一设备的已关闭工单' })
+  async yesterdayTickets(@Query('deviceId') deviceId: string) {
+    if (!deviceId) throw new HttpException('请提供设备ID', HttpStatus.BAD_REQUEST);
+    const data = await this.ticketsService.findYesterdayTickets(deviceId);
+    return { code: 0, data };
+  }
+
+  @Get('help-needed/list')
+  @ApiOperation({ summary: '需要协助的工单列表' })
+  async listHelpNeeded() {
+    const data = await this.ticketsService.listHelpNeeded();
+    return { code: 0, data };
+  }
+
+  @Get(':id')
   @ApiOperation({ summary: '工单详情' })
   async detail(@Param('id') id: string) {
     const data = await this.ticketsService.detail(id);
@@ -194,13 +209,6 @@ export class TicketsController {
     return { code: 0, data };
   }
 
-  @Get('yesterday-tickets')
-  @ApiOperation({ summary: '查找昨日同一设备的已关闭工单' })
-  async yesterdayTickets(@Query('deviceId') deviceId: string) {
-    if (!deviceId) throw new HttpException('请提供设备ID', HttpStatus.BAD_REQUEST);
-    const data = await this.ticketsService.findYesterdayTickets(deviceId);
-    return { code: 0, data };
-  }
 
 @Post(':id/claim')
   @ApiOperation({ summary: '自主接单' })
@@ -276,12 +284,6 @@ export class TicketsController {
     return this.ticketsService.removeHelper(id, body.helperId);
   }
 
-  @Get('help-needed/list')
-  @ApiOperation({ summary: '需要协助的工单列表' })
-  async listHelpNeeded() {
-    const data = await this.ticketsService.listHelpNeeded();
-    return { code: 0, data };
-  }
 
   @Post('smart-dispatch')
   @ApiOperation({ summary: '智能派单' })
