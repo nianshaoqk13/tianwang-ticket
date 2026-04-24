@@ -528,8 +528,7 @@ async function handleOcrCreateTickets() {
     // Show details if there are failures
     if (r.failed > 0) {
       const errors = r.results.filter((x: any) => x.status === 'failed').map((x: any) => `${x.deviceName}: ${x.error}`);
-      ElMessageBox.alert(errors.join('
-'), '部分创建失败', { type: 'warning' });
+      ElMessageBox.alert(errors.join(String.fromCharCode(10)), '部分创建失败', { type: 'warning' });
     }
     showImageImport.value = false;
     ocrResult.value = null;
