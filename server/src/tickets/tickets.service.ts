@@ -77,8 +77,8 @@ export class TicketsService {
     }
     if (startDate || endDate) {
       where.createdAt = {};
-      if (startDate) where.createdAt.gte = new Date(startDate);
-      if (endDate) where.createdAt.lte = new Date(endDate);
+      if (startDate) where.createdAt.gte = new Date(startDate + 'T00:00:00');
+      if (endDate) where.createdAt.lte = new Date(endDate + 'T23:59:59.999');
     }
 
     const skip = (Number(page) - 1) * Number(pageSize);
