@@ -85,7 +85,7 @@
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item v-if="row.status === 'PENDING'" command="assign">指派</el-dropdown-item>
-                  <el-dropdown-item v-if="row.status === 'PENDING_REVIEW'" command="close">关闭</el-dropdown-item>
+                  <el-dropdown-item v-if="row.status !== 'CLOSED'" command="close">关闭工单</el-dropdown-item>
                   <el-dropdown-item v-if="['COMPLETED','CLOSED'].includes(row.status)" command="reopen">重开</el-dropdown-item>
                   <el-dropdown-item v-if="canDelete" command="delete" divided style="color: #f56c6c">删除</el-dropdown-item>
                 </el-dropdown-menu>

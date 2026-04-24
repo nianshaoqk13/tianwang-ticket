@@ -137,10 +137,10 @@ export class TicketsController {
   }
 
   @Post(':id/close')
-  @ApiOperation({ summary: '关闭工单' })
-  async close(@Param('id') id: string, @Request() req: any) {
+  @ApiOperation({ summary: '关闭工单（管理员可关闭任意状态工单）' })
+  async close(@Param('id') id: string, @Body() body: { remark?: string }, @Request() req: any) {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
-    const data = await this.ticketsService.close(id, req.user.userId);
+    const data = await this.ticketsService.close(id, req.user.userId, body?.remark);
     return { code: 0, data, message: '已关闭' };
   }
 

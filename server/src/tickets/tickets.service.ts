@@ -250,14 +250,18 @@ export class TicketsService {
     return updated;
   }
 
-  async close(id: string, userId: string) {
+  async close(id: string, userId: string, remark?: string) {
+    const old = await this.prisma.ticket.findUnique({ where: { id }, select: { status: true } });
+    if (!old) throw new Error('工单不存在');
+    if (old.status === 'CLOSED') throw new Error('工单已关闭');
+
     const ticket = await this.prisma.ticket.update({
       where: { id },
-      data: { status: 'CLOSED', closedAt: new Date() },
+      data: { status: 'CLOSED', closedAt: new Date(), resultRemark: remark || null },
       include: { device: { select: { id: true } } },
     });
 
-    await this.prisma.operationLog.create({ data: { ticketId: id, userId, action: 'close', oldValue: 'PENDING_REVIEW', newValue: 'CLOSED' } });
+    await this.prisma.operationLog.create({ data: { ticketId: id, userId, action: 'close', oldValue: old.status, newValue: 'CLOSED', remark: remark || '管理员手动关闭' } });
 
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
     return ticket;
