@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天网工单 - 小程序体验版</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.card {
+  background: #fff; border-radius: 24px; padding: 40px 32px;
+  max-width: 420px; width: 100%; text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.logo { font-size: 48px; margin-bottom: 16px; }
+h1 { font-size: 24px; color: #1a1a2e; margin-bottom: 8px; }
+.subtitle { font-size: 14px; color: #8c8c8c; margin-bottom: 32px; }
+.qr-wrap {
+  background: #f5f6fa; border-radius: 16px; padding: 24px;
+  margin-bottom: 24px; display: inline-block;
+}
+.qr-wrap img { width: 240px; height: 240px; border-radius: 8px; }
+.tip {
+  font-size: 13px; color: #8c8c8c; line-height: 1.8;
+  background: #f5f6fa; border-radius: 12px; padding: 16px;
+  text-align: left;
+}
+.tip b { color: #1a1a2e; }
+.version { 
+  margin-top: 24px; font-size: 12px; color: #bfbfbf;
+  display: flex; justify-content: center; gap: 16px;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">🔧</div>
+  <h1>天网工单系统</h1>
+  <p class="subtitle">小程序体验版 · 微信扫码使用</p>
+  <div class="qr-wrap">
+    <img id="qr" src="/uploads/mini-app-trial-latest.png" alt="体验版二维码" />
+  </div>
+  <div class="tip">
+    <b>使用说明：</b><br/>
+    1. 用微信扫描上方二维码<br/>
+    2. 首次使用需添加为体验者<br/>
+    3. 如提示"体验版已过期"，请刷新此页面获取最新码<br/>
+    4. 体验版功能与正式版一致
+  </div>
+  <div class="version">
+    <span id="ver">加载中...</span>
+    <span id="time"></span>
+  </div>
+</div>
+<script>
+// Auto refresh QR every 5 minutes
+var qr = document.getElementById('qr');
+var ver = document.getElementById('ver');
+var time = document.getElementById('time');
+var currentVer = '';
+
+function checkUpdate() {
+  var img = new Image();
+  var ts = Date.now();
+  img.onload = function() {
+    qr.src = '/uploads/mini-app-trial-latest.png?t=' + ts;
+  };
+  img.src = '/uploads/mini-app-trial-latest.png?t=' + ts;
+  
+  // Try to get version from filename
+  fetch('/uploads/mini-app-trial-latest.png', {method:'HEAD'}).then(function(r) {
+    var url = r.url || '';
+    var m = url.match(/trial-([\d.]+)\.png/);
+    if (m) ver.textContent = 'v' + m[1];
+    else ver.textContent = 'v2.1.6';
+  }).catch(function() { ver.textContent = 'v2.1.6'; });
+  
+  time.textContent = new Date().toLocaleString('zh-CN');
+}
+
+checkUpdate();
+setInterval(checkUpdate, 5 * 60 * 1000);
+</script>
+</body>
+</html>

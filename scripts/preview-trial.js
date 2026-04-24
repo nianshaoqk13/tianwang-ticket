@@ -66,6 +66,12 @@ async function main() {
     const tarFile = 'mini-app-' + new Date().toISOString().replace(/[-:T]/g,'').slice(0,13) + '.tar.gz';
     execSync('cd /opt/tianwang-ticket && tar czf server/uploads/' + tarFile + ' mini-app/');
 
+    // Update "latest" symlink
+    const latestLink = path.join(OUTPUT_DIR, 'mini-app-trial-latest.png');
+    try { fs.unlinkSync(latestLink); } catch(e) {}
+    fs.symlinkSync(path.basename(qrcodeFile), latestLink);
+    console.log('✅ 已更新 latest 二维码链接');
+
     console.log('\n============================================');
     console.log('✅ 体验版发布成功！');
     console.log('============================================');
