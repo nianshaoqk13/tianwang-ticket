@@ -46,7 +46,7 @@ const routes = [
         ],
       },
       { path: 'logs', name: 'Logs',  component: () => import('@/views/logs/Index.vue'), meta: { title: 'Logs', icon: 'DocumentCopy', roles: ['ADMIN', 'MANAGER'] } },
-      { path: 'solutions', name: 'Solutions', component: Solutions, meta: { title: '处理方案' } },
+      { path: 'solutions', name: 'Solutions', component: () => import('@/views/solutions/Index.vue'), meta: { title: '处理方案' } },
       { path: 'reports', name: 'Reports', redirect: '/reports/tickets', meta: { title: '报表中心', icon: 'TrendCharts', roles: ['ADMIN', 'MANAGER'] },
         children: [
           { path: 'tickets', name: 'ReportTickets', component: () => import('@/views/reports/Tickets.vue'), meta: { title: '工单报表', roles: ['ADMIN', 'MANAGER'] } },
