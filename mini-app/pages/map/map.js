@@ -28,7 +28,7 @@ Page({
     areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
     totalCount:0, displayCount:0, truncated:false,
     statusBarHeight: 44,
-    colleagueMarkers: [],
+    colleagueCircles: [],
     colleagueCount: 0,
     showColleagues: true,
   },
@@ -379,7 +379,9 @@ Page({
     if (!device.latitude || !device.longitude) { wx.showToast({title:'该设备无坐标',icon:'none'}); return; }
     this._rawDevices = [device];
     this._lastSelectedIdx = 0;
-    this.setData({ markers:[{ id:0, deviceId:device.id, latitude:Number(device.latitude), longitude:Number(device.longitude), iconPath:this._icon(device.status), width:24, height:32 }] });
+    const m = [{ id:0, deviceId:device.id, latitude:Number(device.latitude), longitude:Number(device.longitude), iconPath:this._icon(device.status), width:24, height:32 }];
+    this._deviceMarkers = m;
+    this.setData({ markers:m });
     this._openPanel(device, 0);
   },
 
@@ -442,14 +444,17 @@ Page({
   },
 
   onToggleColleagues() {
-    this.setData({ showColleagues: !this.data.showColleagues });
-    this._mergeMarkers();
+    const show = !this.data.showColleagues;
+    this.setData({ showColleagues: show, colleagueCircles: show ? (this.data.colleagueCircles || []) : [] });
   },
 
   _mergeMarkers() {
-    const deviceMarkers = this._deviceMarkers || [];
-    const colleagueMarkers = this.data.showColleagues ? (this.data.colleagueMarkers || []) : [];
-    this.setData({ markers: deviceMarkers.concat(colleagueMarkers) });
+    // Colleagues shown as circles, NOT in markers array (prevents map jump)
+    if (this.data.showColleagues && this.data.colleagueCircles.length > 0) {
+      this.setData({ colleagueCircles: this.data.colleagueCircles });
+    } else {
+      this.setData({ colleagueCircles: [] });
+    }
   },
 
   onRefresh() { this._mapCentered=false; this._loadMarkers(); this._loadColleagues(); },

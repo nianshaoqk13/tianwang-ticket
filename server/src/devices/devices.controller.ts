@@ -125,9 +125,9 @@ export class DevicesController {
   }
 
   @Put(':id/photos')
-  @ApiOperation({ summary: '更新设备照片（技术员可用）' })
+  @ApiOperation({ summary: '更新设备照片/坐标（技术员可用）' })
   async updatePhotos(@Param('id') id: string, @Body() body: any, @Request() req: any) {
-    const allowedFields = ['referencePhoto', 'powerPhoto'];
+    const allowedFields = ['referencePhoto', 'powerPhoto', 'longitude', 'latitude'];
     const updateData: any = {};
     for (const f of allowedFields) {
       if (body[f] !== undefined) updateData[f] = body[f];
