@@ -248,7 +248,8 @@
         <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
           <div>
             <span style="font-size:13px;color:#64748b">已选 {{ ocrSelected.length }} 台</span>
-            <el-button size="small" style="margin-left:12px" @click="ocrSelectFaults">只选故障设备</el-button>
+            <el-button size="small" style="margin-left:12px" @click="ocrSelected = ocrResult?.devices || []">全选</el-button>
+            <el-button size="small" @click="ocrSelectFaults">只选故障</el-button>
           </div>
           <div>
             <el-button @click="showImageImport=false;ocrResult=null">取消</el-button>
@@ -506,8 +507,8 @@ async function handleOcrRecognize() {
     const d = await ticketApi.imageImport(fd);
     if (d.code !== 0) { ElMessage.error(d.message || '识别失败'); return; }
     ocrResult.value = d.data;
-    // Auto-select fault devices
-    ocrSelected.value = d.data.devices?.filter((x: any) => x.isFault) || [];
+    // Auto-select ALL devices (all need tickets)
+    ocrSelected.value = d.data.devices || [];
     ElMessage.success(`识别完成: ${d.data.totalDevices} 台设备`);
   } catch(e: any) { ElMessage.error('识别失败: ' + (e.message || '未知错误')); }
   finally { ocrLoading.value = false; }
@@ -517,16 +518,18 @@ async function handleOcrCreateTickets() {
   if (ocrSelected.value.length === 0) { ElMessage.warning('请选择要创建工单的设备'); return; }
   ocrCreating.value = true;
   let success = 0, failed = 0;
-  for (const dev of ocrSelected.value) {
-    try {
-      const fd = new FormData();
-      fd.append('file', ocrFile!);
-      // Create ticket for each selected device via the regular create API
+  const errors: string[] = [];
+
+  // Create tickets in parallel (batch of 5)
+  const batch = 5;
+  for (let i = 0; i < ocrSelected.value.length; i += batch) {
+    const chunk = ocrSelected.value.slice(i, i + batch);
+    const results = await Promise.allSettled(chunk.map(async (dev: any) => {
       const ticketData = {
         title: dev.name + ' - 故障维修',
-        description: `设备编号: ${dev.deviceNo}\n在线时长: ${dev.duration}\n备注: ${dev.remark || '从图片识别导入'}`,
-        type: dev.isFault ? 'FAULT_REPAIR' : 'OTHER',
-        priority: dev.isFault ? 'HIGH' : 'NORMAL',
+        description: `设备编号: ${dev.deviceNo}\n在线时长: ${dev.duration}\n故障描述: ${dev.remark || '从监控截图识别导入，设备异常需处理'}`,
+        type: 'FAULT_REPAIR',
+        priority: dev.isFault ? 'URGENT' : 'HIGH',
       };
       const r = await fetch('/api/tickets', {
         method: 'POST',
@@ -534,11 +537,18 @@ async function handleOcrCreateTickets() {
         body: JSON.stringify(ticketData),
       });
       const d = await r.json();
-      if (d.code === 0) success++; else failed++;
-    } catch { failed++; }
+      if (d.code !== 0) throw new Error(d.message || '创建失败');
+      return d;
+    }));
+    results.forEach((r, idx) => {
+      if (r.status === 'fulfilled') success++;
+      else { failed++; errors.push(chunk[idx].name + ': ' + (r as any).reason?.message); }
+    });
   }
   ocrCreating.value = false;
-  ElMessage.success(`创建完成: 成功 ${success} 个${failed > 0 ? '，失败 ' + failed + ' 个' : ''}`);
+  const msg = `创建完成: 成功 ${success} 个${failed > 0 ? '，失败 ' + failed + ' 个' : ''}`;
+  if (errors.length > 0) ElMessageBox.alert(errors.join('\n'), '部分创建失败', { type: 'warning' });
+  ElMessage.success(msg);
   showImageImport.value = false;
   ocrResult.value = null;
   ocrFileList.value = [];
