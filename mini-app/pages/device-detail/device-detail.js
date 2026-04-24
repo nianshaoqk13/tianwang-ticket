@@ -82,6 +82,16 @@ Page({
       if (d.referencePhoto && !d.referencePhoto.startsWith('http')) d.referencePhoto = IMG_BASE + d.referencePhoto;
       if (d.powerPhoto && !d.powerPhoto.startsWith('http')) d.powerPhoto = IMG_BASE + d.powerPhoto;
 
+      // Restore pending photos (taken but not yet uploaded)
+      if (!d.referencePhoto) {
+        const pending = this._loadPendingPhoto('reference');
+        if (pending) d.referencePhoto = pending;
+      }
+      if (!d.powerPhoto) {
+        const pending = this._loadPendingPhoto('power');
+        if (pending) d.powerPhoto = pending;
+      }
+
       const hasActiveTicket = d.tickets && d.tickets.length > 0;
       this.setData({ device: d, baseFields, buildFields, showBuildInfo: buildFields.length > 0, hasActiveTicket });
     } catch(e) {
@@ -105,6 +115,22 @@ Page({
 
   // ===== 水印 =====
   _cachedWmInfo: null,
+
+  _savePendingPhoto(type) {
+    const val = type === 'reference' ? this.data.device?.referencePhoto : this.data.device?.powerPhoto;
+    if (val && !val.startsWith('wxfile://')) return; // Already a server URL, no need to save
+    try { wx.setStorageSync('pending_device_photo_' + this.deviceId + '_' + type, val || ''); } catch(e) {}
+  },
+  _loadPendingPhoto(type) {
+    try {
+      const saved = wx.getStorageSync('pending_device_photo_' + this.deviceId + '_' + type);
+      if (saved) return saved;
+    } catch(e) {}
+    return null;
+  },
+  _clearPendingPhoto(type) {
+    try { wx.removeStorageSync('pending_device_photo_' + this.deviceId + '_' + type); } catch(e) {}
+  },
 
   _loadLocationInfo() {
     const d = this.data.device || {};
@@ -238,6 +264,10 @@ Page({
         setTimeout(r, 1000);
       });
       path = await this.addWatermark(path);
+      // Save to local first so it persists if user navigates away
+      const field = type === 'reference' ? 'referencePhoto' : 'powerPhoto';
+      this.setData({ ['device.' + field]: path });
+      this._savePendingPhoto(type);
       await this._uploadAndSave(type, path);
       wx.hideLoading();
     } catch(e) {
@@ -262,6 +292,9 @@ Page({
             setTimeout(r, 1000);
           });
           path = await this.addWatermark(path);
+          const field = type === 'reference' ? 'referencePhoto' : 'powerPhoto';
+          this.setData({ ['device.' + field]: path });
+          this._savePendingPhoto(type);
           await this._uploadAndSave(type, path);
           wx.hideLoading();
         } catch(e) {
@@ -332,6 +365,7 @@ Page({
                 method: 'PUT',
                 data: { [field]: photoUrl },
               }).then(() => {
+                this._clearPendingPhoto(type);
                 wx.showToast({ title: '上传成功', icon: 'success' });
                 this.loadDetail();
                 resolve();

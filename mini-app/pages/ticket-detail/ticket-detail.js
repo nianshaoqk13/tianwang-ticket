@@ -45,6 +45,8 @@ Page({
     this.loadSolutions();
     if (options.id) {
       this.ticketId = options.id;
+      const saved = this._loadSavedCompletePhotos();
+      if (saved) this.setData({ completePhotos: saved });
       this.loadDetail();
     }
   },
@@ -325,6 +327,7 @@ Page({
         }
       }
       this.setData({ completePhotos: [...photos] });
+      this._saveCompletePhotos();
     } catch (err) {
       if (err.errMsg && err.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -339,6 +342,17 @@ Page({
   },
   _cleanAllTempFiles() {
     for (const p of (this.data.completePhotos || [])) this._cleanTempFile(p);
+    try { wx.removeStorageSync('pending_complete_' + this.ticketId); } catch(e) {}
+  },
+  _saveCompletePhotos() {
+    try { wx.setStorageSync('pending_complete_' + this.ticketId, this.data.completePhotos); } catch(e) {}
+  },
+  _loadSavedCompletePhotos() {
+    try {
+      const saved = wx.getStorageSync('pending_complete_' + this.ticketId);
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch(e) {}
+    return null;
   },
 
   removeCompletePhoto(e) {
@@ -346,6 +360,7 @@ Page({
     const removed = p.splice(e.currentTarget.dataset.idx, 1)[0];
     this.setData({ completePhotos: p });
     this._cleanTempFile(removed);
+    this._saveCompletePhotos();
   },
 
   previewCompletePhoto(e) {

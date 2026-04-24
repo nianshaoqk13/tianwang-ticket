@@ -55,7 +55,23 @@ Page({
   },
 
   onUnload() {
-    ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(f => this._cleanStepTempFiles(f));
+    // Save current photos before leaving (so they persist on return)
+    ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(f => this._saveStepPhotos(f));
+  },
+
+  _saveStepPhotos(stepField) {
+    try { wx.setStorageSync('pending_step_' + this.data.ticketId + '_' + stepField, this.data[stepField]); } catch(e) {}
+  },
+  _loadSavedStepPhotos(stepField) {
+    try {
+      const saved = wx.getStorageSync('pending_step_' + this.data.ticketId + '_' + stepField);
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch(e) {}
+    return null;
+  },
+  _clearStepPhotos(stepField) {
+    this._cleanStepTempFiles(stepField);
+    try { wx.removeStorageSync('pending_step_' + this.data.ticketId + '_' + stepField); } catch(e) {}
   },
 
   _requestCameraAuth() {
@@ -152,6 +168,13 @@ Page({
         step4IpAddress: t.step4IpAddress || '',
         step4Photos: safeParse(t.step4Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
       });
+
+      // Restore saved local photos (if any)
+      ['step1Photos', 'step2Photos', 'step3Photos', 'step4Photos'].forEach(field => {
+        const saved = this._loadSavedStepPhotos(field);
+        if (saved) this.setData({ [field]: saved });
+      });
+
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';
       this._loadLocationInfo(devName);
@@ -288,6 +311,7 @@ Page({
         }
       }
       this.setData({ [stepField]: [...photos] });
+      this._saveStepPhotos(stepField);
     } catch (e) {
       if (e.errMsg && e.errMsg.indexOf('cancel') === -1) {
         wx.showToast({ title: '拍照失败', icon: 'none' });
@@ -327,6 +351,7 @@ Page({
         } catch (err) {}
       }
       this.setData({ [stepField]: [...photos] });
+      this._saveStepPhotos(stepField);
     } catch (e) {
       wx.showToast({ title: '选择失败', icon: 'none' });
     }
@@ -344,6 +369,7 @@ Page({
     const removed = photos.splice(idx, 1)[0];
     this.setData({ [stepField]: photos });
     this._cleanTempFile(removed);
+    this._saveStepPhotos(stepField);
   },
 
   // 清理临时文件
@@ -521,7 +547,7 @@ Page({
       });
       // 清除该步骤照片
       const stepField = 'step' + step + 'Photos';
-      this._cleanStepTempFiles(stepField);
+      this._clearStepPhotos(stepField);
       if (this.data.editStep) {
         wx.showToast({ title: '保存成功', icon: 'success' });
         this.setData({ editStep: 0 });
