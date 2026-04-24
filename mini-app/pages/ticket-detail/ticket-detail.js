@@ -538,6 +538,50 @@ Page({
   },
 
 
+
+  // ===== 请求协助 =====
+  requestHelp() {
+    this.setData({ showHelpModal: true, helpInputReason: '' });
+  },
+
+  cancelHelpRequest() {
+    wx.showModal({
+      title: '取消协助',
+      content: '确认取消协助请求？',
+      success: (res) => {
+        if (res.confirm) {
+          app.request({ url: '/tickets/' + this.ticketId + '/cancel-help', method: 'POST' }).then(() => {
+            wx.showToast({ title: '已取消' });
+            this.loadDetail();
+          });
+        }
+      }
+    });
+  },
+
+  cancelHelpModal() {
+    this.setData({ showHelpModal: false });
+  },
+
+  onModalTap() {},
+
+  onHelpReasonInput(e) {
+    this.setData({ helpInputReason: e.detail.value });
+  },
+
+  async confirmRequestHelp() {
+    const reason = (this.data.helpInputReason || '').trim();
+    if (!reason) { wx.showToast({ title: '请填写协助原因', icon: 'none' }); return; }
+    try {
+      await app.request({ url: '/tickets/' + this.ticketId + '/request-help', method: 'POST', data: { reason } });
+      wx.showToast({ title: '已请求协助' });
+      this.setData({ showHelpModal: false });
+      this.loadDetail();
+    } catch(e) {
+      wx.showToast({ title: '请求失败', icon: 'none' });
+    }
+  },
+
   // ===== 备件使用 =====
   async loadUsedParts() {
     if (!this.ticketId) return;

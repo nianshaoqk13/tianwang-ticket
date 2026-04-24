@@ -200,6 +200,23 @@
       </template>
     </el-dialog>
 
+
+    <!-- 关闭工单弹窗 -->
+    <el-dialog v-model="closeDialogVisible" title="关闭工单" width="480px">
+      <div style="margin-bottom:16px">
+        <div style="font-weight:600;margin-bottom:8px">处理方案</div>
+        <el-select v-model="closeSolution" placeholder="选择处理方案" style="width:100%" clearable filterable allow-create>
+          <el-option-group v-for="group in solutionGroups" :key="group.label" :label="group.label">
+            <el-option v-for="s in group.options" :key="s.name" :label="s.name" :value="s.name" />
+          </el-option-group>
+        </el-select>
+      </div>
+      <template #footer>
+        <el-button @click="closeDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmClose" :disabled="!closeSolution">确认关闭</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 图片识别导入弹窗 -->
     <el-dialog v-model="showImageImport" title="📸 图片识别导入工单" width="900px" :close-on-click-modal="false">
       <div v-if="!ocrResult">
@@ -273,6 +290,18 @@ import { ElMessage, ElMessageBox } from 'element-plus';
 import dayjs from 'dayjs';
 
 const userStore = useUserStore();
+const solutionOptions = ref<any[]>([]);
+const solutionGroups = computed(() => {
+  const catMap: Record<string, string> = { link: '🔗 链路问题', power: '⚡ 电力问题', device: '📹 设备故障', other: '📋 其他' };
+  const groups: Record<string, any[]> = {};
+  solutionOptions.value.forEach((s: any) => {
+    const cat = s.category || 'other';
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(s);
+  });
+  return Object.entries(groups).map(([k, v]) => ({ label: catMap[k] || k, options: v }));
+});
+
 const canDelete = computed(() => {
   const u = userStore.user;
   return u && (u.username === 'admin' || u.username === 'zhangjun');
@@ -292,6 +321,11 @@ const ocrResult = ref<any>(null);
 const ocrFileList = ref<any[]>([]);
 let ocrFile: File|null = null;
 const ocrSelected = ref<any[]>([]);
+
+// 关闭工单弹窗
+const closeDialogVisible = ref(false);
+const closeSolution = ref('');
+const closeTicketId = ref('');
 const tickets = ref<any[]>([]);
 const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any });
 const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
@@ -395,8 +429,9 @@ function handleAction(cmd: string, row: any) {
     assignVisible.value = true;
     if (!technicians.value.length) userApi.technicians().then(r => technicians.value = r.data);
   } else if (cmd === 'close') {
-    ElMessageBox.confirm('确认关闭该工单？', '提示', { type: 'warning' }).then(async () => {
-      await ticketApi.close(row.id); ElMessage.success('已关闭'); loadData();
+    closeTicketId.value = row.id;
+    closeSolution.value = '';
+    closeDialogVisible.value = true;
     });
   } else if (cmd === 'delete') {
     ElMessageBox.confirm('确认删除该工单？此操作不可恢复！', '⚠️ 删除工单', { type: 'error', confirmButtonText: '确认删除', cancelButtonText: '取消' }).then(async () => {
@@ -499,6 +534,16 @@ function ocrSelectFaults() {
   ocrSelected.value = ocrResult.value?.devices?.filter((d: any) => d.isFault) || [];
 }
 
+async function confirmClose() {
+  if (!closeSolution.value) { ElMessage.warning('请选择处理方案'); return; }
+  try {
+    await ticketApi.close(closeTicketId.value, closeSolution.value);
+    ElMessage.success('已关闭');
+    closeDialogVisible.value = false;
+    loadData();
+  } catch(e: any) { ElMessage.error('关闭失败: ' + (e.message || '未知错误')); }
+}
+
 async function handleOcrRecognize() {
   if (!ocrFile) { ElMessage.warning('请选择图片'); return; }
   ocrLoading.value = true;
@@ -539,6 +584,8 @@ async function handleOcrCreateTickets() {
   finally { ocrCreating.value = false; }
 }
 
+
+async function loadSolutions() { try { const r = await fetch('/api/solutions', { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } }); const d = await r.json(); solutionOptions.value = d.data || []; } catch {} }
 
 onMounted(() => {
   const route = useRoute();
