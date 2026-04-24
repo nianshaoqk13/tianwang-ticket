@@ -367,6 +367,19 @@ Page({
     wx.previewImage({ urls: this.data.completePhotos, current: e.currentTarget.dataset.src });
   },
 
+  // 预览工单附件照片
+  previewImage(e) {
+    var urls = e.currentTarget.dataset.urls || [];
+    var current = e.currentTarget.dataset.current || 0;
+    if (typeof current === 'number' && urls.length > 0) {
+      wx.previewImage({ urls: urls, current: urls[current] || urls[0] });
+    } else if (typeof current === 'string') {
+      wx.previewImage({ urls: urls, current: current });
+    } else if (urls.length > 0) {
+      wx.previewImage({ urls: urls, current: urls[0] });
+    }
+  },
+
   uploadPhotos(filePaths) {
     return new Promise((resolve, reject) => {
       if (!filePaths || filePaths.length === 0) { resolve([]); return; }
