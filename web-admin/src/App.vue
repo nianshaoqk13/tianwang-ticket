@@ -29,7 +29,6 @@ onMounted(() => {
 /* Better table styling */
 .el-table {
   border-radius: 12px !important;
-  overflow: hidden;
 }
 
 .el-table th.el-table__cell {
