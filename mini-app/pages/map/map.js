@@ -41,6 +41,7 @@ Page({
     this._lastSelectedIdx = -1;
     this._allCategories = [];
     this._zoomTimer = null;
+    this._currentScale = this.data.scale || 13;
     this.setData({
       markers:[], showDevicePanel:false, selectedDevice:null, deviceFields:[],
       panelRefPhoto:'', panelPowerPhoto:'',
@@ -139,7 +140,7 @@ Page({
   },
 
   _buildMarkers(devices) {
-    const zoom = this.data.scale || 13;
+    const zoom = this._currentScale || this.data.scale || 13;
     if (zoom >= MIN_ZOOM_INDIVIDUAL || devices.length <= 60) {
       return this._individualMarkers(devices);
     }
@@ -224,15 +225,15 @@ Page({
   },
 
   onRegionChange(e) {
-    // Only track scale for clustering logic, NEVER rebuild markers during zoom (causes map jump)
+    // Only track scale internally - NEVER setData({scale}) which causes map to jump/re-center
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
       const ctx = wx.createMapContext('deviceMap', this);
       ctx.getScale({
         success: (r) => {
-          const ns = r.scale || this.data.scale;
-          if (ns !== this.data.scale) this.setData({ scale: ns });
+          const ns = r.scale || this._currentScale || 13;
+          this._currentScale = ns;
         },
       });
     }, 500);
@@ -327,7 +328,7 @@ Page({
     if (markerIdx < 0) return;
     const marker = markers[markerIdx];
     if (marker._cluster) {
-      this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:Math.min((this.data.scale||13)+3,20) });
+      this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:Math.min((this._currentScale||this.data.scale||13)+3,20) });
       return;
     }
     let device = null;
