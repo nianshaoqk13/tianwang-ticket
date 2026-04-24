@@ -1327,4 +1327,76 @@ export class TicketsService {
     }
   }
 
+
+  async ocrBatchCreate(devices: any[], userId: string) {
+    // Preload all devices for matching
+    const allDevices = await this.prisma.device.findMany({
+      select: { id: true, code: true, name: true, status: true },
+    });
+
+    const results: any[] = [];
+    let success = 0, matched = 0, failed = 0;
+
+    for (const dev of devices) {
+      try {
+        // Match device by number (OCR extracts numbers like 228100, 229048)
+        const deviceNo = dev.deviceNo || '';
+        let dbDevice = null;
+
+        if (deviceNo) {
+          // Try exact code match first
+          dbDevice = allDevices.find(d => d.code === deviceNo);
+          if (!dbDevice) {
+            // Try code ending with device number
+            dbDevice = allDevices.find(d => d.code.endsWith(deviceNo));
+          }
+          if (!dbDevice) {
+            // Try name containing device number
+            dbDevice = allDevices.find(d => d.name.includes(deviceNo));
+          }
+        }
+
+        // Also try matching by full name from OCR
+        if (!dbDevice && dev.name) {
+          dbDevice = allDevices.find(d => d.code === dev.name || d.name === dev.name);
+        }
+
+        const deviceId = dbDevice?.id || undefined;
+        if (deviceId) matched++;
+
+        const ticket = await this.prisma.ticket.create({
+          data: {
+            ticketNo: this.genTicketNo(),
+            title: (dbDevice?.name || dev.name) + ' - 故障维修',
+            description: [
+              dbDevice ? '设备: ' + dbDevice.name + ' (' + dbDevice.code + ')' : '设备编号: ' + deviceNo,
+              dev.duration ? '在线时长: ' + dev.duration : '',
+              dev.remark || '从监控截图识别导入，设备异常需处理',
+            ].filter(Boolean).join('\n'),
+            type: 'FAULT_REPAIR',
+            priority: dev.isFault ? 'URGENT' : 'HIGH',
+            status: 'PENDING',
+            deviceId,
+            creatorId: userId,
+          },
+        });
+
+        // Sync device status (will set to FAULT since there's now an open ticket)
+        if (deviceId) await this.syncDeviceStatus(deviceId);
+
+        await this.prisma.operationLog.create({
+          data: { ticketId: ticket.id, userId, action: 'create', newValue: JSON.stringify({ status: 'PENDING', priority: ticket.priority, type: 'FAULT_REPAIR', source: 'image-ocr' }) },
+        });
+
+        results.push({ deviceNo, deviceName: dbDevice?.name || dev.name, deviceId, ticketId: ticket.id, ticketNo: ticket.ticketNo, status: 'success' });
+        success++;
+      } catch (e: any) {
+        results.push({ deviceNo: dev.deviceNo, deviceName: dev.name, status: 'failed', error: e.message });
+        failed++;
+      }
+    }
+
+    return { total: devices.length, success, failed, matched, results };
+  }
+
 }

@@ -69,6 +69,16 @@ export class TicketsController {
     }
   }
 
+
+  @Post('ocr-batch-create')
+  @ApiOperation({ summary: 'OCR识别结果批量创建工单（自动匹配设备）' })
+  async ocrBatchCreate(@Body() body: { devices: any[] }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    if (!body.devices || !body.devices.length) throw new HttpException('请提供设备列表', HttpStatus.BAD_REQUEST);
+    const data = await this.ticketsService.ocrBatchCreate(body.devices, req.user.userId);
+    return { code: 0, data, message: `创建完成: 成功${data.success}个, 匹配设备${data.matched}个` };
+  }
+
   @Post('image-import')
   @ApiOperation({ summary: '图片识别导入工单（OCR）' })
   @ApiConsumes('multipart/form-data')

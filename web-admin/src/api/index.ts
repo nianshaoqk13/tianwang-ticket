@@ -10,6 +10,7 @@ export const ticketApi = {
   csvTemplate: () => apiGet('/tickets/csv-template'),
   importCsv: (d: any) => apiPost('/tickets/import', d),
   imageImport: (formData: FormData) => fetch('/api/tickets/image-import', { method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }, body: formData }).then(r => r.json()),
+  ocrBatchCreate: (devices: any[]) => fetch('/api/tickets/ocr-batch-create', { method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' }, body: JSON.stringify({ devices }) }).then(r => r.json()),
   list: (params?: any) => apiGet('/tickets', params),
   detail: (id: string) => apiGet(`/tickets/${id}`),
   create: (data: any) => apiPost('/tickets', data),

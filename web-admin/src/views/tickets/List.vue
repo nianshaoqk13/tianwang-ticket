@@ -517,43 +517,27 @@ async function handleOcrRecognize() {
 async function handleOcrCreateTickets() {
   if (ocrSelected.value.length === 0) { ElMessage.warning('请选择要创建工单的设备'); return; }
   ocrCreating.value = true;
-  let success = 0, failed = 0;
-  const errors: string[] = [];
-
-  // Create tickets in parallel (batch of 5)
-  const batch = 5;
-  for (let i = 0; i < ocrSelected.value.length; i += batch) {
-    const chunk = ocrSelected.value.slice(i, i + batch);
-    const results = await Promise.allSettled(chunk.map(async (dev: any) => {
-      const ticketData = {
-        title: dev.name + ' - 故障维修',
-        description: `设备编号: ${dev.deviceNo}\n在线时长: ${dev.duration}\n故障描述: ${dev.remark || '从监控截图识别导入，设备异常需处理'}`,
-        type: 'FAULT_REPAIR',
-        priority: dev.isFault ? 'URGENT' : 'HIGH',
-      };
-      const r = await fetch('/api/tickets', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token'), 'Content-Type': 'application/json' },
-        body: JSON.stringify(ticketData),
-      });
-      const d = await r.json();
-      if (d.code !== 0) throw new Error(d.message || '创建失败');
-      return d;
-    }));
-    results.forEach((r, idx) => {
-      if (r.status === 'fulfilled') success++;
-      else { failed++; errors.push(chunk[idx].name + ': ' + (r as any).reason?.message); }
-    });
-  }
-  ocrCreating.value = false;
-  const msg = `创建完成: 成功 ${success} 个${failed > 0 ? '，失败 ' + failed + ' 个' : ''}`;
-  if (errors.length > 0) ElMessageBox.alert(errors.join('\n'), '部分创建失败', { type: 'warning' });
-  ElMessage.success(msg);
-  showImageImport.value = false;
-  ocrResult.value = null;
-  ocrFileList.value = [];
-  ocrFile = null;
-  loadData();
+  try {
+    const d = await ticketApi.ocrBatchCreate(ocrSelected.value);
+    if (d.code !== 0) { ElMessage.error(d.message || '创建失败'); return; }
+    const r = d.data;
+    let msg = `创建完成: 成功 ${r.success} 个`;
+    if (r.matched > 0) msg += `，匹配设备 ${r.matched} 个`;
+    if (r.failed > 0) msg += `，失败 ${r.failed} 个`;
+    ElMessage.success(msg);
+    // Show details if there are failures
+    if (r.failed > 0) {
+      const errors = r.results.filter((x: any) => x.status === 'failed').map((x: any) => `${x.deviceName}: ${x.error}`);
+      ElMessageBox.alert(errors.join('
+'), '部分创建失败', { type: 'warning' });
+    }
+    showImageImport.value = false;
+    ocrResult.value = null;
+    ocrFileList.value = [];
+    ocrFile = null;
+    loadData();
+  } catch(e: any) { ElMessage.error('创建失败: ' + (e.message || '未知错误')); }
+  finally { ocrCreating.value = false; }
 }
 
 
