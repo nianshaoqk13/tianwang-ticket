@@ -187,10 +187,11 @@ export class InventoryService {
 
   // ========== 查询 ==========
   async transactions(query: any) {
-    const { page = 1, pageSize = 20, itemId, technicianId, type, startDate, endDate } = query;
+    const { page = 1, pageSize = 20, itemId, technicianId, type, startDate, endDate, ticketId } = query;
     const where: any = {};
     if (itemId) where.itemId = itemId;
     if (technicianId) where.technicianId = technicianId;
+    if (ticketId) where.ticketId = ticketId;
     if (type) where.type = type;
     if (startDate || endDate) {
       where.createdAt = {};
