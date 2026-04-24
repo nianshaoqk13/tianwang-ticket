@@ -119,4 +119,28 @@ export class UsersService {
     ]);
     return { id };
   }
+
+  async updateLocation(userId: string, latitude: number, longitude: number) {
+    if (!latitude || !longitude) return;
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { lastLat: latitude, lastLng: longitude, lastLocationAt: new Date() },
+    });
+  }
+
+  async getLocations(excludeUserId: string) {
+    // Return active technicians who reported location in the last 30 minutes
+    const cutoff = new Date(Date.now() - 30 * 60 * 1000);
+    return this.prisma.user.findMany({
+      where: {
+        isActive: true,
+        role: 'TECHNICIAN',
+        lastLat: { not: null },
+        lastLng: { not: null },
+        lastLocationAt: { gte: cutoff },
+        id: { not: excludeUserId },
+      },
+      select: { id: true, realName: true, lastLat: true, lastLng: true, lastLocationAt: true },
+    });
+  }
 }

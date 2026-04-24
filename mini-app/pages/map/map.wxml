@@ -61,9 +61,12 @@
   </view>
 
   <!-- 数量提示 -->
-  <view class="count-hint" wx:if="{{totalCount > 0 && !showDevicePanel}}" style="top: {{statusBarHeight + 88}}px;">
+  <view class="count-hint" wx:if="{{!showDevicePanel}}" style="top: {{statusBarHeight + 88}}px;">
     <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，放大查看更多</text>
-    <text wx:else>共 {{totalCount}} 台设备</text>
+    <text wx:elif="{{totalCount > 0}}">共 {{totalCount }} 台设备</text>
+    <view wx:if="{{colleagueCount > 0}}" class="colleague-toggle" bindtap="onToggleColleagues">
+      <text>{{showColleagues ? '👥' : '👤'}} {{colleagueCount}}位同事</text>
+    </view>
   </view>
 
   <!-- 设备面板 -->

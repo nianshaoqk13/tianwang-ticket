@@ -28,6 +28,9 @@ Page({
     areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
     totalCount:0, displayCount:0, truncated:false,
     statusBarHeight: 44,
+    colleagueMarkers: [],
+    colleagueCount: 0,
+    showColleagues: true,
   },
 
   onShow() {
@@ -46,10 +49,22 @@ Page({
       totalCount:0, displayCount:0, truncated:false,
     });
     this._init();
+    // Start colleague location tracking
+    this._uploadMyLocation();
+    this._locationTimer = setInterval(() => this._uploadMyLocation(), 60000);
+    this._loadColleagues();
+    this._colleagueTimer = setInterval(() => this._loadColleagues(), 30000);
   },
 
   onUnload() {
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
+    if (this._locationTimer) clearInterval(this._locationTimer);
+    if (this._colleagueTimer) clearInterval(this._colleagueTimer);
+  },
+
+  onHide() {
+    if (this._locationTimer) clearInterval(this._locationTimer);
+    if (this._colleagueTimer) clearInterval(this._colleagueTimer);
   },
 
   async _init() {
@@ -112,6 +127,7 @@ Page({
       const res = await app.request({url:'/devices/map', data:params});
       this._rawDevices = res.data || [];
       const ms = this._buildMarkers(this._rawDevices);
+      this._deviceMarkers = ms;
       this.setData({ markers:ms, loading:false, totalCount:this._rawDevices.length, displayCount:ms.length, truncated:ms.length < this._rawDevices.length });
       if (ms.length > 0 && !this._mapCentered) {
         let sLat=0, sLng=0;
@@ -208,7 +224,7 @@ Page({
   },
 
   onRegionChange(e) {
-    // Only react to scale changes, and only rebuild if crossing the clustering threshold
+    // Only track scale for clustering logic, NEVER rebuild markers during zoom (causes map jump)
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
@@ -216,21 +232,14 @@ Page({
       ctx.getScale({
         success: (r) => {
           const ns = r.scale || this.data.scale;
-          const oldScale = this.data.scale;
-          if (ns === oldScale) return;
-          // Only rebuild markers if crossing the clustering threshold
-          const crossed = (oldScale >= MIN_ZOOM_INDIVIDUAL) !== (ns >= MIN_ZOOM_INDIVIDUAL);
-          this.setData({ scale: ns });
-          if (crossed && this._rawDevices.length > 0) {
-            this.setData({ markers: this._buildMarkers(this._rawDevices) });
-          }
+          if (ns !== this.data.scale) this.setData({ scale: ns });
         },
       });
     }, 500);
   },
 
   _highlightMarker(idx) {
-    const markers = this.data.markers;
+    const markers = this._deviceMarkers || this.data.markers;
     if (!markers) return;
     const prev = this._lastSelectedIdx;
     const u = {};
@@ -246,7 +255,7 @@ Page({
 
   _resetHighlight() {
     const prev = this._lastSelectedIdx;
-    const markers = this.data.markers;
+    const markers = this._deviceMarkers || this.data.markers;
     if (prev >= 0 && prev < markers.length) {
       this.setData({ ['markers['+prev+'].width']:24, ['markers['+prev+'].height']:32 });
     }
@@ -397,7 +406,53 @@ Page({
     });
   },
 
-  onRefresh() { this._mapCentered=false; this._loadMarkers(); },
+  _uploadMyLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: (r) => {
+        app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch(()=>{});
+      },
+      fail: () => {},
+    });
+  },
+
+  async _loadColleagues() {
+    try {
+      const res = await app.request({ url: '/users/locations' });
+      const list = res.data || [];
+      const markers = list.map((u, i) => ({
+        id: 10000 + i, // Avoid conflict with device marker IDs
+        latitude: u.lastLat,
+        longitude: u.lastLng,
+        iconPath: '/static/marker-colleague.png',
+        width: 28, height: 28,
+        callout: {
+          content: u.realName,
+          display: 'BYCLICK',
+          fontSize: 12,
+          color: '#fff',
+          bgColor: '#1890ff',
+          borderRadius: 12,
+          padding: 4,
+          textAlign: 'center',
+        },
+      }));
+      this.setData({ colleagueMarkers: markers, colleagueCount: list.length, showColleagues: true });
+    } catch(e) {}
+  },
+
+  onToggleColleagues() {
+    this.setData({ showColleagues: !this.data.showColleagues });
+    this._mergeMarkers();
+  },
+
+  _mergeMarkers() {
+    const deviceMarkers = this._deviceMarkers || [];
+    const colleagueMarkers = this.data.showColleagues ? (this.data.colleagueMarkers || []) : [];
+    this.setData({ markers: deviceMarkers.concat(colleagueMarkers) });
+  },
+
+  onRefresh() { this._mapCentered=false; this._loadMarkers(); this._loadColleagues(); },
 
   previewPanelPhoto(e) {
     const url = e.currentTarget.dataset.url;

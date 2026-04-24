@@ -219,6 +219,17 @@
 }
 
 /* 加载中 */
+.colleague-toggle {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 2px 10px;
+  background: rgba(24, 144, 255, 0.1);
+  border-radius: 12px;
+  font-size: 12px;
+  color: #1890ff;
+}
+.colleague-toggle:active { background: rgba(24, 144, 255, 0.2); }
+
 .loading-overlay {
   position: absolute;
   top: 50%;
