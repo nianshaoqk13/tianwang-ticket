@@ -115,14 +115,9 @@
         <span class="section-header">📷 现场照片 <el-tag size="small" type="info">{{ ticket.attachments.length }} 张</el-tag></span>
       </template>
       <div class="photo-gallery">
-        <el-image
-          v-for="a in ticket.attachments"
-          :key="a.id"
-          :src="a.filePath"
-          :preview-src-list="ticket.attachments.map((x: any) => x.filePath)"
-          class="gallery-img"
-          fit="cover"
-        />
+        <div v-for="a in ticket.attachments" :key="a.id" class="gallery-img-wrap" @click="openViewer(attachmentUrls, a.filePath)">
+          <el-image :src="a.filePath" class="gallery-img" fit="cover" />
+        </div>
       </div>
     </el-card>
 
@@ -154,28 +149,36 @@
       </el-row>
 
       <!-- 各步骤照片 -->
-      <template v-if="parsedPhotos(ticket.step1Photos)?.length">
+      <template v-if="step1PhotoUrls.length">
         <h5 style="margin: 16px 0 8px; color: #606266">步骤1 - 基础照片</h5>
         <div class="photo-gallery">
-          <el-image v-for="(p, i) in parsedPhotos(ticket.step1Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step1Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+          <div v-for="(p, i) in step1PhotoUrls" :key="i" class="gallery-img-wrap" @click="openViewer(step1PhotoUrls, p)">
+            <el-image :src="p" class="gallery-img" fit="cover" />
+          </div>
         </div>
       </template>
-      <template v-if="parsedPhotos(ticket.step2Photos)?.length">
+      <template v-if="step2PhotoUrls.length">
         <h5 style="margin: 16px 0 8px; color: #606266">步骤2 - 放线照片</h5>
         <div class="photo-gallery">
-          <el-image v-for="(p, i) in parsedPhotos(ticket.step2Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step2Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+          <div v-for="(p, i) in step2PhotoUrls" :key="i" class="gallery-img-wrap" @click="openViewer(step2PhotoUrls, p)">
+            <el-image :src="p" class="gallery-img" fit="cover" />
+          </div>
         </div>
       </template>
-      <template v-if="parsedPhotos(ticket.step3Photos)?.length">
+      <template v-if="step3PhotoUrls.length">
         <h5 style="margin: 16px 0 8px; color: #606266">步骤3 - 立杆照片</h5>
         <div class="photo-gallery">
-          <el-image v-for="(p, i) in parsedPhotos(ticket.step3Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step3Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+          <div v-for="(p, i) in step3PhotoUrls" :key="i" class="gallery-img-wrap" @click="openViewer(step3PhotoUrls, p)">
+            <el-image :src="p" class="gallery-img" fit="cover" />
+          </div>
         </div>
       </template>
-      <template v-if="parsedPhotos(ticket.step4Photos)?.length">
+      <template v-if="step4PhotoUrls.length">
         <h5 style="margin: 16px 0 8px; color: #606266">步骤4 - 安装调试照片</h5>
         <div class="photo-gallery">
-          <el-image v-for="(p, i) in parsedPhotos(ticket.step4Photos)" :key="i" :src="p" :preview-src-list="parsedPhotos(ticket.step4Photos)" :initial-index="i" class="gallery-img" fit="cover" />
+          <div v-for="(p, i) in step4PhotoUrls" :key="i" class="gallery-img-wrap" @click="openViewer(step4PhotoUrls, p)">
+            <el-image :src="p" class="gallery-img" fit="cover" />
+          </div>
         </div>
       </template>
     </el-card>
@@ -296,13 +299,18 @@
         <div v-if="stepDetailData.photos?.length" style="margin-top: 16px">
           <h5 style="color: #606266; margin-bottom: 8px">现场照片</h5>
           <div class="photo-gallery">
-            <el-image v-for="(p, i) in stepDetailData.photos" :key="i" :src="p" :preview-src-list="stepDetailData.photos" :initial-index="i" class="gallery-img" fit="cover" />
+            <div v-for="(p, i) in stepDetailData.photos" :key="i" class="gallery-img-wrap" @click="openViewer(stepDetailData.photos, p)">
+              <el-image :src="p" class="gallery-img" fit="cover" />
+            </div>
           </div>
         </div>
       </template>
       <el-empty v-else description="该步骤尚未完成" :image-size="60" />
     </el-dialog>
   </div>
+
+  <!-- Image Viewer -->
+  <el-image-viewer v-if="viewerVisible" :url-list="viewerUrls" :initial-index="viewerInitial" @close="viewerVisible = false" />
 </template>
 
 <script setup lang="ts">
@@ -310,7 +318,7 @@ import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import { ticketApi, userApi } from '@/api';
 import { useUserStore } from '@/stores/user';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ElMessage, ElMessageBox, ElImageViewer } from 'element-plus';
 import { Edit } from '@element-plus/icons-vue';
 import dayjs from 'dayjs';
 
@@ -353,6 +361,23 @@ function parsedPhotos(raw: any): string[] {
   if (typeof raw === 'string') { try { arr = JSON.parse(raw); } catch { return []; } }
   else if (Array.isArray(raw)) arr = raw;
   return arr.map(u => u.startsWith('http') ? u : u.startsWith('/') ? u : '/' + u);
+}
+
+import { computed } from 'vue';
+const attachmentUrls = computed(() => (ticket.value.attachments || []).map((a: any) => a.filePath));
+const step1PhotoUrls = computed(() => parsedPhotos(ticket.value.step1Photos));
+const step2PhotoUrls = computed(() => parsedPhotos(ticket.value.step2Photos));
+const step3PhotoUrls = computed(() => parsedPhotos(ticket.value.step3Photos));
+const step4PhotoUrls = computed(() => parsedPhotos(ticket.value.step4Photos));
+
+// Manual image viewer (stable, no flickering)
+const viewerVisible = ref(false);
+const viewerUrls = ref<string[]>([]);
+const viewerInitial = ref(0);
+function openViewer(urls: string[], current: string) {
+  viewerUrls.value = urls;
+  viewerInitial.value = urls.indexOf(current);
+  viewerVisible.value = true;
 }
 
 async function loadDetail() {
@@ -498,8 +523,9 @@ onMounted(loadDetail);
 
 /* 照片画廊 */
 .photo-gallery { display: flex; gap: 10px; flex-wrap: wrap; }
-.gallery-img { width: 120px; height: 120px; border-radius: 10px; cursor: pointer; transition: transform 0.2s; }
-.gallery-img:hover { transform: scale(1.05); }
+.gallery-img-wrap { width: 120px; height: 120px; border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform 0.2s; }
+.gallery-img-wrap:hover { transform: scale(1.05); }
+.gallery-img { width: 100%; height: 100%; }
 
 /* 自定义时间线 */
 .timeline-custom { padding-left: 4px; }
