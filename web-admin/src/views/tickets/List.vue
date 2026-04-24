@@ -432,7 +432,6 @@ function handleAction(cmd: string, row: any) {
     closeTicketId.value = row.id;
     closeSolution.value = '';
     closeDialogVisible.value = true;
-    });
   } else if (cmd === 'delete') {
     ElMessageBox.confirm('确认删除该工单？此操作不可恢复！', '⚠️ 删除工单', { type: 'error', confirmButtonText: '确认删除', cancelButtonText: '取消' }).then(async () => {
       await ticketApi.delete(row.id); ElMessage.success('工单已删除'); loadData();
