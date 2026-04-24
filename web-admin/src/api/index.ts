@@ -9,6 +9,7 @@ export const ticketApi = {
   smartDispatch: (assigneeIds: string[]) => apiPost('/tickets/smart-dispatch', { assigneeIds }),
   csvTemplate: () => apiGet('/tickets/csv-template'),
   importCsv: (d: any) => apiPost('/tickets/import', d),
+  imageImport: (formData: FormData) => fetch('/api/tickets/image-import', { method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }, body: formData }).then(r => r.json()),
   list: (params?: any) => apiGet('/tickets', params),
   detail: (id: string) => apiGet(`/tickets/${id}`),
   create: (data: any) => apiPost('/tickets', data),
