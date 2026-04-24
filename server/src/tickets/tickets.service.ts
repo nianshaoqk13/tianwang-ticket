@@ -784,6 +784,7 @@ export class TicketsService {
             assigneeId,
           },
         });
+        if (deviceId) await this.syncDeviceStatus(deviceId);
         success++;
       } catch (e) {
         failed++;
