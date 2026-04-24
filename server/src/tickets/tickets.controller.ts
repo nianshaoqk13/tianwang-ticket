@@ -55,7 +55,7 @@ export class TicketsController {
 
   
   @Post('adaptive-import')
-  @ApiOperation({ summary: '自适应批量导入工单（支持CSV/XLS/XLSX）' })
+  @ApiOperation({ summary: '智能导入工单（支持CSV/XLS/XLSX/图片OCR）' })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(FileInterceptor('file'))
   async adaptiveImport(@UploadedFile() file: Express.Multer.File, @Request() req: any) {
@@ -191,6 +191,14 @@ export class TicketsController {
   async suggest(@Body() body: { description: string }) {
     if (!body.description) throw new HttpException('请输入描述', HttpStatus.BAD_REQUEST);
     const data = await this.ticketsService.suggestTicket(body.description);
+    return { code: 0, data };
+  }
+
+  @Get('yesterday-tickets')
+  @ApiOperation({ summary: '查找昨日同一设备的已关闭工单' })
+  async yesterdayTickets(@Query('deviceId') deviceId: string) {
+    if (!deviceId) throw new HttpException('请提供设备ID', HttpStatus.BAD_REQUEST);
+    const data = await this.ticketsService.findYesterdayTickets(deviceId);
     return { code: 0, data };
   }
 

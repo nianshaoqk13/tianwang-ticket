@@ -34,7 +34,7 @@ Page({
   },
 
   onShow() {
-    if (!app.globalData.token) { wx.redirectTo({url:'/pages/login/login'}); return; }
+    if (!app.globalData.token && !wx.getStorageSync('token')) { wx.redirectTo({url:'/pages/login/login'}); return; }
     const sys = wx.getSystemInfoSync();
     this.setData({ statusBarHeight: sys.statusBarHeight || 44 });
     this._rawDevices = [];
@@ -227,24 +227,25 @@ Page({
   onRegionChange(e) {
     if (e.type !== 'end' || e.causedBy !== 'scale') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
+    this._regionChanging = true;
     this._zoomTimer = setTimeout(() => {
-      const ctx = wx.createMapContext('deviceMap', this);
+      this._regionChanging = false;
+      var ctx = wx.createMapContext('deviceMap', this);
       ctx.getScale({
         success: (r) => {
-          const ns = r.scale || this._currentScale || 13;
-          const oldScale = this._currentScale || 13;
+          var ns = r.scale || this._currentScale || 13;
+          var oldScale = this._currentScale || 13;
           this._currentScale = ns;
-          // Rebuild markers only when crossing the clustering threshold
-          const wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
-          const nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
-          if (wasClustered !== nowClustered && this._rawDevices.length > 0) {
-            const ms = this._buildMarkers(this._rawDevices);
+          var wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
+          var nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
+          if (wasClustered !== nowClustered && this._rawDevices && this._rawDevices.length > 0) {
+            var ms = this._buildMarkers(this._rawDevices);
             this._deviceMarkers = ms;
             this.setData({ markers: ms });
           }
         },
       });
-    }, 800);
+    }, 1000);
   },
 
   _highlightMarker(idx) {
@@ -418,52 +419,51 @@ Page({
   },
 
   _uploadMyLocation() {
-    wx.getLocation({
-      type: 'gcj02',
-      success: (r) => {
-        app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch(()=>{});
-      },
-      fail: () => {},
-    });
+    try {
+      wx.getLocation({
+        type: 'gcj02',
+        success: (r) => {
+          app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch(()=>{});
+        },
+        fail: () => {},
+      });
+    } catch(e) {
+      // 静默忽略定位失败
+    }
   },
 
   async _loadColleagues() {
     try {
       const res = await app.request({ url: '/users/locations' });
       const list = res.data || [];
-      const markers = list.map((u, i) => ({
-        id: 10000 + i, // Avoid conflict with device marker IDs
-        latitude: u.lastLat,
-        longitude: u.lastLng,
-        iconPath: '/static/marker-colleague.png',
-        width: 28, height: 28,
-        callout: {
-          content: u.realName,
-          display: 'BYCLICK',
-          fontSize: 12,
-          color: '#fff',
-          bgColor: '#1890ff',
-          borderRadius: 12,
-          padding: 4,
-          textAlign: 'center',
-        },
-      }));
-      this.setData({ colleagueMarkers: markers, colleagueCount: list.length, showColleagues: true });
+      var circles = [];
+      for (var i = 0; i < list.length; i++) {
+        var u = list[i];
+        circles.push({
+          latitude: u.lastLat,
+          longitude: u.lastLng,
+          color: '#1890ff33',
+          fillColor: '#1890ff22',
+          radius: 50,
+          strokeWidth: 2,
+        });
+      }
+      this.setData({ colleagueCircles: circles, colleagueCount: list.length, showColleagues: true });
     } catch(e) {}
   },
 
   onToggleColleagues() {
-    const show = !this.data.showColleagues;
-    this.setData({ showColleagues: show, colleagueCircles: show ? (this.data.colleagueCircles || []) : [] });
+    var show = !this.data.showColleagues;
+    if (show) {
+      this.setData({ showColleagues: true });
+      this._loadColleagues();
+    } else {
+      this.setData({ showColleagues: false, colleagueCircles: [], colleagueCount: 0 });
+    }
   },
 
   _mergeMarkers() {
-    // Colleagues shown as circles, NOT in markers array (prevents map jump)
-    if (this.data.showColleagues && this.data.colleagueCircles.length > 0) {
-      this.setData({ colleagueCircles: this.data.colleagueCircles });
-    } else {
-      this.setData({ colleagueCircles: [] });
-    }
+    // 同事位置已通过 circles 显示，无需合并到 markers
   },
 
   onRefresh() { this._mapCentered=false; this._loadMarkers(); this._loadColleagues(); },

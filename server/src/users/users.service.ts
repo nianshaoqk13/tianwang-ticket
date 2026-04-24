@@ -122,10 +122,14 @@ export class UsersService {
 
   async updateLocation(userId: string, latitude: number, longitude: number) {
     if (!latitude || !longitude) return;
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { lastLat: latitude, lastLng: longitude, lastLocationAt: new Date() },
-    });
+    try {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { lastLat: latitude, lastLng: longitude, lastLocationAt: new Date() },
+      });
+    } catch (e) {
+      // 用户可能已被删除，静默忽略
+    }
   }
 
   async getLocations(excludeUserId: string) {

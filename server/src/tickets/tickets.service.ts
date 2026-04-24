@@ -520,7 +520,28 @@ export class TicketsService {
       suggestedAssignee: techLoads.length > 0 ? techLoads[0] : null,
       allTechnicians: techLoads,
       locationHint: hasDistance ? '已根据设备位置就近推荐' : null,
+      yesterdayTickets: [],
     };
+  }
+
+  // ========== 查找昨日同一设备的已关闭工单 ==========
+  async findYesterdayTickets(deviceId: string) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(0, 0, 0, 0);
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    return this.prisma.ticket.findMany({
+      where: {
+        deviceId,
+        status: 'CLOSED',
+        closedAt: { gte: yesterday, lt: todayStart },
+      },
+      orderBy: { closedAt: 'desc' },
+      select: { id: true, ticketNo: true, title: true, description: true, solution: true, closedAt: true },
+      take: 5,
+    });
   }
 
   // ========== 智能搜索（自然语言解析）==========
@@ -844,6 +865,11 @@ export class TicketsService {
     let allRows: string[][] = [];
     const ext = originalName.toLowerCase();
 
+    // 图片文件走 OCR 流程
+    if (ext.endsWith('.png') || ext.endsWith('.jpg') || ext.endsWith('.jpeg') || ext.endsWith('.bmp') || ext.endsWith('.gif')) {
+      return this.imageImport(fileBuffer);
+    }
+
     if (ext.endsWith('.xlsx') || ext.endsWith('.xls')) {
       const XLSX = require('xlsx');
       const workbook = XLSX.read(fileBuffer, { type: 'buffer' });
@@ -983,12 +1009,24 @@ export class TicketsService {
       }
       if (!finalTitle.trim()) finalTitle = description || '未命名工单';
 
+      // 检查昨日重复工单
+      let finalDesc = description || finalTitle;
+      if (deviceId) {
+        try {
+          const yesterdayTickets = await this.findYesterdayTickets(deviceId);
+          if (yesterdayTickets.length > 0) {
+            const refs = yesterdayTickets.map(t => t.ticketNo + ' ' + t.title).join('；');
+            finalDesc = finalDesc + '\n\n【昨日回单参考】' + refs;
+          }
+        } catch (e) {}
+      }
+
       try {
         await this.prisma.ticket.create({
           data: {
             ticketNo: this.genTicketNo(),
             title: finalTitle,
-            description: description || finalTitle,
+            description: finalDesc,
             type: type as any,
             priority: priority as any,
             status: assigneeId ? 'ASSIGNED' : 'PENDING',

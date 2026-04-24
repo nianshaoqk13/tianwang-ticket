@@ -127,11 +127,11 @@ Page({
   },
 
   onSelectDevice(e) {
-    const idx = e.currentTarget.dataset.idx;
-    const device = this.data.searchResults[idx];
-    let desc = this.data.form.description || '';
+    var idx = e.currentTarget.dataset.idx;
+    var device = this.data.searchResults[idx];
+    var desc = this.data.form.description || '';
     if (!desc && device) {
-      const parts = [];
+      var parts = [];
       if (device.location) parts.push('位置: ' + device.location);
       if (device.model) parts.push('型号: ' + device.model);
       if (device.ipAddress) parts.push('IP: ' + device.ipAddress);
@@ -146,6 +146,38 @@ Page({
       searchKeyword: device.name,
     });
     if (this._cachedWmInfo) this._cachedWmInfo.deviceName = device.name || '';
+    // 查询昨日工单并自动填充
+    this._checkYesterdayTickets(device.id);
+  },
+
+  _checkYesterdayTickets: function(deviceId) {
+    var that = this;
+    if (!deviceId) return;
+    app.request({ url: '/tickets/yesterday-tickets', data: { deviceId: deviceId } }).then(function(res) {
+      var tickets = res.data || [];
+      if (tickets.length === 0) return;
+      var parts = [];
+      for (var i = 0; i < tickets.length; i++) {
+        var t = tickets[i];
+        var ref = '【昨日回单参考 - ' + t.ticketNo + '】';
+        if (t.solution) {
+          parts.push(ref + '\n' + t.solution);
+        } else if (t.description) {
+          parts.push(ref + '\n' + t.description);
+        }
+      }
+      if (parts.length > 0) {
+        var appendix = '\n\n' + parts.join('\n\n');
+        var currentDesc = that.data.form.description || '';
+        if (!currentDesc) {
+          var first = tickets[0];
+          that.setData({ 'form.description': (first.description || first.title) + appendix });
+        } else {
+          that.setData({ 'form.description': currentDesc + appendix });
+        }
+        wx.showToast({ title: '已自动填充昨日回单', icon: 'none', duration: 2000 });
+      }
+    }).catch(function() {});
   },
 
   clearDevice() {

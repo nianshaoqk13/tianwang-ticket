@@ -105,8 +105,8 @@
     </view>
   </view>
 
-  <!-- 状态筛选栏 -->
-  <view class="filter-bar">
+  <!-- 状态筛选栏 — 设备面板打开时隐藏 -->
+  <view class="filter-bar" wx:if="{{!showDevicePanel}}">
     <view class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="ONLINE">
       <view class="filter-dot" style="background: #67c23a;"></view>
       <text>在线 {{onlineCount}}</text>

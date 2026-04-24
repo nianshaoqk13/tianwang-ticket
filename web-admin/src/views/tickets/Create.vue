@@ -25,6 +25,23 @@
         </div>
       </el-form-item>
 
+      <!-- 昨日工单提示卡片 -->
+      <el-alert
+        v-if="yesterdayTickets.length > 0"
+        :title="'该设备昨日有 ' + yesterdayTickets.length + ' 条工单记录，已自动填充上次回单内容'"
+        type="warning"
+        show-icon
+        :closable="true"
+        style="margin-bottom: 16px"
+      >
+        <div style="font-size: 12px; color: #909399; margin-top: 4px">
+          <div v-for="t in yesterdayTickets" :key="t.id" style="margin-top: 4px">
+            · {{ t.ticketNo }} {{ t.title }}
+            <span v-if="t.solution" style="color: #67c23a">（已有回单）</span>
+          </div>
+        </div>
+      </el-alert>
+
       <el-row :gutter="16">
         <el-col :span="8">
           <el-form-item label="工单类型" prop="type">
@@ -79,6 +96,7 @@ const router = useRouter();
 const formRef = ref();
 const submitting = ref(false);
 const selectedDevice = ref<any>(null);
+const yesterdayTickets = ref<any[]>([]);
 
 const form = reactive({
   title: '',
@@ -103,23 +121,56 @@ async function searchDevices(query: string, cb: (data: any[]) => void) {
   } catch { cb([]); }
 }
 
-function onDeviceSelect(item: any) {
+async function onDeviceSelect(item: any) {
   form.title = item.name;
   form.deviceId = item.id;
   selectedDevice.value = item;
+
+  // 查询昨日工单
+  await checkYesterdayTickets(item.id);
+}
+
+async function checkYesterdayTickets(deviceId: string) {
+  yesterdayTickets.value = [];
+  if (!deviceId) return;
+  try {
+    const res = await ticketApi.getYesterdayTickets(deviceId);
+    const tickets = res.data || [];
+    if (tickets.length === 0) return;
+
+    yesterdayTickets.value = tickets;
+
+    // 自动填充 description
+    const parts: string[] = [];
+    for (const t of tickets) {
+      const ref = '【昨日回单参考 - ' + t.ticketNo + '】';
+      if (t.solution) {
+        parts.push(ref + '\n' + t.solution);
+      } else if (t.description) {
+        parts.push(ref + '\n' + t.description);
+      }
+    }
+
+    if (parts.length > 0) {
+      const appendix = '\n\n' + parts.join('\n\n');
+      if (!form.description) {
+        // description 为空，用昨日工单内容填充
+        const first = tickets[0];
+        form.description = (first.description || first.title) + appendix;
+      } else {
+        // 追加昨日回单参考
+        form.description = form.description + appendix;
+      }
+    }
+  } catch (e) {
+    // 静默失败
+  }
 }
 
 function onTypeChange(val: string) {
   if (val === 'NEW_BUILD') {
     form.priority = 'NORMAL';
   }
-}
-
-async function loadUsers() {
-  try {
-    const res = await userApi.list({ pageSize: 100 });
-    users.value = (res.data.list || []).filter((u: any) => u.isActive !== false);
-  } catch(e) {}
 }
 
 async function handleSubmit() {

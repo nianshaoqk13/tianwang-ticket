@@ -1552,6 +1552,65 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 ### 小程序版本
 - v2.0.2 体验版
 
-*最后更新: 2026-04-24 09:31 GMT+8*
-*Git HEAD: def22bd*
-*系统状态: 后端在线，图片识别导入+工单设备关联+在线率优化已上线*
+## 📋 2026-04-24 Session 工作汇总（09:33-10:31 GMT+8）
+
+**Commits: 839a8ca → 94b1276（15 commits）**
+
+### 做了什么
+
+#### 1. Web管理端工单日期快捷筛选
+- 新增8个快捷按钮：今天/昨天/本周/上周/本月/上月/近7天/近30天
+- toggle交互（再点取消），重置同步清除
+- **踩坑**：后端 `new Date(endDate)` 解析为UTC零点，`lte` 排除当天工单
+- **修复**：endDate 拼接 `T23:59:59.999`
+
+#### 2. 小程序拍照暂存
+- 工单详情/建设步骤/设备详情三个页面拍照后自动存入 wx.setStorage
+- 按工单/设备ID为key，返回再进入照片仍在
+- 提交/上传成功后自动清除暂存
+
+#### 3. Web工单详情照片预览闪烁修复
+- **根因**：el-image 的 preview-src-list 内部用 Teleport，父组件re-render销毁重建viewer
+- **修复**：去掉所有 el-image preview-src-list，改用 el-image-viewer 手动控制
+- 设备管理页面无照片预览，不存在此问题
+
+#### 4. 小程序地图防跳（反复修复）
+- **根因**：`onRegionChange` 中 `this.setData({ scale: ns })` 触发地图组件重新设置缩放级别导致跳动
+- **修复**：scale 只存 JS 变量 `this._currentScale`，不再 setData 给 map 组件
+- 聚类展开：只在跨越阈值（zoom 16）时重建 marker，debounce 800ms
+- 同事位置改用 circles 显示，不碰 markers 数组
+
+#### 5. 小程序地图显示同事位置
+- 后端 User 模型新增 lastLat/lastLng/lastLocationAt 字段
+- `POST /users/location` 上报位置，`GET /users/locations` 获取30分钟内活跃同事
+- 小程序每60秒上报位置，每30秒刷新同事位置
+- 蓝色半透明圆圈显示，数量提示旁有开关按钮
+
+#### 6. 校准经纬度修复
+- **根因**：`PUT /devices/:id/photos` 只允许 referencePhoto/powerPhoto，longitude/latitude 被拒
+- **修复**：allowedFields 加上 longitude 和 latitude
+
+#### 7. 故障设备跳转已有工单
+- 地图点击故障设备的「工单」按钮，先检查有没有活跃工单
+- 有 → 跳转工单详情；没有 → 跳转创建工单
+
+#### 8. 早晚报 crontab 补设
+- 之前只有数据库备份和二维码刷新的 crontab，早晚报没设
+- 补设：早报10:00 / 晚报18:00 / 月报月底18:30
+- 手动补发了今天的早报
+
+#### 9. 小程序工单筛选逻辑优化
+- 新增「待审核」筛选tab（之前漏了PENDING_REVIEW）
+- 「我的」传 assigneeId 只看指派给自己的
+- 后端新增 `creatorOrAssignee` 参数，同时匹配 creatorId 和 assigneeId
+- 除「全部」和「可接单」外，所有状态tab都只看自己的工单
+
+### 小程序版本
+- v2.1.5 体验版
+- 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.1.5.png
+
+---
+
+*最后更新: 2026-04-24 10:31 GMT+8*
+*Git HEAD: 94b1276*
+*系统状态: 后端在线，日期快捷筛选+拍照暂存+地图防跳+同事位置+工单筛选优化已上线*

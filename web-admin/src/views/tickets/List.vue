@@ -44,8 +44,7 @@
         <el-button type="primary" @click="$router.push('/tickets/create')"><el-icon><Plus /></el-icon> 创建工单</el-button>
         <el-button @click="downloadTemplate"><el-icon><Download /></el-icon> 模板</el-button>
         <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
-        <el-button @click="showImport = true"><el-icon><Upload /></el-icon> 导入</el-button>
-        <el-button type="danger" @click="showImageImport = true"><el-icon><Camera /></el-icon> 图片识别</el-button>
+        <el-button type="warning" @click="showSmartImport = true"><el-icon><Upload /></el-icon> 智能导入</el-button>
         <el-button type="success" @click="handleExport" style="margin-left: auto"><el-icon><Download /></el-icon> 导出</el-button>
       </div>
     </el-card>
@@ -175,19 +174,65 @@
       </template>
     </el-dialog>
 
-    <!-- 导入弹窗 -->
-    <el-dialog v-model="showImport" title="自适应批量导入工单" width="560px">
+    <!-- 智能导入弹窗 -->
+    <el-dialog v-model="showSmartImport" title="📤 智能导入工单" width="600px" :close-on-click-modal="false">
       <div class="import-tip">
-        <div class="import-tip-title">📋 支持任意格式表格</div>
-        <div class="import-tip-desc">CSV / XLS / XLSX 均可，自动识别列名映射。<br/>必填: <code>标题</code> | 可选: <code>设备编号/名称</code> <code>类型</code> <code>优先级</code> <code>描述</code> <code>负责人</code></div>
+        <div class="import-tip-title">📋 支持任意格式</div>
+        <div class="import-tip-desc">
+          拖入 <b>CSV / Excel</b> 文件自动解析导入，拖入 <b>图片</b> 自动 OCR 识别。<br/>
+          表格必填: <code>标题</code> | 可选: <code>设备编号/名称</code> <code>类型</code> <code>优先级</code> <code>描述</code> <code>负责人</code>
+        </div>
       </div>
-      <el-upload drag :auto-upload="false" :limit="1" accept=".csv,.xls,.xlsx" :on-change="onImportFile" :file-list="importFileList">
+      <el-upload
+        drag
+        :auto-upload="false"
+        :limit="1"
+        accept=".csv,.xls,.xlsx,image/*"
+        :on-change="onSmartImportFile"
+        :file-list="smartImportFileList"
+      >
         <el-icon size="40"><Upload /></el-icon>
-        <div>拖拽或点击选择文件</div>
+        <div>拖拽或点击选择文件（表格或图片）</div>
         <template #tip>
-          <div style="font-size:12px; color:#909399; margin-top:8px">支持 .csv .xls .xlsx 格式，自动识别编码（UTF-8/GBK）</div>
+          <div style="font-size:12px; color:#909399; margin-top:8px">支持 .csv .xls .xlsx 及图片格式，自动识别</div>
         </template>
       </el-upload>
+
+      <!-- OCR 识别结果预览 -->
+      <div v-if="smartOcrResult" style="margin-top: 16px">
+        <div style="display:flex;gap:16px;margin-bottom:12px">
+          <div style="flex:1">
+            <div style="font-weight:600;margin-bottom:4px">📊 识别结果</div>
+            <div style="font-size:13px;color:#64748b">
+              共识别 <b>{{ smartOcrResult.totalDevices }}</b> 台设备，
+              其中 <b style="color:#ef4444">{{ smartOcrResult.faultDevices }}</b> 台标记故障
+            </div>
+          </div>
+          <el-button size="small" @click="smartOcrResult=null;smartImportFileList=[];smartImportFile=null">重新上传</el-button>
+        </div>
+        <el-table :data="smartOcrResult.devices" border size="small" max-height="300" @selection-change="onSmartOcrSelectionChange" style="width:100%">
+          <el-table-column type="selection" width="40" />
+          <el-table-column label="设备名称" prop="name" min-width="180" show-overflow-tooltip />
+          <el-table-column label="编号" prop="deviceNo" width="80" />
+          <el-table-column label="状态" width="80">
+            <template #default="{row}">
+              <el-tag v-if="row.isFault" type="danger" size="small" effect="dark">故障</el-tag>
+              <el-tag v-else type="success" size="small">正常</el-tag>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:13px;color:#64748b">已选 {{ smartOcrSelected.length }} 台</span>
+          <div>
+            <el-button @click="showSmartImport=false;smartOcrResult=null">取消</el-button>
+            <el-button type="primary" @click="handleSmartOcrCreate" :loading="smartImporting" :disabled="smartOcrSelected.length===0">
+              {{ smartImporting ? '创建中...' : '创建 ' + smartOcrSelected.length + ' 个工单' }}
+            </el-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 表格导入结果 -->
       <div v-if="importResult" class="import-result" :class="importResult.failed > 0 ? 'import-result-warn' : 'import-result-ok'">
         <p style="margin:0 0 4px; font-weight:600">{{ importResult.failed > 0 ? '⚠️ 部分导入' : '✅ 导入成功' }}</p>
         <p style="margin:0; font-size:13px">共 {{ importResult.totalRows }} 行，成功 {{ importResult.success }} 条{{ importResult.failed > 0 ? '，失败 ' + importResult.failed + ' 条' : '' }}</p>
@@ -198,15 +243,15 @@
           <p v-for="e in importResult.errors" :key="e" style="margin:2px 0">{{ e }}</p>
         </div>
       </div>
+
       <template #footer>
-        <el-button @click="showImport=false; importResult=null">关闭</el-button>
-        <el-button v-if="!importResult" type="primary" @click="handleImport" :loading="importing">开始导入</el-button>
-        <el-button v-else type="primary" @click="importResult=null; importFile=null; importFileList=[]">继续导入</el-button>
+        <el-button @click="showSmartImport=false; importResult=null; smartOcrResult=null">关闭</el-button>
+        <el-button v-if="!importResult && !smartOcrResult" type="primary" @click="handleSmartImport" :loading="smartImporting">开始导入</el-button>
+        <el-button v-else-if="importResult" type="primary" @click="importResult=null; smartImportFile=null; smartImportFileList=[]">继续导入</el-button>
       </template>
     </el-dialog>
 
-
-    <!-- 关闭工单弹窗 -->
+    <!-- 关闭工单弹窗 -->    <!-- 关闭工单弹窗 -->
     <el-dialog v-model="closeDialogVisible" title="关闭工单" width="480px">
       <div style="margin-bottom:16px">
         <div style="font-weight:600;margin-bottom:8px">处理方案</div>
@@ -312,6 +357,14 @@ const canDelete = computed(() => {
   return u && (u.username === 'admin' || u.username === 'zhangjun');
 });
 const loading = ref(false);
+const showSmartImport = ref(false);
+const smartImporting = ref(false);
+const smartImportFileList = ref<any[]>([]);
+let smartImportFile: File|null = null;
+const smartOcrResult = ref<any>(null);
+const smartOcrSelected = ref<any[]>([]);
+
+// Legacy vars (kept for compatibility)
 const showImport = ref(false);
 const importing = ref(false);
 const importResult = ref<any>(null);
@@ -539,6 +592,71 @@ async function handleImport() {
     loadData();
   } catch(e: any) { ElMessage.error('导入失败: ' + (e.message || '未知错误')); }
   finally { importing.value = false; }
+}
+
+function onSmartImportFile(f: any) {
+  smartImportFile = f.raw;
+  smartImportFileList.value = [f];
+  importResult.value = null;
+  smartOcrResult.value = null;
+  smartOcrSelected.value = [];
+}
+
+function onSmartOcrSelectionChange(rows: any[]) {
+  smartOcrSelected.value = rows;
+}
+
+async function handleSmartImport() {
+  if (!smartImportFile) { ElMessage.warning('请选择文件'); return; }
+  const name = smartImportFile.name.toLowerCase();
+  const isImage = /\.(png|jpg|jpeg|bmp|gif)$/.test(name);
+
+  if (isImage) {
+    // OCR 流程
+    smartImporting.value = true;
+    const fd = new FormData(); fd.append('file', smartImportFile);
+    try {
+      const d = await ticketApi.imageImport(fd);
+      if (d.code !== 0) { ElMessage.error(d.message || '识别失败'); return; }
+      smartOcrResult.value = d.data;
+      smartOcrSelected.value = d.data.devices || [];
+      ElMessage.success('识别完成: ' + d.data.totalDevices + ' 台设备');
+    } catch(e: any) { ElMessage.error('识别失败: ' + (e.message || '未知错误')); }
+    finally { smartImporting.value = false; }
+  } else {
+    // 表格导入流程
+    smartImporting.value = true;
+    importResult.value = null;
+    const fd = new FormData(); fd.append('file', smartImportFile);
+    try {
+      const d = await ticketApi.adaptiveImport(fd);
+      if (d.code !== 0) { ElMessage.error(d.message || '导入失败'); return; }
+      importResult.value = d.data;
+      ElMessage.success(d.message);
+      loadData();
+    } catch(e: any) { ElMessage.error('导入失败: ' + (e.message || '未知错误')); }
+    finally { smartImporting.value = false; }
+  }
+}
+
+async function handleSmartOcrCreate() {
+  if (smartOcrSelected.value.length === 0) { ElMessage.warning('请选择要创建工单的设备'); return; }
+  smartImporting.value = true;
+  try {
+    const d = await ticketApi.ocrBatchCreate(smartOcrSelected.value);
+    if (d.code !== 0) { ElMessage.error(d.message || '创建失败'); return; }
+    const r = d.data;
+    let msg = '创建完成: 成功 ' + r.success + ' 个';
+    if (r.matched > 0) msg += '，匹配设备 ' + r.matched + ' 个';
+    if (r.failed > 0) msg += '，失败 ' + r.failed + ' 个';
+    ElMessage.success(msg);
+    showSmartImport.value = false;
+    smartOcrResult.value = null;
+    smartImportFileList.value = [];
+    smartImportFile = null;
+    loadData();
+  } catch(e: any) { ElMessage.error('创建失败: ' + (e.message || '未知错误')); }
+  finally { smartImporting.value = false; }
 }
 
 

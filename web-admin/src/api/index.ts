@@ -24,8 +24,10 @@ export const ticketApi = {
   getLogs: (id: string) => apiGet(`/tickets/${id}/logs`),
   batchClaim: (ids: string[]) => apiPost('/tickets/batch-claim', { ids }),
   suggest: (description: string) => apiPost('/tickets/suggest', { description }),
+  getYesterdayTickets: (deviceId: string) => apiGet('/tickets/yesterday-tickets', { deviceId }),
   transfer: (id: string, assigneeId: string, reason?: string) => apiPost(`/tickets/${id}/transfer`, { assigneeId, reason }),
   delete: (id: string) => apiDelete(`/tickets/${id}`),
+  adaptiveImport: (formData: FormData) => fetch('/api/tickets/adaptive-import', { method: 'POST', headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') }, body: formData }).then(r => r.json()),
 };
 
 export const deviceApi = {
