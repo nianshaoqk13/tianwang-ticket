@@ -42,6 +42,15 @@ Page({
   onLoad(options) {
     this.setData({ myId: app.globalData.userInfo?.id || '', userInfo: app.globalData.userInfo || {} });
     this._requestCameraAuth();
+    // Load Chinese font for canvas watermark
+    wx.loadFontFace({
+      global: true,
+      family: 'TianWangFont',
+      source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
+      success: () => { console.log('[WM] Font loaded OK'); },
+      fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
+    });
+
     this.loadSolutions();
     if (options.id) {
       this.ticketId = options.id;
@@ -193,8 +202,10 @@ Page({
               h = Math.round(h * scale);
             }
 
+            if (w < 10 || h < 10) { console.warn('[WM] Image too small:', w, h); resolve(filePath); return; }
             canvas.width = w;
             canvas.height = h;
+            console.log('[WM] canvas:', w, 'x', h, 'font:', fontSize + 'px');
             ctx.drawImage(img, 0, 0, w, h);
 
             const now = new Date();
@@ -224,12 +235,13 @@ Page({
             ctx.fillRect(0, h - barH, w, barH);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = fontSize + 'px sans-serif';
+            ctx.font = fontSize + 'px TianWangFont, sans-serif';
             ctx.textBaseline = 'top';
 
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
-            for (const line of lines) {
+            for (let line of lines) { if (typeof line !== 'string') line = String(line);
+              console.log('[WM] line:', JSON.stringify(line), 'font:', ctx.font);
               ctx.fillText(line, padding, y);
               y += Math.round(fontSize * 1.4);
             }
