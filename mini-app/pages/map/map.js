@@ -10,8 +10,8 @@ const FIELD_LABELS = {
 };
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 
-const MIN_ZOOM_INDIVIDUAL = 15;
-const MAX_MARKERS = 300;
+const MIN_ZOOM_INDIVIDUAL = 12;
+const MAX_MARKERS = 500;
 const ICON_CACHE = {};
 
 Page({
@@ -344,10 +344,10 @@ Page({
 
   _clusterMarkers(devices, zoom) {
     let gridSize;
-    if (zoom <= 10) gridSize = 0.1;
-    else if (zoom <= 12) gridSize = 0.05;
-    else if (zoom <= 14) gridSize = 0.02;
-    else gridSize = 0.008;
+    if (zoom <= 8) gridSize = 0.05;
+    else if (zoom <= 10) gridSize = 0.02;
+    else if (zoom <= 11) gridSize = 0.01;
+    else gridSize = 0.005;
 
     const buckets = {};
     for (let i = 0; i < devices.length; i++) {
@@ -392,13 +392,11 @@ Page({
   },
 
   onRegionChange(e) {
-    if (e.type !== 'end' || e.causedBy !== 'scale') return;
+    if (e.type !== 'end') return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
-    this._regionChanging = true;
     this._zoomTimer = setTimeout(() => {
-      this._regionChanging = false;
       var ctx = wx.createMapContext('deviceMap', this);
-      // 缓存可视区域用于视口裁剪
+      // 同时获取 region + scale，合并为一次处理
       ctx.getRegion({
         success: (r) => {
           if (r.swlocation && r.nelocation) {
@@ -407,27 +405,28 @@ Page({
               neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
             };
           }
+          ctx.getScale({
+            success: (r2) => {
+              var ns = r2.scale || this._currentScale || 13;
+              var oldScale = this._currentScale || 13;
+              this._currentScale = ns;
+              // Canvas 重绘
+              if (this._canvasReady && this._rawDevices.length > 60) {
+                this._drawDotsOnCanvas();
+              }
+              // 聚合模式切换时重建 markers
+              var wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
+              var nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
+              if (wasClustered !== nowClustered && this._rawDevices && this._rawDevices.length > 0) {
+                var ms = this._buildMarkers(this._rawDevices);
+                this._deviceMarkers = ms;
+                this.setData({ markers: ms });
+              }
+            },
+          });
         },
       });
-      ctx.getScale({
-        success: (r) => {
-          var ns = r.scale || this._currentScale || 13;
-          var oldScale = this._currentScale || 13;
-          this._currentScale = ns;
-          // Canvas 模式：每次区域变化都重绘
-          if (this._canvasReady && this._rawDevices.length > 60) {
-            this._drawDotsOnCanvas();
-          }
-          var wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
-          var nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
-          if (wasClustered !== nowClustered && this._rawDevices && this._rawDevices.length > 0) {
-            var ms = this._buildMarkers(this._rawDevices);
-            this._deviceMarkers = ms;
-            this.setData({ markers: ms });
-          }
-        },
-      });
-    }, 1000);
+    }, 600);
   },
 
   _highlightMarker(idx) {
@@ -525,7 +524,10 @@ Page({
     if (markerIdx < 0) return;
     const marker = markers[markerIdx];
     if (marker._cluster) {
-      this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:Math.min((this._currentScale||this.data.scale||13)+3,20) });
+      // 居中到聚合点 + 放大2级
+      const newScale = Math.min((this._currentScale||this.data.scale||13) + 2, 20);
+      this._currentScale = newScale;
+      this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:newScale });
       return;
     }
     let device = null;
