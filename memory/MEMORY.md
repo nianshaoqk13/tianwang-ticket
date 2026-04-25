@@ -1611,6 +1611,36 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ---
 
-*最后更新: 2026-04-24 10:31 GMT+8*
-*Git HEAD: 94b1276*
-*系统状态: 后端在线，日期快捷筛选+拍照暂存+地图防跳+同事位置+工单筛选优化已上线*
+*最后更新: 2026-04-25 16:25 GMT+8*
+*Git HEAD: 8eac268*
+*系统状态: 后端在线，建设工单步骤1改支臂三个长度+法兰类型+箱子方向已上线*
+
+---
+
+## 📋 2026-04-25 Session 工作汇总（16:25 GMT+8）
+
+**Commit: 8eac268** — feat: 建设工单步骤1改支臂三个长度输入+更新法兰类型和箱子方向选项
+
+### 做了什么
+
+#### 建设工单第1步表单改造
+- **删除**：支臂类型选择器（无/短臂/长臂/加长臂）
+- **新增**：支臂1/2/3长度 三个数字输入框（米）
+- **更新法兰类型选项**：90度双法兰 / 180度双法兰 / 270度三法兰
+- **更新箱子方向选项**：90度 / 180度
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/prisma/schema.prisma | step1BracketType → step1BracketLength1/2/3 (Float) |
+| server/src/tickets/tickets.service.ts | step 1 数据处理改三个长度字段 |
+| mini-app/pages/ticket-steps/ticket-steps.wxml | 支臂类型picker → 三个数字输入 |
+| mini-app/pages/ticket-steps/ticket-steps.js | 数据/选项/提交逻辑更新 |
+| web-admin/src/views/tickets/Detail.vue | 显示三个支臂长度 |
+
+### 编译验证
+- ✅ 后端 tsc 无错误，PM2 在线
+- ✅ 前端 npm run build 成功
+- ✅ 小程序 JS 语法检查通过
+- ✅ WXML 标签平衡 69/69
+- ✅ Prisma db push 同步数据库

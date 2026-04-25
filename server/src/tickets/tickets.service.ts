@@ -642,6 +642,7 @@ export class TicketsService {
               meterNo: data.meterNo,
               contactName: data.contactName,
               contactPhone: data.contactPhone,
+              powerPhoto: (data.photos && data.photos.length > 0) ? data.photos[0] : undefined,
             },
           });
         }
