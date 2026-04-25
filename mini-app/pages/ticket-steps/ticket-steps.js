@@ -233,15 +233,19 @@ Page({
             const info = this._cachedWmInfo || {};
             // Truncate helper — avoid overly long text on small images
             const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
-            const loc = trunc(info.locationName, 20);
-            const dev = trunc(this.cleanDeviceName(info.deviceName), 20);
-            const user = trunc(info.userName, 8);
+            const dev = trunc(this.cleanDeviceName(info.deviceName), 25);
+            const lat = info.latitude ? info.latitude.toFixed(6) : '';
+            const lng = info.longitude ? info.longitude.toFixed(6) : '';
+            const coord = (lat && lng) ? lat + ', ' + lng : '—';
+            const loc = trunc(info.locationName, 25);
+            const user = trunc(info.userName, 10);
             const lines = [
               dev || '—',
               timeStr,
-              loc ? '📍 ' + loc : '',
-              user ? '👤 ' + user : '',
-            ].filter(Boolean);
+              coord,
+              loc || '—',
+              user || '—',
+            ];
 
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
