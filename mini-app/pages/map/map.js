@@ -10,8 +10,8 @@ const FIELD_LABELS = {
 };
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 
-const MIN_ZOOM_INDIVIDUAL = 16;
-const MAX_MARKERS = 500;
+const MIN_ZOOM_INDIVIDUAL = 15;
+const MAX_MARKERS = 300;
 const ICON_CACHE = {};
 
 Page({
@@ -142,9 +142,46 @@ Page({
     try {
       const res = await app.request({url:'/devices/map', data:params});
       this._rawDevices = res.data || [];
+      // 初始加载时也获取可视区域
+      if (!this._visibleBounds) {
+        const ctx2 = wx.createMapContext('deviceMap', this);
+        ctx2.getRegion({
+          success: (r) => {
+            if (r.swlocation && r.nelocation) {
+              this._visibleBounds = {
+                swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
+                neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
+              };
+            }
+          },
+          fail: () => {},
+        });
+      }
       const ms = this._buildMarkers(this._rawDevices);
       this._deviceMarkers = ms;
       this.setData({ markers:ms, loading:false, totalCount:this._rawDevices.length, displayCount:ms.length, truncated:ms.length < this._rawDevices.length });
+      // 触发视口刷新以更新裁剪区域
+      if (!this._visibleBounds) {
+        setTimeout(() => {
+          const ctx3 = wx.createMapContext('deviceMap', this);
+          ctx3.getRegion({
+            success: (r) => {
+              if (r.swlocation && r.nelocation) {
+                this._visibleBounds = {
+                  swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
+                  neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
+                };
+                // 用新视口重新裁剪
+                const ms2 = this._buildMarkers(this._rawDevices);
+                if (ms2.length !== ms.length) {
+                  this._deviceMarkers = ms2;
+                  this.setData({ markers: ms2, displayCount: ms2.length });
+                }
+              }
+            },
+          });
+        }, 500);
+      }
       if (ms.length > 0 && !this._mapCentered) {
         let sLat=0, sLng=0;
         for (let i=0;i<ms.length;i++){ sLat+=ms[i].latitude; sLng+=ms[i].longitude; }
@@ -156,10 +193,30 @@ Page({
 
   _buildMarkers(devices) {
     const zoom = this._currentScale || this.data.scale || 13;
-    if (zoom >= MIN_ZOOM_INDIVIDUAL || devices.length <= 60) {
-      return this._individualMarkers(devices);
+
+    // 视口裁剪：只渲染当前视野内的点位 + 20% 缓冲
+    const ctx = wx.createMapContext('deviceMap', this);
+    let bounds = null;
+    // 同步获取可视区域（在 onRegionChange 时已有缓存）
+    if (this._visibleBounds) {
+      bounds = this._visibleBounds;
     }
-    return this._clusterMarkers(devices, zoom);
+    let visible = devices;
+    if (bounds) {
+      const latPad = (bounds.neLat - bounds.swLat) * 0.2;
+      const lngPad = (bounds.neLng - bounds.swLng) * 0.2;
+      const swLat = bounds.swLat - latPad, neLat = bounds.neLat + latPad;
+      const swLng = bounds.swLng - lngPad, neLng = bounds.neLng + lngPad;
+      visible = devices.filter(d => {
+        const lat = Number(d.latitude), lng = Number(d.longitude);
+        return lat >= swLat && lat <= neLat && lng >= swLng && lng <= neLng;
+      });
+    }
+
+    if (zoom >= MIN_ZOOM_INDIVIDUAL || visible.length <= 60) {
+      return this._individualMarkers(visible);
+    }
+    return this._clusterMarkers(visible, zoom);
   },
 
   _individualMarkers(devices) {
@@ -252,6 +309,17 @@ Page({
     this._zoomTimer = setTimeout(() => {
       this._regionChanging = false;
       var ctx = wx.createMapContext('deviceMap', this);
+      // 缓存可视区域用于视口裁剪
+      ctx.getRegion({
+        success: (r) => {
+          if (r.swlocation && r.nelocation) {
+            this._visibleBounds = {
+              swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
+              neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
+            };
+          }
+        },
+      });
       ctx.getScale({
         success: (r) => {
           var ns = r.scale || this._currentScale || 13;
