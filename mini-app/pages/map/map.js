@@ -41,6 +41,7 @@ Page({
     this._lastSelectedIdx = -1;
     this._allCategories = [];
     this._zoomTimer = null;
+    this._visibleBounds = null;
     this._currentScale = this.data.scale || 13;
     // 恢复上次筛选状态
     const saved = wx.getStorageSync('map_filter') || {};
@@ -134,6 +135,10 @@ Page({
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     }
     this._lastSelectedIdx = -1;
+    // 清空旧 markers 减少渲染压力
+    if (this.data.markers.length > 100) {
+      this.setData({ markers: [] });
+    }
     const params = { lightweight:'1' };
     if (this.data.filterStatus) params.status = this.data.filterStatus;
     if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
@@ -229,6 +234,7 @@ Page({
       ms.push({
         id: i, deviceId: d.id, latitude: lat, longitude: lng,
         iconPath: this._icon(d.status, d.currentStep), width: 24, height: 32,
+        callout: { display: 'BYCLICK', padding: 0, borderRadius: 0, borderWidth: 0, borderColor: 'transparent', bgColor: 'transparent', fontSize: 0 },
       });
     }
     return ms;
