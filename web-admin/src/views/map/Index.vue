@@ -136,6 +136,8 @@ function buildFields(d: any) {
     if (k==='poleInstalled') v = v?'已立杆':'未立杆';
     else if (k==='cableMeters') v = v+'m';
     else if (k==='powerType') v = {open_meter:'开表',negotiate:'协商',other:'其他'}[v]||v;
+    // 开表时不显示联系人和联系方式
+    if ((k==='contactName'||k==='contactPhone') && d.powerType==='open_meter') continue;
     r.push({key:k, label:l, value:String(v)});
   }
   return r;

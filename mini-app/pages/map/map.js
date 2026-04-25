@@ -324,6 +324,10 @@ Page({
       if (key === 'status') v = STATUS_TEXT[v] || v;
       if (key === 'poleInstalled') v = v ? '已立杆' : '未立杆';
       if (key === 'type') v = {FAULT_REPAIR:'故障维修',REGULAR_MAINT:'定期维护',EMERGENCY:'紧急抢修',INSPECTION:'巡检',UPGRADE:'升级改造',NEW_BUILD:'新建建设',OTHER:'其他'}[v] || v;
+      if (key === 'powerType') v = {open_meter:'开表',negotiate:'协商用电',other:'其他'}[v] || v;
+      if (key === 'cableMeters') v = v + 'm';
+      // 开表时不显示联系人和联系方式
+      if ((key === 'contactName' || key === 'contactPhone') && device.powerType === 'open_meter') continue;
       fields.push({ key, label:FIELD_LABELS[key]||key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()), value:String(v), isStatus:key==='status' });
     }
     return fields;
