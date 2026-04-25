@@ -104,14 +104,6 @@ Page({
   _loadingLocation: false,
 
 
-    // Clean device name: remove DX prefix and trailing numeric codes
-    cleanDeviceName(name) {
-      if (!name) return "";
-      let s = name.replace(/^DX/i, "");
-      s = s.replace(/\d{4,}$/, "");
-      return s.trim() || name;
-    },
-
   _loadLocationInfo(deviceName) {
     if (this._loadingLocation) return;
     this._loadingLocation = true;
@@ -244,7 +236,7 @@ Page({
             const info = this._cachedWmInfo || {};
             // Truncate helper — avoid overly long text on small images
             const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
-            const dev = trunc(this.cleanDeviceName(info.deviceName), 25);
+            const dev = trunc(info.deviceName, 25);
             const lat = info.latitude ? info.latitude.toFixed(6) : '';
             const lng = info.longitude ? info.longitude.toFixed(6) : '';
             const coord = (lat && lng) ? lat + ', ' + lng : '—';
