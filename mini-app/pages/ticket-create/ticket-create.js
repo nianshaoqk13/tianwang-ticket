@@ -42,6 +42,14 @@ Page({
 
   onLoad() {
     this._requestCameraAuth();
+    // Load Chinese font for canvas watermark
+    wx.loadFontFace({
+      global: true,
+      family: 'TianWangFont',
+      source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
+      success: () => { console.log('[WM] Font loaded OK'); },
+      fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
+    });
     this._loadLocationInfo();
     this._loadUsers();
   },
@@ -226,12 +234,19 @@ Page({
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+            const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
             const info = this._cachedWmInfo || {};
-            const lines = ['维护内容: ' + (info.deviceName || this.data.form.title || '—'), '时间: ' + timeStr, '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'), '地点: ' + (info.locationName || '—'), '维护人: ' + (info.userName || '—')];
+            const lines = [
+              '设备名称: ' + (trunc(info.deviceName || this.data.form.title, 20) || '—'),
+              '时间: ' + timeStr,
+              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
+              '地址: ' + (trunc(info.locationName, 20) || '—'),
+              '操作人: ' + (trunc(info.userName, 10) || '—'),
+            ];
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
             ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, h - barH, w, barH);
-            ctx.fillStyle = '#fff'; ctx.font = fontSize + 'px sans-serif'; ctx.textBaseline = 'top';
+            ctx.fillStyle = '#fff'; ctx.font = fontSize + 'px TianWangFont, sans-serif'; ctx.textBaseline = 'top';
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
             for (const line of lines) { ctx.fillText(line, padding, y); y += Math.round(fontSize * 1.4); }

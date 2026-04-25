@@ -233,23 +233,15 @@ Page({
             const pad = (n) => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
 
-            const info = this._cachedWmInfo || {};
-            // Truncate helper — avoid overly long text on small images
             const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
-            const dev = trunc(info.deviceName, 25);
-            const lat = info.latitude ? info.latitude.toFixed(6) : '';
-            const lng = info.longitude ? info.longitude.toFixed(6) : '';
-            const coord = (lat && lng) ? lat + ', ' + lng : '—';
-            const loc = trunc(info.locationName, 25);
-            const user = trunc(info.userName, 10);
+            const info = this._cachedWmInfo || {};
             const lines = [
-              dev || '—',
-              timeStr,
-              coord,
-              loc || '—',
-              user || '—',
+              '设备名称: ' + (trunc(info.deviceName, 20) || '—'),
+              '时间: ' + timeStr,
+              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
+              '地址: ' + (trunc(info.locationName, 20) || '—'),
+              '操作人: ' + (trunc(info.userName, 10) || '—'),
             ];
-
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
 

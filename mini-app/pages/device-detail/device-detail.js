@@ -182,14 +182,15 @@ Page({
             const pad = n => String(n).padStart(2, '0');
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth()+1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
 
+            const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
             const info = this._cachedWmInfo || {};
             const lines = [
-              '设备: ' + (info.deviceName || '—'),
+              '设备名称: ' + (trunc(info.deviceName, 20) || '—'),
               '时间: ' + timeStr,
-              '地点: ' + (info.locationName || '—'),
-              '操作人: ' + (info.userName || '—'),
+              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
+              '地址: ' + (trunc(info.locationName, 20) || '—'),
+              '操作人: ' + (trunc(info.userName, 10) || '—'),
             ];
-
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
 
@@ -197,7 +198,7 @@ Page({
             ctx.fillRect(0, h - barH, w, barH);
 
             ctx.fillStyle = '#fff';
-            ctx.font = fontSize + 'px sans-serif';
+            ctx.font = fontSize + 'px TianWangFont, sans-serif';
             ctx.textBaseline = 'top';
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
