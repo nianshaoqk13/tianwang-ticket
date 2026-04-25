@@ -261,30 +261,15 @@ Page({
     } catch(e) { this.setData({loading:false}); }
   },
 
-  _tapMarkers(devices) {
-    const ms = [];
-    for (let i = 0; i < devices.length; i++) {
-      const d = devices[i];
-      const lat = Number(d.latitude), lng = Number(d.longitude);
-      if (!lat || !lng) continue;
-      ms.push({
-        id: i, deviceId: d.id, latitude: lat, longitude: lng,
-        width: 1, height: 1,  // 最小尺寸，不可见
-        alpha: 0,  // 完全透明
-        iconPath: '/static/marker-online.png',  // 必须有但不会显示
-        callout: { display: 'BYCLICK', padding: 0, borderRadius: 0, bgColor: 'transparent', fontSize: 0 },
-      });
-    }
-    return ms;
-  },
-
-  _buildMarkers(devices) {
+_buildMarkers(devices) {
     const zoom = this._currentScale || this.data.scale || 13;
-    let bounds = this._visibleBounds;
+
+    // 视口裁剪
     let visible = devices;
+    const bounds = this._visibleBounds;
     if (bounds) {
-      const latPad = (bounds.neLat - bounds.swLat) * 0.2;
-      const lngPad = (bounds.neLng - bounds.swLng) * 0.2;
+      const latPad = (bounds.neLat - bounds.swLat) * 0.3;
+      const lngPad = (bounds.neLng - bounds.swLng) * 0.3;
       const swLat = bounds.swLat - latPad, neLat = bounds.neLat + latPad;
       const swLng = bounds.swLng - lngPad, neLng = bounds.neLng + lngPad;
       visible = devices.filter(d => {
@@ -294,14 +279,11 @@ Page({
     }
     this._visibleDevices = visible;
 
-    // Canvas 模式：Canvas 画点 + 原生 marker 用于点击
-    if (this._canvasReady && visible.length > 60) {
-      this._drawDotsOnCanvas();
-      // 返回透明 marker 仅用于点击检测（不可见但可点击）
-      return this._tapMarkers(visible);
-    }
-    // 少量点位用原生 markers
-    if (zoom >= MIN_ZOOM_INDIVIDUAL || visible.length <= 60) {
+    // Canvas 画点
+    if (this._canvasReady) this._drawDotsOnCanvas();
+
+    // 硬限制 150 个 marker（超出截断，靠缩放查看更多）
+    if (visible.length <= 150 || zoom >= MIN_ZOOM_INDIVIDUAL) {
       return this._individualMarkers(visible);
     }
     return this._clusterMarkers(visible, zoom);
@@ -309,7 +291,7 @@ Page({
 
   _individualMarkers(devices) {
     const ms = [];
-    const max = Math.min(devices.length, MAX_MARKERS);
+    const max = Math.min(devices.length, 150);
     for (let i = 0; i < max; i++) {
       const d = devices[i];
       const lat = Number(d.latitude), lng = Number(d.longitude);
@@ -396,7 +378,6 @@ Page({
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
       var ctx = wx.createMapContext('deviceMap', this);
-      // 同时获取 region + scale，合并为一次处理
       ctx.getRegion({
         success: (r) => {
           if (r.swlocation && r.nelocation) {
@@ -410,14 +391,8 @@ Page({
               var ns = r2.scale || this._currentScale || 13;
               var oldScale = this._currentScale || 13;
               this._currentScale = ns;
-              // Canvas 重绘
-              if (this._canvasReady && this._rawDevices.length > 60) {
-                this._drawDotsOnCanvas();
-              }
-              // 聚合模式切换时重建 markers
-              var wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
-              var nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
-              if (wasClustered !== nowClustered && this._rawDevices && this._rawDevices.length > 0) {
+              // 每次区域变化都重建（视口裁剪会控制数量）
+              if (this._rawDevices && this._rawDevices.length > 0) {
                 var ms = this._buildMarkers(this._rawDevices);
                 this._deviceMarkers = ms;
                 this.setData({ markers: ms });
@@ -426,7 +401,7 @@ Page({
           });
         },
       });
-    }, 600);
+    }, 500);
   },
 
   _highlightMarker(idx) {
