@@ -253,28 +253,26 @@ Page({
 
   onRegionChange(e) {
     if (e.type !== 'end') return;
+    // Update bounds from event if available (faster than getRegion call)
+    if (e.region && e.region.swlocation && e.region.nelocation) {
+      this._visibleBounds = {
+        swLat: e.region.swlocation.latitude, swLng: e.region.swlocation.longitude,
+        neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
+      };
+    }
+    // Skip reload while device panel is open (map is just animating to selected device)
+    if (this.data.showDevicePanel) return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
       const ctx = wx.createMapContext('deviceMap', this);
-      ctx.getRegion({
-        success: (r) => {
-          if (r.swlocation && r.nelocation) {
-            this._visibleBounds = {
-              swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
-              neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
-            };
+      ctx.getScale({
+        success: (r2) => {
+          const oldScale = this._currentScale;
+          this._currentScale = r2.scale || this._currentScale || 13;
+          if (oldScale !== this._currentScale) {
+            this._lastFetchedBounds = null;
           }
-          ctx.getScale({
-            success: (r2) => {
-              const oldScale = this._currentScale;
-              this._currentScale = r2.scale || this._currentScale || 13;
-              // 缩放级别变化时强制重新加载
-              if (oldScale !== this._currentScale) {
-                this._lastFetchedBounds = null;
-              }
-              this._loadMarkers();
-            },
-          });
+          this._loadMarkers();
         },
       });
     }, 500);
