@@ -1678,3 +1678,31 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - Canvas 覆盖层会拦截地图手势，改为 pointer-events:none 后仍需原生 marker 做点击
 - 小程序 <map> 每个 marker 是独立原生 View，1000+ 必卡，最终改服务端聚合
 - _loadMarkers 重写时文件状态混乱，需要完整重写而非局部替换
+
+
+---
+
+## 📋 2026-04-25 Session 工作汇总（21:07-21:22 GMT+8）
+
+**Commits: 32e39ee → 76b9c77（3 commits）**
+
+### 做了什么
+- **地图性能优化**：视口变化检测（25%阈值）+ loading去抖（仅首次/主动操作显示）+ 请求竞态保护（_loadSeq）
+- **区域/项目选择自动居中**：重置 _mapCentered 标志，利用现有平均坐标逻辑
+- **面板不自动消失**：onRegionChange 中面板打开时跳过重载
+- **滑动更流畅**：从 e.region 直接更新 bounds，省去 getRegion 异步调用
+
+### 小程序版本
+- v2.3.6 体验版
+- 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.3.6.png
+
+### 经验教训
+- 点击 marker 后地图移动会触发 onRegionChange → _loadMarkers → 关闭面板。面板打开时必须跳过
+- onRegionChange 的 e.region 直接有 bounds 数据，不需要额外调 getRegion
+- 用户明确要求：**不要自动上传体验版**，等用户说再上传
+
+---
+
+*最后更新: 2026-04-25 21:22 GMT+8*
+*Git HEAD: 76b9c77*
+*系统状态: 后端在线，地图性能优化+面板修复+滑动流畅已上线*
