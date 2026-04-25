@@ -16,7 +16,7 @@
   />
 
   <!-- 搜索栏 -->
-  <view class="search-bar" style="padding-top: {{statusBarHeight + 12}}px;">
+  <view class="search-bar" style="padding-top: {{statusBarHeight + 48}}px;">
     <view class="search-input-wrap">
       <input
         class="search-input"
@@ -46,7 +46,7 @@
   </view>
 
   <!-- 区域/项目筛选 -->
-  <view class="category-bar" style="top: {{statusBarHeight + 56}}px;">
+  <view class="category-bar" style="top: {{statusBarHeight + 92}}px;">
     <picker mode="selector" range="{{areaList}}" range-key="name" value="{{areaIndex}}" bindchange="onAreaChange">
       <view class="picker-item {{filterAreaId ? 'active' : ''}}">
         <text>{{areaList[areaIndex].name}}</text>
@@ -62,7 +62,7 @@
   </view>
 
   <!-- 数量提示 -->
-  <view class="count-hint" wx:if="{{!showDevicePanel}}" style="top: {{statusBarHeight + 88}}px;">
+  <view class="count-hint" wx:if="{{!showDevicePanel}}" style="top: {{statusBarHeight + 124}}px;">
     <text wx:if="{{truncated}}">显示 {{displayCount}}/{{totalCount}}，放大查看更多</text>
     <text wx:elif="{{totalCount > 0}}">共 {{totalCount }} 台设备</text>
     <view wx:if="{{colleagueCount > 0}}" class="colleague-toggle" bindtap="onToggleColleagues">

@@ -9,9 +9,6 @@ const FIELD_LABELS = {
   poleInstalled:'立杆', remark:'备注', categoryName:'设备分类', currentStep:'建设进度',
 };
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
-
-const MIN_ZOOM_INDIVIDUAL = 12;
-const MAX_MARKERS = 500;
 const ICON_CACHE = {};
 
 Page({
@@ -43,7 +40,6 @@ Page({
     this._zoomTimer = null;
     this._visibleBounds = null;
     this._currentScale = this.data.scale || 13;
-    // 恢复上次筛选状态
     const saved = wx.getStorageSync('map_filter') || {};
     this.setData({
       markers:[], showDevicePanel:false, selectedDevice:null, deviceFields:[],
@@ -54,8 +50,6 @@ Page({
       totalCount:0, displayCount:0, truncated:false,
     });
     this._init();
-    setTimeout(() => this._initCanvas(), 500);
-    // Start colleague location tracking
     this._uploadMyLocation();
     this._locationTimer = setInterval(() => this._uploadMyLocation(), 60000);
     this._loadColleagues();
@@ -73,26 +67,59 @@ Page({
     if (this._colleagueTimer) clearInterval(this._colleagueTimer);
   },
 
-  _initCanvas() {
-    const query = wx.createSelectorQuery().in(this);
-    query.select('#dotCanvas').fields({ node: true, size: true }).exec((res) => {
-      if (!res || !res[0] || !res[0].node) return;
-      const canvas = res[0].node;
-      const ctx = canvas.getContext('2d');
-      const dpr = wx.getSystemInfoSync().pixelRatio || 2;
-      canvas.width = res[0].width * dpr;
-      canvas.height = res[0].height * dpr;
-      ctx.scale(dpr, dpr);
-      this._canvas = canvas;
-      this._ctx = ctx;
-      this._canvasW = res[0].width;
-      this._canvasH = res[0].height;
-      this._canvasReady = true;
-      // 首次绘制
-      this._drawDotsOnCanvas();
-    });
+  async _init() {
+    await this._loadCategories();
+    this._loadStats();
+    this._loadMarkers();
   },
 
+  async _loadStats() {
+    try {
+      const res = await app.request({url:'/devices/stats'});
+      const d = res.data || {};
+      this.setData({ onlineCount:d.online||0, faultCount:d.fault||0, offlineCount:d.offline||0, totalCount:d.total||0 });
+    } catch(e){}
+  },
+
+  async _loadCategories() {
+    try {
+      const res = await app.request({url:'/device-categories/regions'});
+      const regions = res.data || [];
+      this._allCategories = regions;
+      const areaList = [{id:'',name:'全部区域'}].concat(regions.map(r=>({id:r.id,name:r.name})));
+      let projectList = [{id:'',name:'全部项目'}];
+      const savedAreaId = this.data.filterAreaId;
+      if (savedAreaId) {
+        const area = regions.find(r=>r.id===savedAreaId);
+        if (area && area.children) projectList = projectList.concat(area.children.map(c=>({id:c.id,name:c.name})));
+      } else {
+        regions.forEach(r=>{ if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
+      }
+      this.setData({ areaList, projectList });
+    } catch(e){}
+  },
+
+  onAreaChange(e) {
+    const idx = Number(e.detail.value);
+    const areaId = this.data.areaList[idx].id;
+    let pl = [{id:'',name:'全部项目'}];
+    if (areaId) {
+      const area = this._allCategories.find(r=>r.id===areaId);
+      if (area && area.children) pl = pl.concat(area.children.map(c=>({id:c.id,name:c.name})));
+    } else {
+      this._allCategories.forEach(r=>{ if(r.children) pl=pl.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
+    }
+    this.setData({ areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'', projectList:pl });
+    wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
+    this._loadMarkers();
+  },
+
+  onProjectChange(e) {
+    const idx = Number(e.detail.value);
+    this.setData({ projectIndex:idx, filterProjectId:this.data.projectList[idx].id });
+    wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
+    this._loadMarkers();
+  },
 
   _getBounds() {
     return new Promise((resolve) => {
@@ -114,37 +141,102 @@ Page({
     });
   },
 
-_buildMarkers(devices) {
+  async _loadMarkers() {
+    this.setData({ loading:true });
+    if (this.data.showDevicePanel) {
+      this._resetHighlight();
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    }
+    this._lastSelectedIdx = -1;
+
+    let bounds = await this._getBounds();
+    // 地图未就绪时最多重试3次，之后用默认范围
+    if (!bounds) {
+      this._boundsRetryCount = (this._boundsRetryCount || 0) + 1;
+      if (this._boundsRetryCount <= 3) {
+        setTimeout(() => this._loadMarkers(), 800);
+        return;
+      }
+      // 默认范围（广安市区）
+      bounds = { swLat: 30.3, swLng: 106.4, neLat: 30.7, neLng: 106.8 };
+    }
+    this._boundsRetryCount = 0;
+
     const zoom = this._currentScale || this.data.scale || 13;
+    const params = {
+      swLat: bounds.swLat, swLng: bounds.swLng,
+      neLat: bounds.neLat, neLng: bounds.neLng,
+      zoom: zoom,
+    };
+    if (this.data.filterStatus) params.status = this.data.filterStatus;
+    if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
+    else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
 
-    // 视口裁剪
-    let visible = devices;
-    const bounds = this._visibleBounds;
-    if (bounds) {
-      const latPad = (bounds.neLat - bounds.swLat) * 0.3;
-      const lngPad = (bounds.neLng - bounds.swLng) * 0.3;
-      const swLat = bounds.swLat - latPad, neLat = bounds.neLat + latPad;
-      const swLng = bounds.swLng - lngPad, neLng = bounds.neLng + lngPad;
-      visible = devices.filter(d => {
-        const lat = Number(d.latitude), lng = Number(d.longitude);
-        return lat >= swLat && lat <= neLat && lng >= swLng && lng <= neLng;
+    try {
+      const res = await app.request({url:'/devices/markers', data:params});
+      const result = res.data || {};
+      const rawMarkers = result.markers || [];
+      this._rawDevices = rawMarkers.filter(m => !m.isCluster);
+
+      const ms = rawMarkers.map((m, i) => {
+        if (m.isCluster) {
+          const sz = m.count > 50 ? 48 : m.count > 20 ? 40 : 32;
+          const clr = {FAULT:'#f56c6c',OFFLINE:'#909399',MAINTENANCE:'#e6a23c',ONLINE:'#67c23a'}[m.status] || '#1890ff';
+          return {
+            id: i, latitude: m.latitude, longitude: m.longitude,
+            iconPath: '/static/marker-cluster.png', width: sz, height: sz,
+            callout: { content: String(m.count), display:'ALWAYS', fontSize:12, color:'#fff', bgColor:clr, borderRadius:20, padding:4, textAlign:'center' },
+            _cluster:1, _count:m.count, _deviceIds:m.deviceIds,
+          };
+        }
+        return {
+          id: i, deviceId: m.id, latitude: m.latitude, longitude: m.longitude,
+          iconPath: this._icon(m.status, m.currentStep), width: 24, height: 32,
+        };
       });
-    }
-    
 
-    // Canvas 画点
-    if (this._canvasReady) this._drawDotsOnCanvas();
+      this._deviceMarkers = ms;
+      this.setData({
+        markers: ms, loading: false,
+        totalCount: result.total || rawMarkers.length,
+        displayCount: ms.length,
+        truncated: (result.total || 0) > ms.length,
+      });
 
-    // 硬限制 150 个 marker（超出截断，靠缩放查看更多）
-    if (visible.length <= 150 || zoom >= MIN_ZOOM_INDIVIDUAL) {
-      return this._individualMarkers(visible);
-    }
-    return this._clusterMarkers(visible, zoom);
+      if (ms.length > 0 && !this._mapCentered) {
+        let sLat=0, sLng=0;
+        for (let i=0;i<ms.length;i++){ sLat+=ms[i].latitude; sLng+=ms[i].longitude; }
+        this.setData({ latitude:sLat/ms.length, longitude:sLng/ms.length });
+        this._mapCentered = true;
+      }
+    } catch(e) { this.setData({loading:false}); }
   },
 
+  onRegionChange(e) {
+    if (e.type !== 'end') return;
+    if (this._zoomTimer) clearTimeout(this._zoomTimer);
+    this._zoomTimer = setTimeout(() => {
+      const ctx = wx.createMapContext('deviceMap', this);
+      ctx.getRegion({
+        success: (r) => {
+          if (r.swlocation && r.nelocation) {
+            this._visibleBounds = {
+              swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
+              neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
+            };
+          }
+          ctx.getScale({
+            success: (r2) => {
+              this._currentScale = r2.scale || this._currentScale || 13;
+              this._loadMarkers();
+            },
+          });
+        },
+      });
+    }, 400);
+  },
 
   _icon(status, currentStep) {
-    // NEW_BUILD 设备按步骤显示不同图标
     if (status === 'OFFLINE' && currentStep && currentStep >= 1 && currentStep <= 4) {
       const key = 'step' + currentStep;
       if (!ICON_CACHE[key]) ICON_CACHE[key] = '/static/marker-' + key + '.png';
@@ -154,8 +246,6 @@ _buildMarkers(devices) {
     if (!ICON_CACHE[s]) ICON_CACHE[s] = '/static/marker-' + s + '.png';
     return ICON_CACHE[s];
   },
-
-
 
   _highlightMarker(idx) {
     const markers = this._deviceMarkers || this.data.markers;
@@ -189,11 +279,6 @@ _buildMarkers(devices) {
 
   async _openPanel(device, markerIdx) {
     if (markerIdx !== undefined) this._highlightMarker(markerIdx);
-    // Only move map if panel was not already open (prevents jump when switching devices)
-    const wasOpen = this.data.showDevicePanel;
-    if (!wasOpen) {
-      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
-    }
     if (device.latitude && device.longitude) {
       this.setData({ latitude:Number(device.latitude), longitude:Number(device.longitude), scale:17 });
     }
@@ -235,9 +320,7 @@ _buildMarkers(devices) {
       if (key === 'type') v = {FAULT_REPAIR:'故障维修',REGULAR_MAINT:'定期维护',EMERGENCY:'紧急抢修',INSPECTION:'巡检',UPGRADE:'升级改造',NEW_BUILD:'新建建设',OTHER:'其他'}[v] || v;
       if (key === 'powerType') v = {open_meter:'开表',negotiate:'协商用电',other:'其他'}[v] || v;
       if (key === 'cableMeters') v = v + 'm';
-      // 开表时不显示联系人和联系方式
       if ((key === 'contactName' || key === 'contactPhone') && device.powerType === 'open_meter') continue;
-      // NEW_BUILD 设备显示当前步骤
       if (key === 'currentStep') v = '第' + v + '步（' + ['','基础','放线','立杆','安装调试'][v] + '）';
       fields.push({ key, label:FIELD_LABELS[key]||key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()), value:String(v), isStatus:key==='status' });
     }
@@ -252,7 +335,6 @@ _buildMarkers(devices) {
     if (markerIdx < 0) return;
     const marker = markers[markerIdx];
     if (marker._cluster) {
-      // 居中到聚合点 + 放大2级
       const newScale = Math.min((this._currentScale||this.data.scale||13) + 2, 20);
       this._currentScale = newScale;
       this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:newScale });
@@ -280,7 +362,6 @@ _buildMarkers(devices) {
     const newStatus = this.data.filterStatus === status ? '' : status;
     this.setData({ filterStatus: newStatus });
     this._mapCentered = false;
-    // 防抖：取消上一次未完成的请求
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
     this._filterDebounce = setTimeout(() => { this._loadMarkers(); }, 150);
   },
@@ -321,7 +402,6 @@ _buildMarkers(devices) {
   onPanelTicket() {
     const d = this.data.selectedDevice;
     if (!d) return;
-    // Check for active ticket (PENDING/ASSIGNED/IN_PROGRESS/PENDING_REVIEW/REOPENED)
     const tickets = d.tickets || [];
     const active = tickets.find(t => ['PENDING','ASSIGNED','IN_PROGRESS','PENDING_REVIEW','REOPENED'].includes(t.status));
     if (active) {
@@ -348,9 +428,7 @@ _buildMarkers(devices) {
         },
         fail: () => {},
       });
-    } catch(e) {
-      // 静默忽略定位失败
-    }
+    } catch(e) {}
   },
 
   async _loadColleagues() {
@@ -361,12 +439,8 @@ _buildMarkers(devices) {
       for (var i = 0; i < list.length; i++) {
         var u = list[i];
         circles.push({
-          latitude: u.lastLat,
-          longitude: u.lastLng,
-          color: '#1890ff33',
-          fillColor: '#1890ff22',
-          radius: 50,
-          strokeWidth: 2,
+          latitude: u.lastLat, longitude: u.lastLng,
+          color: '#1890ff33', fillColor: '#1890ff22', radius: 50, strokeWidth: 2,
         });
       }
       this.setData({ colleagueCircles: circles, colleagueCount: list.length, showColleagues: true });
@@ -381,10 +455,6 @@ _buildMarkers(devices) {
     } else {
       this.setData({ showColleagues: false, colleagueCircles: [], colleagueCount: 0 });
     }
-  },
-
-  _mergeMarkers() {
-    // 同事位置已通过 circles 显示，无需合并到 markers
   },
 
   onRefresh() { this._mapCentered=false; this._loadMarkers(); this._loadColleagues(); },

@@ -1611,36 +1611,70 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 
 ---
 
-*最后更新: 2026-04-25 16:25 GMT+8*
-*Git HEAD: 8eac268*
-*系统状态: 后端在线，建设工单步骤1改支臂三个长度+法兰类型+箱子方向已上线*
+*最后更新: 2026-04-25 17:16 GMT+8*
+*Git HEAD: 43ffdf1*
+*系统状态: 后端在线，服务端聚合地图+建设工单改造+筛选持久化已上线*
 
 ---
 
-## 📋 2026-04-25 Session 工作汇总（16:25 GMT+8）
+## 📋 2026-04-25 Session 工作汇总（16:21-17:16 GMT+8）
 
-**Commit: 8eac268** — feat: 建设工单步骤1改支臂三个长度输入+更新法兰类型和箱子方向选项
+**Commits: 8eac268 → 43ffdf1（14 commits）**
 
 ### 做了什么
 
-#### 建设工单第1步表单改造
-- **删除**：支臂类型选择器（无/短臂/长臂/加长臂）
-- **新增**：支臂1/2/3长度 三个数字输入框（米）
-- **更新法兰类型选项**：90度双法兰 / 180度双法兰 / 270度三法兰
-- **更新箱子方向选项**：90度 / 180度
+#### 1. 建设工单第1步表单改造
+- 支臂类型picker → 支臂1/2/3长度 三个数字输入框
+- 法兰类型：90度双法兰 / 180度双法兰 / 270度三法兰
+- 箱子方向：90度 / 180度
+- Prisma schema: step1BracketType → step1BracketLength1/2/3 (Float)
+
+#### 2. 步骤2同步设备信息
+- 搭电方式+照片自动同步到设备 powerPhoto 字段
+
+#### 3. 开表时不显示联系人
+- Web地图面板 buildFields() + 小程序地图 _buildFields()：开表时跳过联系人/联系方式
+
+#### 4. 小程序地图筛选持久化
+- 区域/项目筛选存 wx.getStorageSync，下次打开地图恢复
+- _loadCategories() 恢复时重建项目列表
+
+#### 5. 小程序地图性能优化（多次迭代）
+- 视口裁剪、聚合阈值调整、Canvas覆盖层（尝试后移除）
+- **最终方案：服务端聚合** — 新增 GET /devices/markers API
+  - 参数：swLat/swLng/neLat/neLng/zoom/status/categoryId
+  - 服务端做网格聚合+视口裁剪+步骤信息，返回 ≤200 个 marker
+  - 小程序只负责显示和点击，代码从 668 行减到 460 行
+
+#### 6. 建设工单步骤图标
+- 4种颜色 marker PNG：step1蓝/step2紫/step3青/step4金
+- 地图上建设设备按步骤显示不同颜色
+
+#### 7. 地图搜索栏位置修复
+- 下移 36px 避免被小程序胶囊按钮遮挡
+
+#### 8. 地图加载兜底
+- _getBounds() 失败时最多重试3次，之后用广安默认范围兜底
 
 ### 涉及文件
 | 文件 | 改动 |
 |------|------|
-| server/prisma/schema.prisma | step1BracketType → step1BracketLength1/2/3 (Float) |
-| server/src/tickets/tickets.service.ts | step 1 数据处理改三个长度字段 |
-| mini-app/pages/ticket-steps/ticket-steps.wxml | 支臂类型picker → 三个数字输入 |
-| mini-app/pages/ticket-steps/ticket-steps.js | 数据/选项/提交逻辑更新 |
+| server/prisma/schema.prisma | step1BracketType → step1BracketLength1/2/3 |
+| server/src/tickets/tickets.service.ts | step1三个长度+step2同步powerPhoto |
+| server/src/devices/devices.controller.ts | 新增 /markers 端点 |
+| server/src/devices/devices.service.ts | 新增 getServerMarkers() 服务端聚合 |
 | web-admin/src/views/tickets/Detail.vue | 显示三个支臂长度 |
+| web-admin/src/views/map/Index.vue | buildFields开表过滤+currentStep颜色 |
+| web-admin/src/views/devices/List.vue | （无改动，已有条件显示） |
+| mini-app/pages/ticket-steps/* | 步骤1表单+法兰/箱子选项更新 |
+| mini-app/pages/map/* | 完整重写：服务端聚合+筛选持久化+位置修复 |
+| mini-app/static/marker-step*.png | 4种步骤图标 |
 
-### 编译验证
-- ✅ 后端 tsc 无错误，PM2 在线
-- ✅ 前端 npm run build 成功
-- ✅ 小程序 JS 语法检查通过
-- ✅ WXML 标签平衡 69/69
-- ✅ Prisma db push 同步数据库
+### 小程序版本
+- v2.3.3 体验版
+- 二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-2.3.3.png
+
+### 踩坑
+- Canvas 覆盖层会拦截地图手势，改为 pointer-events:none 后仍需原生 marker 做点击
+- 小程序 <map> 每个 marker 是独立原生 View，1000+ 必卡，最终改服务端聚合
+- _loadMarkers 重写时文件状态混乱，需要完整重写而非局部替换
