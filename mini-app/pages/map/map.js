@@ -11,7 +11,6 @@ const FIELD_LABELS = {
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 const ICON_CACHE = {};
 
-// 视口变化阈值 — 移动超过这个比例才重新加载
 const BOUNDS_CHANGE_THRESHOLD = 0.25;
 
 Page({
@@ -119,6 +118,11 @@ Page({
     wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
     this._lastFetchedBounds = null;
     this._mapCentered = false;
+    // Close panel if open before filter change
+    if (this.data.showDevicePanel) {
+      this._resetHighlight();
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    }
     this._loadMarkers(true);
   },
 
@@ -128,6 +132,10 @@ Page({
     wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
     this._lastFetchedBounds = null;
     this._mapCentered = false;
+    if (this.data.showDevicePanel) {
+      this._resetHighlight();
+      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+    }
     this._loadMarkers(true);
   },
 
@@ -151,7 +159,6 @@ Page({
     });
   },
 
-  // 检查视口变化是否足够大，需要重新加载
   _boundsChangedEnough(newBounds) {
     const old = this._lastFetchedBounds;
     if (!old) return true;
@@ -166,14 +173,14 @@ Page({
   async _loadMarkers(forceShowLoading) {
     const seq = ++this._loadSeq;
 
-    // 只在首次加载或用户主动操作时显示 loading
     if (forceShowLoading || this._isFirstLoad) {
       this.setData({ loading: true });
     }
 
+    // Panel is open — user is viewing a device, skip reload entirely
     if (this.data.showDevicePanel) {
-      this._resetHighlight();
-      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
+      this.setData({ loading: false });
+      return;
     }
     this._lastSelectedIdx = -1;
 
@@ -188,7 +195,6 @@ Page({
     }
     this._boundsRetryCount = 0;
 
-    // 检查视口变化 — 变化不大时跳过请求
     if (!forceShowLoading && !this._isFirstLoad && !this._boundsChangedEnough(bounds)) {
       this.setData({ loading: false });
       return;
@@ -206,7 +212,6 @@ Page({
 
     try {
       const res = await app.request({url:'/devices/markers', data:params});
-      // 如果期间有新的请求发起，丢弃旧结果
       if (seq !== this._loadSeq) return;
 
       const result = res.data || {};
