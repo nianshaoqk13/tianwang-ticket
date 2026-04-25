@@ -54,6 +54,7 @@ Page({
       totalCount:0, displayCount:0, truncated:false,
     });
     this._init();
+    setTimeout(() => this._initCanvas(), 500);
     // Start colleague location tracking
     this._uploadMyLocation();
     this._locationTimer = setInterval(() => this._uploadMyLocation(), 60000);
@@ -70,6 +71,70 @@ Page({
   onHide() {
     if (this._locationTimer) clearInterval(this._locationTimer);
     if (this._colleagueTimer) clearInterval(this._colleagueTimer);
+  },
+
+  _initCanvas() {
+    const query = wx.createSelectorQuery().in(this);
+    query.select('#dotCanvas').fields({ node: true, size: true }).exec((res) => {
+      if (!res || !res[0] || !res[0].node) return;
+      const canvas = res[0].node;
+      const ctx = canvas.getContext('2d');
+      const dpr = wx.getSystemInfoSync().pixelRatio || 2;
+      canvas.width = res[0].width * dpr;
+      canvas.height = res[0].height * dpr;
+      ctx.scale(dpr, dpr);
+      this._canvas = canvas;
+      this._ctx = ctx;
+      this._canvasW = res[0].width;
+      this._canvasH = res[0].height;
+      this._canvasReady = true;
+      // 首次绘制
+      this._drawDotsOnCanvas();
+    });
+  },
+
+  _drawDotsOnCanvas() {
+    const ctx = this._ctx;
+    const canvas = this._canvas;
+    if (!ctx || !canvas) return;
+    const devices = this._visibleDevices || this._rawDevices || [];
+    const bounds = this._visibleBounds;
+    if (!bounds || devices.length === 0) return;
+
+    const W = this._canvasW, H = this._canvasH;
+    const dpr = wx.getSystemInfoSync().pixelRatio || 2;
+    ctx.clearRect(0, 0, W, H);
+
+    const latRange = bounds.neLat - bounds.swLat;
+    const lngRange = bounds.neLng - bounds.swLng;
+    if (latRange <= 0 || lngRange <= 0) return;
+
+    const dotR = devices.length > 500 ? 3 : devices.length > 200 ? 4 : 5;
+
+    for (let i = 0; i < devices.length; i++) {
+      const d = devices[i];
+      const lat = Number(d.latitude), lng = Number(d.longitude);
+      if (!lat || !lng) continue;
+      const x = ((lng - bounds.swLng) / lngRange) * W;
+      const y = ((bounds.neLat - lat) / latRange) * H;
+      if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
+
+      ctx.beginPath();
+      ctx.arc(x, y, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = this._dotColor(d.status, d.currentStep);
+      ctx.fill();
+    }
+  },
+
+  _dotColor(status, currentStep) {
+    if (status === 'OFFLINE' && currentStep) {
+      return { 1:'#3498db', 2:'#9b59b6', 3:'#1abc9c', 4:'#f39c12' }[currentStep] || '#909399';
+    }
+    return { ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c', DECOMMISSIONED:'#909399' }[status] || '#909399';
+  },
+
+  onCanvasTap(e) {
+    // Canvas 不处理点击，由原生 marker 处理
   },
 
   async _init() {
@@ -196,16 +261,26 @@ Page({
     } catch(e) { this.setData({loading:false}); }
   },
 
+  _tapMarkers(devices) {
+    const ms = [];
+    for (let i = 0; i < devices.length; i++) {
+      const d = devices[i];
+      const lat = Number(d.latitude), lng = Number(d.longitude);
+      if (!lat || !lng) continue;
+      ms.push({
+        id: i, deviceId: d.id, latitude: lat, longitude: lng,
+        width: 1, height: 1,  // 最小尺寸，不可见
+        alpha: 0,  // 完全透明
+        iconPath: '/static/marker-online.png',  // 必须有但不会显示
+        callout: { display: 'BYCLICK', padding: 0, borderRadius: 0, bgColor: 'transparent', fontSize: 0 },
+      });
+    }
+    return ms;
+  },
+
   _buildMarkers(devices) {
     const zoom = this._currentScale || this.data.scale || 13;
-
-    // 视口裁剪：只渲染当前视野内的点位 + 20% 缓冲
-    const ctx = wx.createMapContext('deviceMap', this);
-    let bounds = null;
-    // 同步获取可视区域（在 onRegionChange 时已有缓存）
-    if (this._visibleBounds) {
-      bounds = this._visibleBounds;
-    }
+    let bounds = this._visibleBounds;
     let visible = devices;
     if (bounds) {
       const latPad = (bounds.neLat - bounds.swLat) * 0.2;
@@ -217,7 +292,15 @@ Page({
         return lat >= swLat && lat <= neLat && lng >= swLng && lng <= neLng;
       });
     }
+    this._visibleDevices = visible;
 
+    // Canvas 模式：Canvas 画点 + 原生 marker 用于点击
+    if (this._canvasReady && visible.length > 60) {
+      this._drawDotsOnCanvas();
+      // 返回透明 marker 仅用于点击检测（不可见但可点击）
+      return this._tapMarkers(visible);
+    }
+    // 少量点位用原生 markers
     if (zoom >= MIN_ZOOM_INDIVIDUAL || visible.length <= 60) {
       return this._individualMarkers(visible);
     }
@@ -331,6 +414,10 @@ Page({
           var ns = r.scale || this._currentScale || 13;
           var oldScale = this._currentScale || 13;
           this._currentScale = ns;
+          // Canvas 模式：每次区域变化都重绘
+          if (this._canvasReady && this._rawDevices.length > 60) {
+            this._drawDotsOnCanvas();
+          }
           var wasClustered = oldScale < MIN_ZOOM_INDIVIDUAL;
           var nowClustered = ns < MIN_ZOOM_INDIVIDUAL;
           if (wasClustered !== nowClustered && this._rawDevices && this._rawDevices.length > 0) {
