@@ -42,11 +42,14 @@ Page({
     this._allCategories = [];
     this._zoomTimer = null;
     this._currentScale = this.data.scale || 13;
+    // 恢复上次筛选状态
+    const saved = wx.getStorageSync('map_filter') || {};
     this.setData({
       markers:[], showDevicePanel:false, selectedDevice:null, deviceFields:[],
       panelRefPhoto:'', panelPowerPhoto:'',
       filterStatus:'', searchKeyword:'', searchResults:[], showSearchResult:false,
-      areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
+      areaIndex: saved.areaIndex || 0, projectIndex: saved.projectIndex || 0,
+      filterAreaId: saved.filterAreaId || '', filterProjectId: saved.filterProjectId || '',
       totalCount:0, displayCount:0, truncated:false,
     });
     this._init();
@@ -87,7 +90,17 @@ Page({
       const res = await app.request({url:'/device-categories/regions'});
       const regions = res.data || [];
       this._allCategories = regions;
-      this.setData({ areaList: [{id:'',name:'全部区域'}].concat(regions.map(r=>({id:r.id,name:r.name}))) });
+      const areaList = [{id:'',name:'全部区域'}].concat(regions.map(r=>({id:r.id,name:r.name})));
+      // 恢复上次的项目列表
+      let projectList = [{id:'',name:'全部项目'}];
+      const savedAreaId = this.data.filterAreaId;
+      if (savedAreaId) {
+        const area = regions.find(r=>r.id===savedAreaId);
+        if (area && area.children) projectList = projectList.concat(area.children.map(c=>({id:c.id,name:c.name})));
+      } else {
+        regions.forEach(r=>{ if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
+      }
+      this.setData({ areaList, projectList });
     } catch(e){}
   },
 
@@ -102,12 +115,14 @@ Page({
       this._allCategories.forEach(r=>{ if(r.children) pl=pl.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
     }
     this.setData({ areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'', projectList:pl });
+    wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
     this._loadMarkers();
   },
 
   onProjectChange(e) {
     const idx = Number(e.detail.value);
     this.setData({ projectIndex:idx, filterProjectId:this.data.projectList[idx].id });
+    wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
     this._loadMarkers();
   },
 
@@ -363,9 +378,12 @@ Page({
 
   onFilterChange(e) {
     const status = e.currentTarget.dataset.status;
-    this.setData({ filterStatus: this.data.filterStatus === status ? '' : status });
+    const newStatus = this.data.filterStatus === status ? '' : status;
+    this.setData({ filterStatus: newStatus });
     this._mapCentered = false;
-    this._loadMarkers();
+    // 防抖：取消上一次未完成的请求
+    if (this._filterDebounce) clearTimeout(this._filterDebounce);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(); }, 150);
   },
 
   _searchTimer: null,
