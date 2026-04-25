@@ -122,13 +122,15 @@ const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'dan
 
 
 
-function mkIcon(status: string, sz = 12) {
-  const c = statusColor(status);
+const STEP_COLORS: Record<number,string> = { 1:'#3498db', 2:'#9b59b6', 3:'#1abc9c', 4:'#f39c12' };
+function mkIcon(status: string, sz = 12, currentStep?: number) {
+  // NEW_BUILD 设备按步骤显示不同颜色
+  const c = (status==='OFFLINE' && currentStep && currentStep>=1 && currentStep<=4) ? STEP_COLORS[currentStep] : statusColor(status);
   const sh = status==='ONLINE'?'0 0 6px rgba(103,194,58,0.5)':status==='FAULT'?'0 0 6px rgba(245,108,108,0.5)':'0 1px 3px rgba(0,0,0,0.3)';
   return L.divIcon({ className:'mkr', html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:${sh}"></div>`, iconSize:[sz+4,sz+4], iconAnchor:[(sz+4)/2,(sz+4)/2] });
 }
 
-const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注' };
+const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注', currentStep:'建设进度' };
 function buildFields(d: any) {
   const r: any[] = [];
   for (const [k,l] of Object.entries(FM)) {
@@ -138,6 +140,7 @@ function buildFields(d: any) {
     else if (k==='powerType') v = {open_meter:'开表',negotiate:'协商',other:'其他'}[v]||v;
     // 开表时不显示联系人和联系方式
     if ((k==='contactName'||k==='contactPhone') && d.powerType==='open_meter') continue;
+    if (k==='currentStep') v = '第'+v+'步（'+['','基础','放线','立杆','安装调试'][v]+'）';
     r.push({key:k, label:l, value:String(v)});
   }
   return r;
@@ -159,7 +162,7 @@ async function loadMarkers() {
     const valid = res.data.filter((d:any) => d.latitude && d.longitude);
     valid.forEach((d:any) => {
       const [la,lo] = [d.latitude, d.longitude];
-      const m = L.marker([la,lo], { icon: mkIcon(d.status) });
+      const m = L.marker([la,lo], { icon: mkIcon(d.status, 12, d.currentStep) });
       m.on('click', () => onSelectDevice(d));
       markersLayer!.addLayer(m);
     });
