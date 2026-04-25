@@ -593,7 +593,9 @@ export class TicketsService {
       case 1:
         updateData.step1Status = data.status; // completed 或 skipped
         updateData.step1Remark = data.remark || '';
-        updateData.step1BracketType = data.bracketType || null;
+        updateData.step1BracketLength1 = data.bracketLength1 ? parseFloat(data.bracketLength1) : null;
+        updateData.step1BracketLength2 = data.bracketLength2 ? parseFloat(data.bracketLength2) : null;
+        updateData.step1BracketLength3 = data.bracketLength3 ? parseFloat(data.bracketLength3) : null;
         updateData.step1FlangeType = data.flangeType || null;
         updateData.step1BoxDirection = data.boxDirection || null;
         // 编辑模式：合并照片（保留旧的+追加新的）

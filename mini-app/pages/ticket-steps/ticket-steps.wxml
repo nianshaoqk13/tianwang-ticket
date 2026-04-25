@@ -62,13 +62,18 @@
       </view>
 
       <view class="form-item">
-        <text class="form-label">支臂类型</text>
-        <picker mode="selector" range="{{bracketTypeOptions}}" bindchange="onBracketTypeChange">
-          <view class="picker-field">
-            {{step1BracketType || '请选择支臂类型'}}
-            <text class="picker-arrow">▼</text>
-          </view>
-        </picker>
+        <text class="form-label">支臂1长度 (m)</text>
+        <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">支臂2长度 (m)</text>
+        <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
+      </view>
+
+      <view class="form-item">
+        <text class="form-label">支臂3长度 (m)</text>
+        <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
       </view>
 
       <view class="form-item">

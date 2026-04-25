@@ -12,12 +12,13 @@ Page({
     step1Status: 'completed',
     step1Remark: '',
     step1Photos: [],
-    step1BracketType: '',
+    step1BracketLength1: '',
+    step1BracketLength2: '',
+    step1BracketLength3: '',
     step1FlangeType: '',
     step1BoxDirection: '',
-    bracketTypeOptions: ['无', '短臂', '长臂', '加长臂'],
-    flangeTypeOptions: ['无', '标准法兰', '加宽法兰', '定制法兰'],
-    boxDirectionOptions: ['无', '朝东', '朝南', '朝西', '朝北'],
+    flangeTypeOptions: ['90度双法兰', '180度双法兰', '270度三法兰'],
+    boxDirectionOptions: ['90度', '180度'],
 
     step2CableMeters: '',
     step2PowerType: '',
@@ -148,7 +149,9 @@ Page({
         step1Status: t.step1Status || 'completed',
         step1Remark: t.step1Remark || '',
         step1Photos: safeParse(t.step1Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
-        step1BracketType: t.step1BracketType || '',
+        step1BracketLength1: t.step1BracketLength1 ? String(t.step1BracketLength1) : '',
+        step1BracketLength2: t.step1BracketLength2 ? String(t.step1BracketLength2) : '',
+        step1BracketLength3: t.step1BracketLength3 ? String(t.step1BracketLength3) : '',
         step1FlangeType: t.step1FlangeType || '',
         step1BoxDirection: t.step1BoxDirection || '',
         step2CableMeters: t.step2CableMeters ? String(t.step2CableMeters) : '',
@@ -395,9 +398,6 @@ Page({
     this.setData({ step1Status: options[e.detail.value] });
   },
 
-  onBracketTypeChange(e) {
-    this.setData({ step1BracketType: this.data.bracketTypeOptions[e.detail.value] });
-  },
 
   onFlangeTypeChange(e) {
     this.setData({ step1FlangeType: this.data.flangeTypeOptions[e.detail.value] });
@@ -488,7 +488,7 @@ Page({
           }
           u1 = await this.uploadPhotos(this.data.step1Photos);
         }
-        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1, bracketType: this.data.step1BracketType, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
+        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1, bracketLength1: this.data.step1BracketLength1, bracketLength2: this.data.step1BracketLength2, bracketLength3: this.data.step1BracketLength3, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
         break;
       }
       case 2: {

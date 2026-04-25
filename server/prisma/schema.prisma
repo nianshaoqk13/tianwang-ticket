@@ -193,7 +193,9 @@ model Ticket {
   step1Photos       String?          @map("step1_photos")
     step1At           DateTime?        @map("step1_at")
 
-  step1BracketType  String?          @map("step1_bracket_type")  // 支臂类型
+  step1BracketLength1 Float?         @map("step1_bracket_length1") // 支臂1长度
+  step1BracketLength2 Float?         @map("step1_bracket_length2") // 支臂2长度
+  step1BracketLength3 Float?         @map("step1_bracket_length3") // 支臂3长度
   step1FlangeType   String?          @map("step1_flange_type")   // 法兰类型
   step1BoxDirection  String?         @map("step1_box_direction") // 箱子方向
 

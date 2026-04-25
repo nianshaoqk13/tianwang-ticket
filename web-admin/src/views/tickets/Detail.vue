@@ -134,8 +134,10 @@
       </el-steps>
 
       <!-- 步骤详情 -->
-      <el-row :gutter="16" v-if="ticket.step1BracketType || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
-        <el-col :span="6" v-if="ticket.step1BracketType"><el-statistic title="支臂类型" :value="ticket.step1BracketType" /></el-col>
+      <el-row :gutter="16" v-if="ticket.step1BracketLength1 || ticket.step1BracketLength2 || ticket.step1BracketLength3 || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
+        <el-col :span="4" v-if="ticket.step1BracketLength1"><el-statistic title="支臂1长度" :value="ticket.step1BracketLength1 + 'm'" /></el-col>
+        <el-col :span="4" v-if="ticket.step1BracketLength2"><el-statistic title="支臂2长度" :value="ticket.step1BracketLength2 + 'm'" /></el-col>
+        <el-col :span="4" v-if="ticket.step1BracketLength3"><el-statistic title="支臂3长度" :value="ticket.step1BracketLength3 + 'm'" /></el-col>
         <el-col :span="6" v-if="ticket.step1FlangeType"><el-statistic title="法兰类型" :value="ticket.step1FlangeType" /></el-col>
         <el-col :span="6" v-if="ticket.step1BoxDirection"><el-statistic title="箱子方向" :value="ticket.step1BoxDirection" /></el-col>
       </el-row>
@@ -270,7 +272,9 @@
         <el-descriptions :column="1" border size="small">
           <template v-if="stepDetailStep === 1">
             <el-descriptions-item label="完成状态">{{ stepDetailData.status === 'completed' ? '基础完成' : '无需基础' }}</el-descriptions-item>
-            <el-descriptions-item label="支臂类型">{{ stepDetailData.bracketType || '—' }}</el-descriptions-item>
+            <el-descriptions-item label="支臂1长度">{{ stepDetailData.bracketLength1 ? stepDetailData.bracketLength1 + 'm' : '—' }}</el-descriptions-item>
+            <el-descriptions-item label="支臂2长度">{{ stepDetailData.bracketLength2 ? stepDetailData.bracketLength2 + 'm' : '—' }}</el-descriptions-item>
+            <el-descriptions-item label="支臂3长度">{{ stepDetailData.bracketLength3 ? stepDetailData.bracketLength3 + 'm' : '—' }}</el-descriptions-item>
             <el-descriptions-item label="法兰类型">{{ stepDetailData.flangeType || '—' }}</el-descriptions-item>
             <el-descriptions-item label="箱子方向">{{ stepDetailData.boxDirection || '—' }}</el-descriptions-item>
             <el-descriptions-item label="备注">{{ stepDetailData.remark || '无' }}</el-descriptions-item>
@@ -433,7 +437,7 @@ function showStepDetail(step: number) {
     return arr.map((u: string) => u.startsWith('http') ? u : u.startsWith('/') ? u : '/' + u);
   };
   switch (step) {
-    case 1: stepDetailData.value = t.step1Status ? { status: t.step1Status, remark: t.step1Remark, bracketType: t.step1BracketType, flangeType: t.step1FlangeType, boxDirection: t.step1BoxDirection, photos: photos(t.step1Photos), at: t.step1At } : null; break;
+    case 1: stepDetailData.value = t.step1Status ? { status: t.step1Status, remark: t.step1Remark, bracketLength1: t.step1BracketLength1, bracketLength2: t.step1BracketLength2, bracketLength3: t.step1BracketLength3, flangeType: t.step1FlangeType, boxDirection: t.step1BoxDirection, photos: photos(t.step1Photos), at: t.step1At } : null; break;
     case 2: stepDetailData.value = t.step2Status ? { cableMeters: t.step2CableMeters, powerType: t.step2PowerType, meterNo: t.step2MeterNo, contactName: t.step2ContactName, contactPhone: t.step2ContactPhone, remark: t.step2Remark, photos: photos(t.step2Photos), at: t.step2At } : null; break;
     case 3: stepDetailData.value = t.step3Status ? { poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')), poleCircumference: t.step3PoleCircumference, armLength: t.step3ArmLength, remark: t.step3Remark, photos: photos(t.step3Photos), at: t.step3At } : null; break;
     case 4: stepDetailData.value = t.step4Status ? { ipAddress: t.step4IpAddress, photos: photos(t.step4Photos), at: t.step4At } : null; break;
