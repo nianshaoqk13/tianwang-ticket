@@ -1,7 +1,7 @@
 # 天网工单系统 - Agent 交接文档
 
-> 📅 更新时间：2026-04-25 21:22
-> 🔧 本次 session：21:07 ~ 21:22 GMT+8
+> 📅 更新时间：2026-04-25 21:57
+> 🔧 本次 session：21:07 ~ 21:57 GMT+8
 
 ---
 
@@ -11,19 +11,28 @@
 - `_boundsChangedEnough()` — 视口移动不足 25% 时跳过请求
 - `_loadMarkers(forceShowLoading)` — 只有首次/主动操作才显示 loading
 - `_loadSeq` 竞态保护 — 快速拖动时丢弃过期响应
-- `onRegionChange` debounce 500ms + 从 e.region 直接更新 bounds
+- `onRegionChange` 从 e.region 直接更新 bounds，省去 getRegion 异步
 
 ### 2. 区域/项目选择自动居中
-- `onAreaChange`/`onProjectChange` 重置 `_mapCentered = false`
-- 选区域后地图自动飞到设备分布中心
+- 选区域/项目后地图自动飞到设备分布中心
 
 ### 3. 地图面板不自动消失
-- `onRegionChange` 检测面板打开时直接 return，不触发重载
-- 解决点击 marker 后地图动画触发 region change 关闭面板的问题
+- onRegionChange + _loadMarkers 面板打开时跳过重载
+- 面板只在用户主动操作时关闭
 
-### 4. 地图滑动更流畅
-- 从 e.region 事件数据直接更新 bounds，省去 getRegion 异步调用
-- 减少一次异步请求，滑动响应更快更一致
+### 4. 建设工单直进步骤
+- NEW_BUILD ASSIGNED 状态显示「进入建设步骤」
+- 点击自动调 start API + 跳转步骤页
+
+### 5. 水印修复
+- wx.loadFontFace 加载系统中文字体，修复乱码
+- 4 个页面统一 5 行前缀格式：设备名称/时间/经纬度/地址/操作人
+- 保留完整设备名（含 DX 前缀和编号）
+
+### 6. 关键经验教训
+- Canvas 2D sans-serif 不支持中文 → wx.loadFontFace
+- JS `a + fn(x) || —` 优先级 bug → `a + (fn(x) || —)`
+- 用户要求：不自动上传体验版、保留完整设备名、水印带前缀
 
 ---
 
@@ -36,4 +45,4 @@
 | 数据库备份 | 每天 03:00 |
 
 ## Git HEAD
-`76b9c77`
+`2d5be42`
