@@ -6,7 +6,7 @@ const FIELD_LABELS = {
   code:'编号', type:'类型', location:'位置', address:'地址', status:'状态',
   ipAddress:'IP地址', manufacturer:'品牌', model:'型号', powerType:'搭电',
   cableMeters:'放线(米)', meterNo:'表号', contactName:'联系人', contactPhone:'联系方式',
-  poleInstalled:'立杆', remark:'备注', categoryName:'设备分类',
+  poleInstalled:'立杆', remark:'备注', categoryName:'设备分类', currentStep:'建设进度',
 };
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 
@@ -171,13 +171,19 @@ Page({
       if (isNaN(lat) || isNaN(lng)) continue;
       ms.push({
         id: i, deviceId: d.id, latitude: lat, longitude: lng,
-        iconPath: this._icon(d.status), width: 24, height: 32,
+        iconPath: this._icon(d.status, d.currentStep), width: 24, height: 32,
       });
     }
     return ms;
   },
 
-  _icon(status) {
+  _icon(status, currentStep) {
+    // NEW_BUILD 设备按步骤显示不同图标
+    if (status === 'OFFLINE' && currentStep && currentStep >= 1 && currentStep <= 4) {
+      const key = 'step' + currentStep;
+      if (!ICON_CACHE[key]) ICON_CACHE[key] = '/static/marker-' + key + '.png';
+      return ICON_CACHE[key];
+    }
     const s = (status || 'ONLINE').toLowerCase();
     if (!ICON_CACHE[s]) ICON_CACHE[s] = '/static/marker-' + s + '.png';
     return ICON_CACHE[s];
@@ -221,7 +227,7 @@ Page({
       const avgLng = b.lng / b.count;
 
       if (b.count === 1) {
-        ms.push({ id:id++, deviceId:b.first.id, latitude:avgLat, longitude:avgLng, iconPath:this._icon(b.first.status), width:24, height:32 });
+        ms.push({ id:id++, deviceId:b.first.id, latitude:avgLat, longitude:avgLng, iconPath:this._icon(b.first.status, b.first.currentStep), width:24, height:32 });
       } else {
         let dom = 'ONLINE';
         if (b.fault > 0) dom = 'FAULT';
@@ -343,6 +349,8 @@ Page({
       if (key === 'cableMeters') v = v + 'm';
       // 开表时不显示联系人和联系方式
       if ((key === 'contactName' || key === 'contactPhone') && device.powerType === 'open_meter') continue;
+      // NEW_BUILD 设备显示当前步骤
+      if (key === 'currentStep') v = '第' + v + '步（' + ['','基础','放线','立杆','安装调试'][v] + '）';
       fields.push({ key, label:FIELD_LABELS[key]||key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()), value:String(v), isStatus:key==='status' });
     }
     return fields;
@@ -411,7 +419,7 @@ Page({
     if (!device.latitude || !device.longitude) { wx.showToast({title:'该设备无坐标',icon:'none'}); return; }
     this._rawDevices = [device];
     this._lastSelectedIdx = 0;
-    const m = [{ id:0, deviceId:device.id, latitude:Number(device.latitude), longitude:Number(device.longitude), iconPath:this._icon(device.status), width:24, height:32 }];
+    const m = [{ id:0, deviceId:device.id, latitude:Number(device.latitude), longitude:Number(device.longitude), iconPath:this._icon(device.status, device.currentStep), width:24, height:32 }];
     this._deviceMarkers = m;
     this.setData({ markers:m });
     this._openPanel(device, 0);

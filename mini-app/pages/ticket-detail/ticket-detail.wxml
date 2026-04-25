@@ -103,9 +103,9 @@
   <view class="card" wx:if="{{ticket.type === 'NEW_BUILD'}}">
     <text class="section-title">🏗️ 建设进度</text>
     <view class="steps-vertical">
-      <view class="step-item {{(ticket.currentStep || 0) > index + 1 ? 'done' : (ticket.currentStep || 0) === index + 1 ? 'current' : ''}}" wx:for="{{['基础施工', '放线', '立杆', '安装调试']}}" wx:key="index">
-        <view class="step-dot">{{(ticket.currentStep || 0) > index + 1 ? '✓' : index + 1}}</view>
-        <text class="step-text">{{item}}</text>
+      <view class="step-item {{(ticket.currentStep || 0) > index + 1 ? 'done' : (ticket.currentStep || 0) === index + 1 ? 'current' : ''}}" wx:for="{{stepIconList}}" wx:for-item="si" wx:key="index">
+        <view class="step-dot">{{(ticket.currentStep || 0) > index + 1 ? '✅' : si.icon}}</view>
+        <text class="step-text">{{si.label}}</text>
       </view>
       <view wx:if="{{!ticket.currentStep || ticket.currentStep <= 0}}" class="step-item done">
         <view class="step-dot">✓</view>

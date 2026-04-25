@@ -125,8 +125,20 @@ export class DevicesService {
         select: {
           id: true, code: true, name: true, type: true, status: true,
           longitude: true, latitude: true, location: true,
+          tickets: {
+            where: { type: 'NEW_BUILD', status: { notIn: ['CLOSED', 'COMPLETED'] } },
+            select: { currentStep: true },
+            take: 1,
+          },
         },
       });
+      // 扁平化 currentStep
+      for (const d of rawDevices as any[]) {
+        if (d.tickets && d.tickets.length > 0) {
+          d.currentStep = d.tickets[0].currentStep;
+        }
+        delete d.tickets;
+      }
 
       // Grid clustering: ~500m grid
       const GRID_SIZE = 0.0005;  // ~50m grid，仅极近距离聚合

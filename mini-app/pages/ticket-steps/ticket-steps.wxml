@@ -12,22 +12,22 @@
     <!-- 横向步骤进度条（可点击编辑已完成步骤） -->
     <view class="step-bar">
       <view class="step-item {{currentStep >= 1 ? 'active' : ''}} {{currentStep > 1 ? 'done' : ''}} {{editStep === 1 ? 'editing' : ''}}" bindtap="onStepTap" data-step="1">
-        <view class="step-num">{{currentStep > 1 && editStep !== 1 ? '✓' : '1'}}</view>
+        <view class="step-icon">{{currentStep > 1 && editStep !== 1 ? '✅' : '🏗️'}}</view>
         <text class="step-label">基础</text>
       </view>
       <view class="step-line {{currentStep > 1 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 2 ? 'active' : ''}} {{currentStep > 2 ? 'done' : ''}} {{editStep === 2 ? 'editing' : ''}}" bindtap="onStepTap" data-step="2">
-        <view class="step-num">{{currentStep > 2 && editStep !== 2 ? '✓' : '2'}}</view>
+        <view class="step-icon">{{currentStep > 2 && editStep !== 2 ? '✅' : '🔌'}}</view>
         <text class="step-label">放线</text>
       </view>
       <view class="step-line {{currentStep > 2 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 3 ? 'active' : ''}} {{currentStep > 3 ? 'done' : ''}} {{editStep === 3 ? 'editing' : ''}}" bindtap="onStepTap" data-step="3">
-        <view class="step-num">{{currentStep > 3 && editStep !== 3 ? '✓' : '3'}}</view>
+        <view class="step-icon">{{currentStep > 3 && editStep !== 3 ? '✅' : '📡'}}</view>
         <text class="step-label">立杆</text>
       </view>
       <view class="step-line {{currentStep > 3 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep == 0 ? 'done' : ''}} {{editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
-        <view class="step-num">{{currentStep == 0 && editStep !== 4 ? '✓' : '4'}}</view>
+        <view class="step-icon">{{currentStep == 0 && editStep !== 4 ? '✅' : '📹'}}</view>
         <text class="step-label">安装调试</text>
       </view>
     </view>
