@@ -294,9 +294,13 @@
       <text class="action-btn-icon">👤</text>
       <text>指派工单</text>
     </button>
-    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId}}" class="action-btn action-start" bindtap="startTicket">
+    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId && ticket.type !== 'NEW_BUILD'}}" class="action-btn action-start" bindtap="startTicket">
       <text class="action-btn-icon">▶</text>
       <text>开始处理</text>
+    </button>
+    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId && ticket.type === 'NEW_BUILD'}}" class="action-btn action-start" bindtap="goToSteps">
+      <text class="action-btn-icon">📋</text>
+      <text>进入建设步骤</text>
     </button>
     <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="action-btn action-start" bindtap="goToSteps">
       <text class="action-btn-icon">📋</text>

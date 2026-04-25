@@ -83,6 +83,15 @@ Page({
   _cachedWmInfo: null,
   _loadingLocation: false,
 
+
+    // Clean device name: remove DX prefix and trailing numeric codes
+    cleanDeviceName(name) {
+      if (!name) return "";
+      let s = name.replace(/^DX/i, "");
+      s = s.replace(/\d{4,}$/, "");
+      return s.trim() || name;
+    },
+
   _loadLocationInfo(deviceName) {
     if (this._loadingLocation) return;
     this._loadingLocation = true;
@@ -193,13 +202,16 @@ Page({
             const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
 
             const info = this._cachedWmInfo || {};
+            const trunc = (s, max) => (s && s.length > max) ? s.substring(0, max) + '..' : (s || '');
+            const loc = trunc(info.locationName, 20);
+            const dev = trunc(this.cleanDeviceName(info.deviceName), 20);
+            const user = trunc(info.userName, 8);
             const lines = [
-              '维护内容: ' + (info.deviceName || '—'),
-              '时间: ' + timeStr,
-              '经纬度: ' + (info.latitude ? info.latitude.toFixed(6) + ', ' + info.longitude.toFixed(6) : '—'),
-              '地点: ' + (info.locationName || '—'),
-              '维护人: ' + (info.userName || '—'),
-            ];
+              dev || '—',
+              timeStr,
+              loc ? '📍 ' + loc : '',
+              user ? '👤 ' + user : '',
+            ].filter(Boolean);
 
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
@@ -510,8 +522,15 @@ Page({
     this.setData({ customSolution: e.detail.value });
   },
 
-  goToSteps() {
-    wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.data.ticket.id });
+  async goToSteps() {
+    const ticket = this.data.ticket;
+    // Auto-start if still ASSIGNED (NEW_BUILD tickets skip the "start" step)
+    if (ticket.status === 'ASSIGNED') {
+      try {
+        await app.request({ url: '/tickets/' + ticket.id + '/start', method: 'POST' });
+      } catch (e) {}
+    }
+    wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + ticket.id });
   },
 
   previewDevicePhoto(e) {
