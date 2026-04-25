@@ -623,4 +623,124 @@ export class DevicesService {
       })),
     };
   }
+
+  // ========== 服务端聚合+裁剪（小程序地图专用） ==========
+  async getServerMarkers(opts: {
+    swLat: number; swLng: number; neLat: number; neLng: number;
+    zoom: number; status?: string; categoryId?: string;
+  }) {
+    const { swLat, swLng, neLat, neLng, zoom, status, categoryId } = opts;
+
+    // 1. 查出视口内所有设备（带缓冲区）
+    const latPad = (neLat - swLat) * 0.15;
+    const lngPad = (neLng - swLng) * 0.15;
+    const where: any = {
+      latitude: { gte: swLat - latPad, lte: neLat + latPad },
+      longitude: { gte: swLng - lngPad, lte: neLng + lngPad },
+    };
+    if (status) {
+      if (status === 'OFFLINE') {
+        where.status = { in: ['OFFLINE', 'MAINTENANCE'] };
+      } else {
+        where.status = status;
+      }
+    }
+    if (categoryId) {
+      const cat = await this.prisma.deviceCategory.findUnique({ where: { id: categoryId }, select: { level: true } });
+      if (cat && cat.level === 1) {
+        const children = await this.prisma.deviceCategory.findMany({ where: { parentId: categoryId }, select: { id: true } });
+        where.categoryId = { in: [categoryId, ...children.map(c => c.id)] };
+      } else {
+        where.categoryId = categoryId;
+      }
+    }
+
+    const devices = await this.prisma.device.findMany({
+      where,
+      select: {
+        id: true, code: true, name: true, status: true,
+        latitude: true, longitude: true, location: true,
+        tickets: {
+          where: { type: 'NEW_BUILD', status: { notIn: ['CLOSED', 'COMPLETED'] } },
+          select: { currentStep: true },
+          take: 1,
+        },
+      },
+    });
+
+    // 2. 扁平化 + 添加 currentStep
+    const items = devices.map((d: any) => ({
+      id: d.id,
+      code: d.code,
+      name: d.name,
+      status: d.status,
+      latitude: Number(d.latitude),
+      longitude: Number(d.longitude),
+      location: d.location,
+      currentStep: d.tickets?.[0]?.currentStep || null,
+    }));
+
+    // 3. 聚合逻辑
+    // zoom >= 14: 不聚合，直接返回
+    // zoom 12-13: 轻度聚合（~1km 网格）
+    // zoom 10-11: 中度聚合（~3km 网格）
+    // zoom < 10: 重度聚合（~5km 网格）
+    let gridSize: number;
+    if (zoom >= 14) gridSize = 0;
+    else if (zoom >= 12) gridSize = 0.008;
+    else if (zoom >= 10) gridSize = 0.02;
+    else gridSize = 0.05;
+
+    if (gridSize === 0 || items.length <= 80) {
+      // 不聚合
+      return { markers: items, total: items.length, clustered: false };
+    }
+
+    // 网格聚合
+    const buckets = new Map<string, typeof items>();
+    for (const item of items) {
+      const key = Math.floor(item.latitude / gridSize) + '_' + Math.floor(item.longitude / gridSize);
+      if (!buckets.has(key)) buckets.set(key, []);
+      buckets.get(key)!.push(item);
+    }
+
+    const markers: any[] = [];
+    for (const [, bucket] of buckets) {
+      if (bucket.length === 1) {
+        markers.push(bucket[0]);
+      } else {
+        // 聚合点
+        const avgLat = bucket.reduce((s, d) => s + d.latitude, 0) / bucket.length;
+        const avgLng = bucket.reduce((s, d) => s + d.longitude, 0) / bucket.length;
+        const faultCount = bucket.filter(d => d.status === 'FAULT').length;
+        const offlineCount = bucket.filter(d => d.status === 'OFFLINE').length;
+        const maintCount = bucket.filter(d => d.status === 'MAINTENANCE').length;
+        let domStatus = 'ONLINE';
+        if (faultCount > 0) domStatus = 'FAULT';
+        else if (offlineCount > 0) domStatus = 'OFFLINE';
+        else if (maintCount > 0) domStatus = 'MAINTENANCE';
+
+        markers.push({
+          id: 'cluster_' + Math.round(avgLat * 10000) + '_' + Math.round(avgLng * 10000),
+          isCluster: true,
+          count: bucket.length,
+          latitude: avgLat,
+          longitude: avgLng,
+          status: domStatus,
+          // 返回聚合点内的设备ID列表（点击展开用）
+          deviceIds: bucket.map(d => d.id),
+        });
+      }
+    }
+
+    // 4. 硬限制 200 个（按优先级：故障 > 离线 > 在线）
+    markers.sort((a, b) => {
+      const pri: Record<string, number> = { FAULT: 0, OFFLINE: 1, MAINTENANCE: 2, ONLINE: 3 };
+      return (pri[a.status] ?? 9) - (pri[b.status] ?? 9);
+    });
+    const limited = markers.slice(0, 200);
+
+    return { markers: limited, total: items.length, displayed: limited.length, clustered: true };
+  }
+
 }

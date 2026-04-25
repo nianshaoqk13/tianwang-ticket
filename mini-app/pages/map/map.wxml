@@ -14,8 +14,6 @@
     bindtap="onMapTap"
     bindregionchange="onRegionChange"
   />
-  <!-- Canvas 覆盖层：高性能渲染大量点位 -->
-  <canvas type="2d" id="dotCanvas" class="dot-canvas"></canvas>
 
   <!-- 搜索栏 -->
   <view class="search-bar" style="padding-top: {{statusBarHeight + 12}}px;">

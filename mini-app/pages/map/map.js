@@ -93,172 +93,25 @@ Page({
     });
   },
 
-  _drawDotsOnCanvas() {
-    const ctx = this._ctx;
-    const canvas = this._canvas;
-    if (!ctx || !canvas) return;
-    const devices = this._visibleDevices || this._rawDevices || [];
-    const bounds = this._visibleBounds;
-    if (!bounds || devices.length === 0) return;
 
-    const W = this._canvasW, H = this._canvasH;
-    const dpr = wx.getSystemInfoSync().pixelRatio || 2;
-    ctx.clearRect(0, 0, W, H);
-
-    const latRange = bounds.neLat - bounds.swLat;
-    const lngRange = bounds.neLng - bounds.swLng;
-    if (latRange <= 0 || lngRange <= 0) return;
-
-    const dotR = devices.length > 500 ? 3 : devices.length > 200 ? 4 : 5;
-
-    for (let i = 0; i < devices.length; i++) {
-      const d = devices[i];
-      const lat = Number(d.latitude), lng = Number(d.longitude);
-      if (!lat || !lng) continue;
-      const x = ((lng - bounds.swLng) / lngRange) * W;
-      const y = ((bounds.neLat - lat) / latRange) * H;
-      if (x < -10 || x > W + 10 || y < -10 || y > H + 10) continue;
-
-      ctx.beginPath();
-      ctx.arc(x, y, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = this._dotColor(d.status, d.currentStep);
-      ctx.fill();
-    }
-  },
-
-  _dotColor(status, currentStep) {
-    if (status === 'OFFLINE' && currentStep) {
-      return { 1:'#3498db', 2:'#9b59b6', 3:'#1abc9c', 4:'#f39c12' }[currentStep] || '#909399';
-    }
-    return { ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c', DECOMMISSIONED:'#909399' }[status] || '#909399';
-  },
-
-  onCanvasTap(e) {
-    // Canvas 不处理点击，由原生 marker 处理
-  },
-
-  async _init() {
-    await this._loadCategories();
-    this._loadStats();
-    this._loadMarkers();
-  },
-
-  async _loadStats() {
-    try {
-      const res = await app.request({url:'/devices/stats'});
-      const d = res.data || {};
-      this.setData({ onlineCount:d.online||0, faultCount:d.fault||0, offlineCount:d.offline||0, totalCount:d.total||0 });
-    } catch(e){}
-  },
-
-  async _loadCategories() {
-    try {
-      const res = await app.request({url:'/device-categories/regions'});
-      const regions = res.data || [];
-      this._allCategories = regions;
-      const areaList = [{id:'',name:'全部区域'}].concat(regions.map(r=>({id:r.id,name:r.name})));
-      // 恢复上次的项目列表
-      let projectList = [{id:'',name:'全部项目'}];
-      const savedAreaId = this.data.filterAreaId;
-      if (savedAreaId) {
-        const area = regions.find(r=>r.id===savedAreaId);
-        if (area && area.children) projectList = projectList.concat(area.children.map(c=>({id:c.id,name:c.name})));
-      } else {
-        regions.forEach(r=>{ if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
-      }
-      this.setData({ areaList, projectList });
-    } catch(e){}
-  },
-
-  onAreaChange(e) {
-    const idx = Number(e.detail.value);
-    const areaId = this.data.areaList[idx].id;
-    let pl = [{id:'',name:'全部项目'}];
-    if (areaId) {
-      const area = this._allCategories.find(r=>r.id===areaId);
-      if (area && area.children) pl = pl.concat(area.children.map(c=>({id:c.id,name:c.name})));
-    } else {
-      this._allCategories.forEach(r=>{ if(r.children) pl=pl.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
-    }
-    this.setData({ areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'', projectList:pl });
-    wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
-    this._loadMarkers();
-  },
-
-  onProjectChange(e) {
-    const idx = Number(e.detail.value);
-    this.setData({ projectIndex:idx, filterProjectId:this.data.projectList[idx].id });
-    wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
-    this._loadMarkers();
-  },
-
-  async _loadMarkers() {
-    this.setData({ loading:true });
-    // Only close panel if this is a filter change (not initial load while panel is closed)
-    if (this.data.showDevicePanel) {
-      this._resetHighlight();
-      this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
-    }
-    this._lastSelectedIdx = -1;
-    // 清空旧 markers 减少渲染压力
-    if (this.data.markers.length > 100) {
-      this.setData({ markers: [] });
-    }
-    const params = { lightweight:'1' };
-    if (this.data.filterStatus) params.status = this.data.filterStatus;
-    if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
-    else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
-
-    try {
-      const res = await app.request({url:'/devices/map', data:params});
-      this._rawDevices = res.data || [];
-      // 初始加载时也获取可视区域
-      if (!this._visibleBounds) {
-        const ctx2 = wx.createMapContext('deviceMap', this);
-        ctx2.getRegion({
-          success: (r) => {
-            if (r.swlocation && r.nelocation) {
-              this._visibleBounds = {
-                swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
-                neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
-              };
-            }
-          },
-          fail: () => {},
-        });
-      }
-      const ms = this._buildMarkers(this._rawDevices);
-      this._deviceMarkers = ms;
-      this.setData({ markers:ms, loading:false, totalCount:this._rawDevices.length, displayCount:ms.length, truncated:ms.length < this._rawDevices.length });
-      // 触发视口刷新以更新裁剪区域
-      if (!this._visibleBounds) {
-        setTimeout(() => {
-          const ctx3 = wx.createMapContext('deviceMap', this);
-          ctx3.getRegion({
-            success: (r) => {
-              if (r.swlocation && r.nelocation) {
-                this._visibleBounds = {
-                  swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
-                  neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
-                };
-                // 用新视口重新裁剪
-                const ms2 = this._buildMarkers(this._rawDevices);
-                if (ms2.length !== ms.length) {
-                  this._deviceMarkers = ms2;
-                  this.setData({ markers: ms2, displayCount: ms2.length });
-                }
-              }
-            },
-          });
-        }, 500);
-      }
-      if (ms.length > 0 && !this._mapCentered) {
-        let sLat=0, sLng=0;
-        for (let i=0;i<ms.length;i++){ sLat+=ms[i].latitude; sLng+=ms[i].longitude; }
-        this.setData({ latitude:sLat/ms.length, longitude:sLng/ms.length });
-        this._mapCentered = true;
-      }
-    } catch(e) { this.setData({loading:false}); }
+  _getBounds() {
+    return new Promise((resolve) => {
+      if (this._visibleBounds) { resolve(this._visibleBounds); return; }
+      const ctx = wx.createMapContext('deviceMap', this);
+      ctx.getRegion({
+        success: (r) => {
+          if (r.swlocation && r.nelocation) {
+            const b = {
+              swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
+              neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
+            };
+            this._visibleBounds = b;
+            resolve(b);
+          } else { resolve(null); }
+        },
+        fail: () => resolve(null),
+      });
+    });
   },
 
 _buildMarkers(devices) {
@@ -277,7 +130,7 @@ _buildMarkers(devices) {
         return lat >= swLat && lat <= neLat && lng >= swLng && lng <= neLng;
       });
     }
-    this._visibleDevices = visible;
+    
 
     // Canvas 画点
     if (this._canvasReady) this._drawDotsOnCanvas();
@@ -289,21 +142,6 @@ _buildMarkers(devices) {
     return this._clusterMarkers(visible, zoom);
   },
 
-  _individualMarkers(devices) {
-    const ms = [];
-    const max = Math.min(devices.length, 150);
-    for (let i = 0; i < max; i++) {
-      const d = devices[i];
-      const lat = Number(d.latitude), lng = Number(d.longitude);
-      if (isNaN(lat) || isNaN(lng)) continue;
-      ms.push({
-        id: i, deviceId: d.id, latitude: lat, longitude: lng,
-        iconPath: this._icon(d.status, d.currentStep), width: 24, height: 32,
-        callout: { display: 'BYCLICK', padding: 0, borderRadius: 0, borderWidth: 0, borderColor: 'transparent', bgColor: 'transparent', fontSize: 0 },
-      });
-    }
-    return ms;
-  },
 
   _icon(status, currentStep) {
     // NEW_BUILD 设备按步骤显示不同图标
@@ -317,92 +155,7 @@ _buildMarkers(devices) {
     return ICON_CACHE[s];
   },
 
-  _clusterIcon(status) {
-    const s = (status || 'ONLINE').toLowerCase();
-    const key = 'c_' + s;
-    if (!ICON_CACHE[key]) ICON_CACHE[key] = '/static/marker-cluster-' + s + '.png';
-    return ICON_CACHE[key];
-  },
 
-  _clusterMarkers(devices, zoom) {
-    let gridSize;
-    if (zoom <= 8) gridSize = 0.05;
-    else if (zoom <= 10) gridSize = 0.02;
-    else if (zoom <= 11) gridSize = 0.01;
-    else gridSize = 0.005;
-
-    const buckets = {};
-    for (let i = 0; i < devices.length; i++) {
-      const d = devices[i];
-      const lat = Number(d.latitude), lng = Number(d.longitude);
-      if (isNaN(lat) || isNaN(lng)) continue;
-      const key = (lat / gridSize | 0) + ',' + (lng / gridSize | 0);
-      if (!buckets[key]) buckets[key] = { lat:0, lng:0, count:0, fault:0, offline:0, maint:0, first:null };
-      const b = buckets[key];
-      b.lat += lat; b.lng += lng; b.count++;
-      if (d.status === 'FAULT') b.fault++;
-      else if (d.status === 'OFFLINE') b.offline++;
-      else if (d.status === 'MAINTENANCE') b.maint++;
-      if (!b.first) b.first = d;
-    }
-
-    const ms = [];
-    let id = 0;
-    const keys = Object.keys(buckets);
-    for (let k = 0; k < keys.length; k++) {
-      const b = buckets[keys[k]];
-      const avgLat = b.lat / b.count;
-      const avgLng = b.lng / b.count;
-
-      if (b.count === 1) {
-        ms.push({ id:id++, deviceId:b.first.id, latitude:avgLat, longitude:avgLng, iconPath:this._icon(b.first.status, b.first.currentStep), width:24, height:32 });
-      } else {
-        let dom = 'ONLINE';
-        if (b.fault > 0) dom = 'FAULT';
-        else if (b.offline > 0) dom = 'OFFLINE';
-        else if (b.maint > 0) dom = 'MAINTENANCE';
-        const sz = b.count > 100 ? 56 : b.count > 20 ? 48 : 40;
-        ms.push({
-          id:id++, latitude:avgLat, longitude:avgLng,
-          iconPath: this._clusterIcon(dom), width:sz, height:sz,
-          callout: { content:String(b.count), display:'ALWAYS', fontSize:12, color:'#fff', bgColor:STATUS_COLOR[dom]||'#1890ff', borderRadius:20, padding:4, textAlign:'center' },
-          _cluster:1, _count:b.count,
-        });
-      }
-    }
-    return ms;
-  },
-
-  onRegionChange(e) {
-    if (e.type !== 'end') return;
-    if (this._zoomTimer) clearTimeout(this._zoomTimer);
-    this._zoomTimer = setTimeout(() => {
-      var ctx = wx.createMapContext('deviceMap', this);
-      ctx.getRegion({
-        success: (r) => {
-          if (r.swlocation && r.nelocation) {
-            this._visibleBounds = {
-              swLat: r.swlocation.latitude, swLng: r.swlocation.longitude,
-              neLat: r.nelocation.latitude, neLng: r.nelocation.longitude,
-            };
-          }
-          ctx.getScale({
-            success: (r2) => {
-              var ns = r2.scale || this._currentScale || 13;
-              var oldScale = this._currentScale || 13;
-              this._currentScale = ns;
-              // 每次区域变化都重建（视口裁剪会控制数量）
-              if (this._rawDevices && this._rawDevices.length > 0) {
-                var ms = this._buildMarkers(this._rawDevices);
-                this._deviceMarkers = ms;
-                this.setData({ markers: ms });
-              }
-            },
-          });
-        },
-      });
-    }, 500);
-  },
 
   _highlightMarker(idx) {
     const markers = this._deviceMarkers || this.data.markers;

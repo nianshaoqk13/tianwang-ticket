@@ -33,6 +33,23 @@ export class DevicesController {
     return { code: 0, data };
   }
 
+  @Get('markers')
+  @ApiOperation({ summary: '地图标记点（服务端聚合+裁剪）' })
+  async getMarkers(
+    @Query('swLat') swLat: string, @Query('swLng') swLng: string,
+    @Query('neLat') neLat: string, @Query('neLng') neLng: string,
+    @Query('zoom') zoom: string,
+    @Query('status') status?: string, @Query('categoryId') categoryId?: string,
+  ) {
+    const data = await this.devicesService.getServerMarkers({
+      swLat: parseFloat(swLat), swLng: parseFloat(swLng),
+      neLat: parseFloat(neLat), neLng: parseFloat(neLng),
+      zoom: parseInt(zoom) || 13,
+      status, categoryId,
+    });
+    return { code: 0, data };
+  }
+
   @Get('search')
   @ApiOperation({ summary: '设备名联想搜索' })
   async search(@Query('keyword') keyword: string) {
