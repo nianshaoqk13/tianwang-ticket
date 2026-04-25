@@ -11,6 +11,9 @@ const FIELD_LABELS = {
 const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
 const ICON_CACHE = {};
 
+// 视口变化阈值 — 移动超过这个比例才重新加载
+const BOUNDS_CHANGE_THRESHOLD = 0.25;
+
 Page({
   data: {
     latitude: 30.46, longitude: 106.63, scale: 13,
@@ -40,6 +43,9 @@ Page({
     this._zoomTimer = null;
     this._visibleBounds = null;
     this._currentScale = this.data.scale || 13;
+    this._lastFetchedBounds = null;
+    this._isFirstLoad = true;
+    this._loadSeq = 0;
     const saved = wx.getStorageSync('map_filter') || {};
     this.setData({
       markers:[], showDevicePanel:false, selectedDevice:null, deviceFields:[],
@@ -70,7 +76,7 @@ Page({
   async _init() {
     await this._loadCategories();
     this._loadStats();
-    this._loadMarkers();
+    this._loadMarkers(true);
   },
 
   async _loadStats() {
@@ -111,14 +117,16 @@ Page({
     }
     this.setData({ areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'', projectList:pl });
     wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
-    this._loadMarkers();
+    this._lastFetchedBounds = null;
+    this._loadMarkers(true);
   },
 
   onProjectChange(e) {
     const idx = Number(e.detail.value);
     this.setData({ projectIndex:idx, filterProjectId:this.data.projectList[idx].id });
     wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
-    this._loadMarkers();
+    this._lastFetchedBounds = null;
+    this._loadMarkers(true);
   },
 
   _getBounds() {
@@ -141,8 +149,26 @@ Page({
     });
   },
 
-  async _loadMarkers() {
-    this.setData({ loading:true });
+  // 检查视口变化是否足够大，需要重新加载
+  _boundsChangedEnough(newBounds) {
+    const old = this._lastFetchedBounds;
+    if (!old) return true;
+    const latRange = old.neLat - old.swLat;
+    const lngRange = old.neLng - old.swLng;
+    if (latRange <= 0 || lngRange <= 0) return true;
+    const latShift = Math.abs(newBounds.swLat - old.swLat) + Math.abs(newBounds.neLat - old.neLat);
+    const lngShift = Math.abs(newBounds.swLng - old.swLng) + Math.abs(newBounds.neLng - old.neLng);
+    return (latShift / latRange > BOUNDS_CHANGE_THRESHOLD) || (lngShift / lngRange > BOUNDS_CHANGE_THRESHOLD);
+  },
+
+  async _loadMarkers(forceShowLoading) {
+    const seq = ++this._loadSeq;
+
+    // 只在首次加载或用户主动操作时显示 loading
+    if (forceShowLoading || this._isFirstLoad) {
+      this.setData({ loading: true });
+    }
+
     if (this.data.showDevicePanel) {
       this._resetHighlight();
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
@@ -150,17 +176,21 @@ Page({
     this._lastSelectedIdx = -1;
 
     let bounds = await this._getBounds();
-    // 地图未就绪时最多重试3次，之后用默认范围
     if (!bounds) {
       this._boundsRetryCount = (this._boundsRetryCount || 0) + 1;
       if (this._boundsRetryCount <= 3) {
-        setTimeout(() => this._loadMarkers(), 800);
+        setTimeout(() => { if (this._loadSeq === seq) this._loadMarkers(forceShowLoading); }, 800);
         return;
       }
-      // 默认范围（广安市区）
       bounds = { swLat: 30.3, swLng: 106.4, neLat: 30.7, neLng: 106.8 };
     }
     this._boundsRetryCount = 0;
+
+    // 检查视口变化 — 变化不大时跳过请求
+    if (!forceShowLoading && !this._isFirstLoad && !this._boundsChangedEnough(bounds)) {
+      this.setData({ loading: false });
+      return;
+    }
 
     const zoom = this._currentScale || this.data.scale || 13;
     const params = {
@@ -174,6 +204,9 @@ Page({
 
     try {
       const res = await app.request({url:'/devices/markers', data:params});
+      // 如果期间有新的请求发起，丢弃旧结果
+      if (seq !== this._loadSeq) return;
+
       const result = res.data || {};
       const rawMarkers = result.markers || [];
       this._rawDevices = rawMarkers.filter(m => !m.isCluster);
@@ -196,6 +229,8 @@ Page({
       });
 
       this._deviceMarkers = ms;
+      this._lastFetchedBounds = bounds;
+      this._isFirstLoad = false;
       this.setData({
         markers: ms, loading: false,
         totalCount: result.total || rawMarkers.length,
@@ -209,7 +244,9 @@ Page({
         this.setData({ latitude:sLat/ms.length, longitude:sLng/ms.length });
         this._mapCentered = true;
       }
-    } catch(e) { this.setData({loading:false}); }
+    } catch(e) {
+      if (seq === this._loadSeq) this.setData({loading:false});
+    }
   },
 
   onRegionChange(e) {
@@ -227,13 +264,18 @@ Page({
           }
           ctx.getScale({
             success: (r2) => {
+              const oldScale = this._currentScale;
               this._currentScale = r2.scale || this._currentScale || 13;
+              // 缩放级别变化时强制重新加载
+              if (oldScale !== this._currentScale) {
+                this._lastFetchedBounds = null;
+              }
               this._loadMarkers();
             },
           });
         },
       });
-    }, 400);
+    }, 500);
   },
 
   _icon(status, currentStep) {
@@ -337,6 +379,7 @@ Page({
     if (marker._cluster) {
       const newScale = Math.min((this._currentScale||this.data.scale||13) + 2, 20);
       this._currentScale = newScale;
+      this._lastFetchedBounds = null;
       this.setData({ latitude:marker.latitude, longitude:marker.longitude, scale:newScale });
       return;
     }
@@ -362,15 +405,16 @@ Page({
     const newStatus = this.data.filterStatus === status ? '' : status;
     this.setData({ filterStatus: newStatus });
     this._mapCentered = false;
+    this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
-    this._filterDebounce = setTimeout(() => { this._loadMarkers(); }, 150);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
   },
 
   _searchTimer: null,
   onSearchInput(e) {
     const kw = (e.detail.value || '').trim();
     this.setData({ searchKeyword: kw });
-    if (!kw) { this.setData({ searchResults:[], showSearchResult:false }); this._loadMarkers(); return; }
+    if (!kw) { this.setData({ searchResults:[], showSearchResult:false }); this._lastFetchedBounds=null; this._loadMarkers(true); return; }
     if (this._searchTimer) clearTimeout(this._searchTimer);
     this._searchTimer = setTimeout(() => {
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
@@ -457,7 +501,7 @@ Page({
     }
   },
 
-  onRefresh() { this._mapCentered=false; this._loadMarkers(); this._loadColleagues(); },
+  onRefresh() { this._mapCentered=false; this._lastFetchedBounds=null; this._loadMarkers(true); this._loadColleagues(); },
 
   previewPanelPhoto(e) {
     const url = e.currentTarget.dataset.url;
