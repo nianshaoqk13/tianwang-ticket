@@ -118,6 +118,7 @@ Page({
     this.setData({ areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'', projectList:pl });
     wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
     this._lastFetchedBounds = null;
+    this._mapCentered = false;
     this._loadMarkers(true);
   },
 
@@ -126,6 +127,7 @@ Page({
     this.setData({ projectIndex:idx, filterProjectId:this.data.projectList[idx].id });
     wx.setStorageSync('map_filter', { areaIndex:this.data.areaIndex, projectIndex:idx, filterAreaId:this.data.filterAreaId, filterProjectId:this.data.projectList[idx].id });
     this._lastFetchedBounds = null;
+    this._mapCentered = false;
     this._loadMarkers(true);
   },
 
