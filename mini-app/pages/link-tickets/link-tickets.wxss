@@ -1,0 +1,30 @@
+page { background: #f5f6f8; }
+.page { padding: 20rpx; padding-bottom: 40rpx; }
+.header { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 10rpx 30rpx; }
+.title { font-size: 36rpx; font-weight: 700; color: #333; }
+.count { font-size: 26rpx; color: #999; }
+.ticket-card { background: #fff; border-radius: 16rpx; margin-bottom: 20rpx; overflow: hidden; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.06); }
+.ticket-header { display: flex; justify-content: space-between; align-items: center; padding: 24rpx 24rpx 0; }
+.ticket-no { font-size: 24rpx; color: #999; font-family: monospace; }
+.ticket-type { font-size: 22rpx; color: #fa8c16; background: #fff7e6; padding: 4rpx 12rpx; border-radius: 6rpx; }
+.ticket-body { padding: 16rpx 24rpx 20rpx; }
+.ticket-title { font-size: 30rpx; font-weight: 600; color: #333; display: block; margin-bottom: 10rpx; }
+.ticket-device { font-size: 24rpx; color: #666; display: block; margin-bottom: 6rpx; }
+.ticket-time { font-size: 22rpx; color: #999; display: block; margin-bottom: 6rpx; }
+.ticket-solution { font-size: 24rpx; color: #fa8c16; display: block; }
+.ticket-actions { border-top: 1rpx solid #f0f0f0; padding: 20rpx 24rpx; }
+.confirm-btn {
+  text-align: center;
+  background: linear-gradient(135deg, #52c41a, #73d13d);
+  color: #fff;
+  padding: 18rpx 0;
+  border-radius: 10rpx;
+  font-size: 30rpx;
+  font-weight: 500;
+}
+.confirm-btn:active { opacity: 0.85; }
+.empty { text-align: center; padding: 120rpx 0; }
+.empty-icon { font-size: 80rpx; display: block; margin-bottom: 20rpx; }
+.empty-text { font-size: 28rpx; color: #999; display: block; }
+.loading-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.7); z-index: 99; }
+.loading-text { font-size: 28rpx; color: #999; }

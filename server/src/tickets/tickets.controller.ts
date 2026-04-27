@@ -2,6 +2,7 @@ import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Requ
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TicketsService } from './tickets.service';
+import { PrismaService } from '../common/prisma.service';
 import * as iconv from 'iconv-lite';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
 
@@ -10,7 +11,7 @@ import { JwtAuthGuard } from '../common/guards/auth.guard';
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class TicketsController {
-  constructor(private ticketsService: TicketsService) {}
+  constructor(private ticketsService: TicketsService, private prisma: PrismaService) {}
 
   @Get()
   @ApiOperation({ summary: '工单列表' })
@@ -167,6 +168,16 @@ export class TicketsController {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     const data = await this.ticketsService.close(id, req.user.userId, body?.remark);
     return { code: 0, data, message: '已关闭' };
+  }
+
+  @Post(':id/confirm-link')
+  @ApiOperation({ summary: '确认链路恢复（关闭LINK_PENDING工单）' })
+  async confirmLink(@Param('id') id: string, @Request() req: any) {
+    // 检查 canConfirmLink 权限
+    const user = await this.prisma.user.findUnique({ where: { id: req.user.userId } });
+    if (!user?.canConfirmLink && req.user.role !== 'ADMIN') throw new HttpException('无链路确认权限', HttpStatus.FORBIDDEN);
+    const data = await this.ticketsService.confirmLink(id, req.user.userId);
+    return { code: 0, data, message: '链路已恢复' };
   }
 
   @Post(':id/reopen')

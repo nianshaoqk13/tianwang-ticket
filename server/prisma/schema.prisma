@@ -26,6 +26,7 @@ model User {
   role        UserRole @default(TECHNICIAN)
   department  String?
   isActive    Boolean  @default(true) @map("is_active")
+  canConfirmLink Boolean @default(false) @map("can_confirm_link")
   wxOpenId    String?  @unique @map("wx_open_id")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -135,6 +136,7 @@ enum TicketStatus {
   COMPLETED
   CLOSED
   REOPENED
+  LINK_PENDING
 }
 
 enum TicketType {

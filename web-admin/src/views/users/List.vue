@@ -229,7 +229,7 @@ function showEdit(row: any) {
   editId = row.id;
   Object.assign(form, {
     username: row.username, password: '', realName: row.realName,
-    phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '',
+    phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '', canConfirmLink: row.canConfirmLink || false,
   });
   modalVisible.value = true;
 }
@@ -255,6 +255,7 @@ async function handleSave() {
       if (form.department) data.department = form.department;
       if (form.password) data.password = form.password;
       data.permissionGroup = actualGroup;
+      data.canConfirmLink = editForm.value.canConfirmLink || false;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
@@ -262,6 +263,7 @@ async function handleSave() {
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
       data.permissionGroup = actualGroup;
+      data.canConfirmLink = editForm.value.canConfirmLink || false;
       await userApi.create(data);
       ElMessage.success('创建成功');
     }

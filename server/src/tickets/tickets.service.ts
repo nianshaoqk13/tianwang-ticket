@@ -123,6 +123,20 @@ export class TicketsService {
   }
 
   async create(data: any, userId: string) {
+    // 检查同设备是否有在途工单（任何类型）
+    if (data.deviceId) {
+      const activeTicket = await this.prisma.ticket.findFirst({
+        where: {
+          deviceId: data.deviceId,
+          status: { notIn: ['CLOSED', 'COMPLETED'] },
+        },
+        select: { id: true, ticketNo: true, title: true, status: true },
+      });
+      if (activeTicket) {
+        throw new Error(`该设备有在途工单 ${activeTicket.ticketNo}（${activeTicket.title}，状态：${activeTicket.status}），请先完成后再新建`);
+      }
+    }
+
     const isNewBuild = data.type === 'NEW_BUILD';
     const ticket = await this.prisma.ticket.create({
       data: {
@@ -233,10 +247,14 @@ export class TicketsService {
     if (ticket.type === 'NEW_BUILD') throw new Error('建设工单请通过步骤流程完成');
     if (!['IN_PROGRESS', 'ASSIGNED'].includes(ticket.status)) throw new Error('工单状态不允许提交完成');
 
+    // 链路问题 → LINK_PENDING，不关闭
+    const isLinkIssue = (data.solution || '').includes('链路');
+    const newStatus = isLinkIssue ? 'LINK_PENDING' : 'CLOSED';
     const updated = await this.prisma.ticket.update({
       where: { id },
       data: {
-        status: 'CLOSED', solution: data.solution, resultRemark: data.resultRemark, closedAt: new Date(),
+        status: newStatus, solution: data.solution, resultRemark: data.resultRemark,
+        closedAt: isLinkIssue ? null : new Date(),
         workLongitude: data.longitude, workLatitude: data.latitude, completedAt: new Date(),
       },
     });
@@ -251,7 +269,7 @@ export class TicketsService {
     }
 
     await this.prisma.operationLog.create({
-      data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: 'CLOSED', remark: data.solution },
+      data: { ticketId: id, userId, action: 'complete', oldValue: 'IN_PROGRESS', newValue: newStatus, remark: data.solution },
     });
 
     // 同步设备状态（工单完成后设备恢复在线）
@@ -264,6 +282,7 @@ export class TicketsService {
     const old = await this.prisma.ticket.findUnique({ where: { id }, select: { status: true } });
     if (!old) throw new Error('工单不存在');
     if (old.status === 'CLOSED') throw new Error('工单已关闭');
+    if (old.status === 'LINK_PENDING') throw new Error('链路工单请使用「确认链路恢复」关闭');
 
     const ticket = await this.prisma.ticket.update({
       where: { id },
@@ -275,6 +294,25 @@ export class TicketsService {
 
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
     return ticket;
+  }
+
+  async confirmLink(id: string, userId: string) {
+    const ticket = await this.prisma.ticket.findUnique({ where: { id } });
+    if (!ticket) throw new Error('工单不存在');
+    if (ticket.status !== 'LINK_PENDING') throw new Error('该工单不是链路待恢复状态');
+
+    const updated = await this.prisma.ticket.update({
+      where: { id },
+      data: { status: 'CLOSED', closedAt: new Date(), resultRemark: (ticket.resultRemark || '') + ' | 链路已恢复' },
+      include: { device: { select: { id: true } } },
+    });
+
+    await this.prisma.operationLog.create({
+      data: { ticketId: id, userId, action: 'confirmLink', oldValue: 'LINK_PENDING', newValue: 'CLOSED', remark: '确认链路恢复' },
+    });
+
+    if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
+    return updated;
   }
 
   async reopen(id: string, reason: string, userId: string) {

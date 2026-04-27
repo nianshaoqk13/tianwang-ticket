@@ -46,6 +46,11 @@
         <text class="menu-text">我的工单</text>
         <text class="menu-arrow">→</text>
       </view>
+      <view class="menu-item" bindtap="goLinkTickets" wx:if="{{userInfo.canConfirmLink}}">
+        <view class="menu-icon">🔗</view>
+        <text class="menu-text">链路恢复确认</text>
+        <text class="menu-arrow">›</text>
+      </view>
       <view class="menu-item" bindtap="goToExpenseList">
         <text class="menu-icon">💰</text>
         <text class="menu-text">我的报销</text>

@@ -23,7 +23,8 @@
     "pages/expense-list/expense-list",
     "pages/expense-create/expense-create",
     "pages/expense-detail/expense-detail",
-    "pages/category-manage/category-manage"
+    "pages/category-manage/category-manage",
+    "pages/link-tickets/link-tickets"
   ],
   "window": {
     "backgroundTextStyle": "dark",
