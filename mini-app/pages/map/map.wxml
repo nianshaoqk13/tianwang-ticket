@@ -13,7 +13,6 @@
     bindmarkertap="onMarkerTap"
     bindtap="onMapTap"
     bindregionchange="onRegionChange"
-    bindlongtap="onMapLongPress"
   />
 
   <!-- 搜索栏 -->
@@ -120,6 +119,12 @@
       <view class="filter-dot" style="background: #909399;"></view>
       <text>待新建 {{offlineCount}}</text>
     </view>
+  </view>
+
+  <!-- 新建设备按钮 -->
+  <view class="fab-create" bindtap="onCreateDevice">
+    <text class="fab-icon">＋</text>
+    <text class="fab-label">新建</text>
   </view>
 
   <view class="loading-overlay" wx:if="{{loading}}">

@@ -267,3 +267,32 @@
 }
 
 .dot-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+
+/* 浮动新建按钮 */
+.fab-create {
+  position: fixed;
+  right: 30rpx;
+  bottom: 220rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: linear-gradient(135deg, #1890ff, #36cfc9);
+  color: #fff;
+  padding: 18rpx 28rpx;
+  border-radius: 40rpx;
+  box-shadow: 0 6rpx 20rpx rgba(24,144,255,0.4);
+  z-index: 100;
+}
+.fab-create:active {
+  opacity: 0.85;
+  transform: scale(0.96);
+}
+.fab-icon {
+  font-size: 36rpx;
+  font-weight: bold;
+  line-height: 1;
+}
+.fab-label {
+  font-size: 26rpx;
+  font-weight: 500;
+}
