@@ -98,14 +98,21 @@ Page({
     this.setData({ saving: true });
     try {
       const submit = { ...f };
-      if (submit.cableMeters) submit.cableMeters = Number(submit.cableMeters);
-      else delete submit.cableMeters;
-      if (!submit.powerType) delete submit.powerType;
-      // 只提交搭电方式相关的字段
-      if (submit.powerType !== "open_meter") delete submit.meterNo;
+      // 删除 code（后端不允许修改）
+      delete submit.code;
+      // Float 字段：空字符串转 null，有效值转数字
+      if (submit.cableMeters === '' || submit.cableMeters === null || submit.cableMeters === undefined) { submit.cableMeters = null; }
+      else { submit.cableMeters = Number(submit.cableMeters); }
+      // 空字符串可选字段转 null
+      ['powerType','manufacturer','model','remark','meterNo','contactName','contactPhone'].forEach(k => {
+        if (submit[k] === '' || submit[k] === undefined) submit[k] = null;
+      });
+      // 搭电方式相关字段清理
+      if (!submit.powerType) { submit.meterNo = null; submit.contactName = null; submit.contactPhone = null; }
+      else if (submit.powerType !== "open_meter") { submit.meterNo = null; }
       if (submit.powerType !== "open_meter" && submit.powerType !== "negotiate") {
-        delete submit.contactName;
-        delete submit.contactPhone;
+        submit.contactName = null;
+        submit.contactPhone = null;
       }
       await app.request({ url: "/devices/" + this.deviceId, method: "PUT", data: submit });
       wx.showToast({ title: "保存成功", icon: "success" });

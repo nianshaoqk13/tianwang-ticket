@@ -63,7 +63,22 @@ export class DevicesService {
     const fields = ['name', 'type', 'categoryId', 'location', 'longitude', 'latitude', 'ipAddress',
       'manufacturer', 'model', 'remark', 'cableMeters', 'powerType', 'meterNo',
       'contactName', 'contactPhone', 'poleInstalled', 'status', 'referencePhoto', 'powerPhoto'];
-    fields.forEach(f => { if (data[f] !== undefined) updateData[f] = data[f]; });
+    const floatFields = new Set(['cableMeters', 'longitude', 'latitude']);
+    fields.forEach(f => {
+      if (data[f] !== undefined) {
+        let val = data[f];
+        // Float 字段：空字符串转 null，有效值转数字
+        if (floatFields.has(f)) {
+          if (val === '' || val === null || val === undefined) { val = null; }
+          else { val = Number(val); if (isNaN(val)) val = null; }
+        }
+        // String 字段：空字符串转 null（可选字段）
+        if (typeof val === 'string' && val === '' && ['powerType','manufacturer','model','remark','meterNo','contactName','contactPhone'].includes(f)) {
+          val = null;
+        }
+        updateData[f] = val;
+      }
+    });
     if (data.installDate) updateData.installDate = new Date(data.installDate);
     return this.prisma.device.update({ where: { id }, data: updateData });
   }
