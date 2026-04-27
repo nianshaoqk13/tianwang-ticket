@@ -121,10 +121,22 @@
     </view>
   </view>
 
-  <!-- 新建设备按钮 -->
-  <view class="fab-create" bindtap="onCreateDevice">
+  <!-- 新建设备按钮（非选点模式） -->
+  <view class="fab-create" wx:if="{{!pickingLocation}}" bindtap="onStartPick">
     <text class="fab-icon">＋</text>
     <text class="fab-label">新建</text>
+  </view>
+
+  <!-- 选点模式：固定图钉 + 坐标 + 确认/取消 -->
+  <view wx:if="{{pickingLocation}}" class="pick-pin">📍</view>
+  <view wx:if="{{pickingLocation}}" class="pick-bar">
+    <view class="pick-info">
+      <text class="pick-coord">{{pickLat}}, {{pickLng}}</text>
+    </view>
+    <view class="pick-actions">
+      <view class="pick-btn pick-cancel" bindtap="onCancelPick">取消</view>
+      <view class="pick-btn pick-confirm" bindtap="onConfirmPick">在此新建</view>
+    </view>
   </view>
 
   <view class="loading-overlay" wx:if="{{loading}}">

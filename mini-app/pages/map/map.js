@@ -25,7 +25,7 @@ Page({
     loading: false,
     areaList: [{id:'',name:'全部区域'}], projectList: [{id:'',name:'全部项目'}],
     areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
-    totalCount:0, displayCount:0, truncated:false,
+    totalCount:0, displayCount:0, truncated:false, pickingLocation:false, pickLat:'', pickLng:'',
     statusBarHeight: 44,
     colleagueCircles: [],
     colleagueCount: 0,
@@ -52,7 +52,7 @@ Page({
       filterStatus:'', searchKeyword:'', searchResults:[], showSearchResult:false,
       areaIndex: saved.areaIndex || 0, projectIndex: saved.projectIndex || 0,
       filterAreaId: saved.filterAreaId || '', filterProjectId: saved.filterProjectId || '',
-      totalCount:0, displayCount:0, truncated:false,
+      totalCount:0, displayCount:0, truncated:false, pickingLocation:false, pickLat:'', pickLng:'',
     });
     this._init();
     this._uploadMyLocation();
@@ -265,6 +265,13 @@ Page({
         neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
       };
     }
+    // 选点模式下实时更新坐标
+    if (this.data.pickingLocation && e.region && e.region.centerLocation) {
+      this.setData({
+        pickLat: e.region.centerLocation.latitude.toFixed(6),
+        pickLng: e.region.centerLocation.longitude.toFixed(6),
+      });
+    }
     // Skip reload while device panel is open (map is just animating to selected device)
     if (this.data.showDevicePanel) return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
@@ -398,10 +405,16 @@ Page({
     this._openPanel(device, markerIdx);
   },
 
-  onCreateDevice() {
-    // 用当前地图中心点坐标
-    const lat = this.data.latitude;
-    const lng = this.data.longitude;
+  onStartPick() {
+    this.setData({ pickingLocation:true, pickLat:this.data.latitude.toFixed(6), pickLng:this.data.longitude.toFixed(6) });
+  },
+  onCancelPick() {
+    this.setData({ pickingLocation:false, pickLat:'', pickLng:'' });
+  },
+  onConfirmPick() {
+    const lat = this.data.pickLat;
+    const lng = this.data.pickLng;
+    this.setData({ pickingLocation:false, pickLat:'', pickLng:'' });
     wx.navigateTo({ url: '/pages/device-create/device-create?latitude=' + lat + '&longitude=' + lng });
   },
 
