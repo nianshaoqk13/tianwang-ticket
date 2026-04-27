@@ -256,7 +256,31 @@ Page({
     }
   },
 
+  _pickPollTimer: null,
+  _startPickPoll() {
+    if (this._pickPollTimer) return;
+    const ctx = wx.createMapContext('deviceMap', this);
+    const poll = () => {
+      ctx.getCenterLocation({
+        success: (r) => {
+          if (r.latitude && r.longitude) {
+            this.setData({ pickLat: r.latitude.toFixed(6), pickLng: r.longitude.toFixed(6) });
+          }
+        },
+      });
+    };
+    poll();
+    this._pickPollTimer = setInterval(poll, 100);
+  },
+  _stopPickPoll() {
+    if (this._pickPollTimer) { clearInterval(this._pickPollTimer); this._pickPollTimer = null; }
+  },
   onRegionChange(e) {
+    // 选点模式：拖动中轮询中心坐标
+    if (this.data.pickingLocation) {
+      if (e.type === 'begin') this._startPickPoll();
+      else if (e.type === 'end') { this._stopPickPoll(); this._startPickPoll(); }
+    }
     if (e.type !== 'end') return;
     // Update bounds from event if available (faster than getRegion call)
     if (e.region && e.region.swlocation && e.region.nelocation) {
@@ -264,13 +288,6 @@ Page({
         swLat: e.region.swlocation.latitude, swLng: e.region.swlocation.longitude,
         neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
       };
-    }
-    // 选点模式下实时更新坐标
-    if (this.data.pickingLocation && e.region && e.region.centerLocation) {
-      this.setData({
-        pickLat: e.region.centerLocation.latitude.toFixed(6),
-        pickLng: e.region.centerLocation.longitude.toFixed(6),
-      });
     }
     // Skip reload while device panel is open (map is just animating to selected device)
     if (this.data.showDevicePanel) return;
@@ -409,9 +426,11 @@ Page({
     this.setData({ pickingLocation:true, pickLat:this.data.latitude.toFixed(6), pickLng:this.data.longitude.toFixed(6) });
   },
   onCancelPick() {
+    this._stopPickPoll();
     this.setData({ pickingLocation:false, pickLat:'', pickLng:'' });
   },
   onConfirmPick() {
+    this._stopPickPoll();
     const lat = this.data.pickLat;
     const lng = this.data.pickLng;
     this.setData({ pickingLocation:false, pickLat:'', pickLng:'' });
