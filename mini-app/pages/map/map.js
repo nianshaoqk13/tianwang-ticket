@@ -398,6 +398,20 @@ Page({
     this._openPanel(device, markerIdx);
   },
 
+  onMapLongPress(e) {
+    const lat = e.detail && e.detail.latitude;
+    const lng = e.detail && e.detail.longitude;
+    if (!lat || !lng) { wx.showToast({title:'无法获取坐标',icon:'none'}); return; }
+    wx.showActionSheet({
+      itemList: ['在此处新建设备'],
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.navigateTo({ url: '/pages/device-create/device-create?latitude=' + lat + '&longitude=' + lng });
+        }
+      },
+    });
+  },
+
   onMapTap() {
     if (this.data.showDevicePanel) {
       this._resetHighlight();

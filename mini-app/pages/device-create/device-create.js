@@ -7,7 +7,15 @@ Page({
     selectedRegionIdx: 0, selectedChildIdx: 0,
     submitting: false,
   },
-  onLoad() { this.loadRegions(); },
+  onLoad(options) {
+    this.loadRegions();
+    if (options.latitude && options.longitude) {
+      this.setData({
+        'form.latitude': options.latitude,
+        'form.longitude': options.longitude,
+      });
+    }
+  },
   async loadRegions() {
     try {
       const res = await app.request({ url: '/device-categories/regions' });

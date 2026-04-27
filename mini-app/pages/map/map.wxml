@@ -13,6 +13,7 @@
     bindmarkertap="onMarkerTap"
     bindtap="onMapTap"
     bindregionchange="onRegionChange"
+    bindlongtap="onMapLongPress"
   />
 
   <!-- 搜索栏 -->
