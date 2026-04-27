@@ -76,6 +76,11 @@
         <text class="menu-text">审批报销</text>
         <text class="menu-arrow">→</text>
       </view>
+      <view class="menu-item" bindtap="goCategoryManage" wx:if="{{userInfo.role === 'ADMIN' || userInfo.role === 'MANAGER'}}">
+        <view class="menu-icon">📂</view>
+        <text class="menu-text">设备分类管理</text>
+        <text class="menu-arrow">›</text>
+      </view>
       <view class="menu-item" bindtap="goToMap">
         <view class="menu-icon menu-icon-orange">🗺️</view>
         <text class="menu-text">设备地图</text>

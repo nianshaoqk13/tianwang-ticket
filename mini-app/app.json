@@ -22,7 +22,8 @@
     "pages/device-edit/device-edit",
     "pages/expense-list/expense-list",
     "pages/expense-create/expense-create",
-    "pages/expense-detail/expense-detail"
+    "pages/expense-detail/expense-detail",
+    "pages/category-manage/category-manage"
   ],
   "window": {
     "backgroundTextStyle": "dark",

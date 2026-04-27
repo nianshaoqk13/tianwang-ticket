@@ -1,0 +1,45 @@
+<view class="page">
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">区域</text>
+      <view class="add-btn" bindtap="onAddRegion"><text>＋ 添加区域</text></view>
+    </view>
+    <view class="list">
+      <view class="item {{selectedRegion.id === item.id ? 'active' : ''}}"
+            wx:for="{{regions}}" wx:key="id"
+            bindtap="onRegionTap" data-idx="{{index}}">
+        <view class="item-info">
+          <text class="item-name">{{item.name}}</text>
+          <text class="item-count">{{item.children ? item.children.length : 0}} 个项目</text>
+        </view>
+        <view class="item-arrow">›</view>
+      </view>
+      <view class="empty" wx:if="{{regions.length === 0 && !loading}}"><text>暂无区域，点击上方添加</text></view>
+    </view>
+  </view>
+
+  <view class="section" wx:if="{{selectedRegion}}">
+    <view class="section-header">
+      <text class="section-title">{{selectedRegion.name}} - 项目</text>
+      <view class="add-btn" bindtap="onAddProject"><text>＋ 添加项目</text></view>
+    </view>
+    <view class="list">
+      <view class="item" wx:for="{{projects}}" wx:key="id">
+        <view class="item-info"><text class="item-name">{{item.name}}</text></view>
+        <view class="item-del" bindtap="onDelete" data-id="{{item.id}}" data-name="{{item.name}}">删除</view>
+      </view>
+      <view class="empty" wx:if="{{projects.length === 0}}"><text>暂无项目，点击上方添加</text></view>
+    </view>
+  </view>
+
+  <view class="modal-mask" wx:if="{{showAdd}}" bindtap="onAddCancel">
+    <view class="modal-box" catchtap="">
+      <text class="modal-title">添加{{addType === 'region' ? '区域' : '项目'}}</text>
+      <input class="modal-input" placeholder="请输入名称" value="{{addName}}" bindinput="onAddInput" focus="{{showAdd}}" />
+      <view class="modal-actions">
+        <view class="modal-btn cancel" bindtap="onAddCancel">取消</view>
+        <view class="modal-btn confirm" bindtap="onAddConfirm">确定</view>
+      </view>
+    </view>
+  </view>
+</view>

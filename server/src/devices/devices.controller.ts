@@ -82,7 +82,6 @@ export class DevicesController {
   @Post()
   @ApiOperation({ summary: '创建设备' })
   async create(@Body() body: any, @Request() req: any) {
-    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
     const data = await this.devicesService.create(body);
     return { code: 0, data, message: '创建成功' };
   }

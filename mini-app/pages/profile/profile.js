@@ -106,6 +106,7 @@ Page({
     wx.navigateTo({ url: '/pages/inventory-list/inventory-list' });
   },
 
+  goCategoryManage() { wx.navigateTo({ url: '/pages/category-manage/category-manage' }); },
   goToMap() {
     wx.switchTab({ url: '/pages/device-list/device-list' });
   },
