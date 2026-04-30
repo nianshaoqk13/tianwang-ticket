@@ -1738,3 +1738,62 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 *最后更新: 2026-04-25 21:57 GMT+8*
 *Git HEAD: 2d5be42*
 *系统状态: 后端在线，地图性能优化+水印统一+建设工单直进步骤已上线*
+
+
+## 📋 2026-04-27 Session 工作汇总（15:15-16:02 GMT+8）
+
+**Commits: 484d088 → 7c57209（7 commits）**
+
+### 做了什么
+
+#### 1. 地图选点新建设备
+- `<map>` 不支持 `bindlongtap`，改为图钉选点模式
+- 点「＋新建」→ 图钉 → 拖动对准 → 确认创建
+- 100ms 轮询 `getCenterLocation` 实时更新坐标
+
+#### 2. 设备编辑保存失败修复
+- 根因：`cableMeters` Float 字段收到空字符串
+- 修复：后端 Float 空字符串转 null + 前端表单清理
+
+#### 3. 设备分类管理（小程序新页面）
+- 个人中心「📂 设备分类管理」，添加/删除区域和项目
+- 仅 ADMIN/MANAGER 可见
+
+#### 4. 创建设备权限放开
+- `POST /devices` 移除角色限制，全部角色可创建
+
+#### 5. 链路工单确认流程（新功能）
+- 新增状态 `LINK_PENDING`
+- 完成选「链路问题」→ LINK_PENDING（不关闭）
+- LINK_PENDING 只能通过「确认链路恢复」关闭
+- 新增 `canConfirmLink` 权限（User 模型 + Web 管理端复选框）
+- 小程序「🔗 链路恢复确认」页面
+
+#### 6. 设备在途工单互斥
+- 同设备有未关闭工单时拒绝新建
+
+### 小程序版本
+- v2.7.0 体验版
+- 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.7.0.png
+
+### 踩坑
+- 微信 `<map>` 不支持 `bindlongtap`
+- `getCenterLocation` 拖动中不实时，需轮询
+- Prisma Float 不接受空字符串
+
+---
+
+## 📋 2026-04-30 Session 工作汇总（23:40-00:08 GMT+8）
+
+**Commits: 1a0c471, d36b78a**
+
+### 做了什么
+1. 员工分组管理页面（Web管理端）：新建/删除分组、添加/移出成员（el-transfer穿梭框）
+2. 同组工单共享：查询+操作权限（开始/完成/步骤完成）
+3. 后端 canOperateTicket() 方法统一权限校验
+4. 前端（Web+小程序）操作按钮对同组成员可见
+
+### 关键设计
+- permissionGroup 字段控制分组，同组成员共享工单
+- 后端做权限校验，前端放宽显示（安全由后端保障）
+- getTeams 自动识别孤儿 permissionGroup 并创建配置
