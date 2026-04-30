@@ -64,6 +64,10 @@ export const userApi = {
   update: (id: string, data: any) => apiPut(`/users/${id}`, data),
   delete: (id: string) => apiDelete(`/users/${id}`),
   technicians: () => apiGet('/users/technicians'),
+  getTeams: () => apiGet('/users/teams'),
+  createTeam: (data: any) => apiPost('/permissions/groups', data),
+  deleteTeam: (id: string) => apiDelete('/permissions/groups/' + id),
+  updateTeams: (data: any) => apiPut('/users/teams', data),
 };
 
 export const dashboardApi = {
@@ -150,7 +154,7 @@ export const expenseApi = {
   categories: () => apiGet('/expenses/categories'),
 };
 
-// 处理方案模板
+
 export const solutionApi = {
   list: () => apiGet('/solutions'),
   listAll: () => apiGet('/solutions/all'),

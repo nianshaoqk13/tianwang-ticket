@@ -125,6 +125,7 @@ const allMenuItems = [
     path: '/users', title: '员工管理', icon: 'User', roles: ['ADMIN', 'MANAGER'],
     children: [
       { path: '/users/list', title: '员工列表' },
+      { path: '/users/teams', title: '员工分组' },
       { path: '/users/roles', title: '权限组管理', roles: ['ADMIN'] },
     ],
   },

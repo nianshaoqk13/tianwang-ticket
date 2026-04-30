@@ -41,6 +41,22 @@ export class UsersController {
     return { code: 0, data };
   }
 
+
+  @Get('teams')
+  @ApiOperation({ summary: '获取员工分组列表（含成员）' })
+  async getTeams() {
+    const data = await this.usersService.getTeams();
+    return { code: 0, data };
+  }
+
+  @Put('teams')
+  @ApiOperation({ summary: '批量更新员工分组' })
+  async updateTeams(@Body() body: { assignments: { userId: string; groupId: string | null }[] }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    await this.usersService.updateTeamAssignments(body.assignments);
+    return { code: 0, message: '分组已更新' };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '用户详情' })
   async detail(@Param('id') id: string) {
@@ -77,4 +93,5 @@ export class UsersController {
     await this.usersService.delete(id);
     return { code: 0, message: '已删除' };
   }
+
 }

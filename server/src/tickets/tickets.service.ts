@@ -45,12 +45,25 @@ export class TicketsService {
     const where: any = {};
 
     if (userRole === 'TECHNICIAN') {
-      // 技术员：看自己创建的 + 指派给自己的 + 未指派的工单
+      // 技术员：看自己创建的 + 指派给自己的 + 未指派的 + 同权限组成员的工单
       const orConditions: any[] = [
         { creatorId: userId },
         { assigneeId: userId },
         { assigneeId: null },  // 未指派的工单所有技术员都能看到
       ];
+      // 查找同权限组的其他用户，共享工单
+      const currentUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { permissionGroup: true } });
+      if (currentUser?.permissionGroup) {
+        const groupMembers = await this.prisma.user.findMany({
+          where: { permissionGroup: currentUser.permissionGroup, id: { not: userId }, isActive: true },
+          select: { id: true },
+        });
+        if (groupMembers.length > 0) {
+          const memberIds = groupMembers.map(u => u.id);
+          orConditions.push({ assigneeId: { in: memberIds } });
+          orConditions.push({ creatorId: { in: memberIds } });
+        }
+      }
       where.OR = orConditions;
     }
 

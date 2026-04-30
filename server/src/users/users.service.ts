@@ -149,4 +149,82 @@ export class UsersService {
       select: { id: true, realName: true, lastLat: true, lastLng: true, lastLocationAt: true },
     });
   }
+
+  async getTeams() {
+    // Get all permission groups from system_configs
+    const config = await this.prisma.systemConfig.findUnique({ where: { key: 'permissionGroups' } });
+    const groups: any[] = config ? JSON.parse(config.value) : [];
+
+    // Get all active technicians with their permissionGroup
+    const users = await this.prisma.user.findMany({
+      where: { isActive: true, role: 'TECHNICIAN' },
+      select: { id: true, username: true, realName: true, phone: true, permissionGroup: true, avatar: true },
+      orderBy: { realName: 'asc' },
+    });
+
+    // Group users by permissionGroup
+    const teamMap: Record<string, any[]> = {};
+    const ungrouped: any[] = [];
+
+    for (const user of users) {
+      if (user.permissionGroup) {
+        if (!teamMap[user.permissionGroup]) teamMap[user.permissionGroup] = [];
+        teamMap[user.permissionGroup].push(user);
+      } else {
+        ungrouped.push(user);
+      }
+    }
+
+    // Collect all groupIds that have members but are not in the config
+    const knownIds = new Set(groups.map((g: any) => g.id));
+    const orphanIds = Object.keys(teamMap).filter(id => !knownIds.has(id));
+
+    // Auto-create missing groups in the config
+    if (orphanIds.length > 0) {
+      for (const orphanId of orphanIds) {
+        groups.push({
+          id: orphanId,
+          name: orphanId,
+          description: '自动创建',
+          permissions: { dashboard: true, tickets: true },
+          createdAt: new Date().toISOString(),
+        });
+      }
+      await this.prisma.systemConfig.upsert({
+        where: { key: 'permissionGroups' },
+        update: { value: JSON.stringify(groups) },
+        create: { key: 'permissionGroups', value: JSON.stringify(groups), description: '自定义权限组' },
+      });
+    }
+
+    // Build teams array (only groups that have members)
+    const teams = groups
+      .filter((g: any) => teamMap[g.id] && teamMap[g.id].length > 0)
+      .map((g: any) => ({
+        id: g.id,
+        name: g.name,
+        description: g.description || '',
+        members: teamMap[g.id] || [],
+      }));
+
+    // Add ungrouped as a virtual team
+    teams.push({
+      id: '__ungrouped__',
+      name: '未分组',
+      description: '未分配到任何分组的技术员',
+      members: ungrouped,
+    });
+
+    return { teams, totalUsers: users.length };
+  }
+
+  async updateTeamAssignments(assignments: { userId: string; groupId: string | null }[]) {
+    for (const a of assignments) {
+      await this.prisma.user.update({
+        where: { id: a.userId },
+        data: { permissionGroup: a.groupId || null },
+      });
+    }
+  }
+
 }

@@ -25,6 +25,7 @@ const routes = [
         children: [
           { path: 'list', name: 'UserList', component: () => import('@/views/users/List.vue'), meta: { title: '员工列表', roles: ['ADMIN', 'MANAGER'] } },
           { path: 'roles', name: 'RoleList', component: () => import('@/views/users/Roles.vue'), meta: { title: '权限组管理', roles: ['ADMIN'] } },
+          { path: 'teams', name: 'Teams', component: () => import('@/views/users/Teams.vue'), meta: { title: '员工分组', roles: ['ADMIN', 'MANAGER'] } },
         ],
       },
       {
