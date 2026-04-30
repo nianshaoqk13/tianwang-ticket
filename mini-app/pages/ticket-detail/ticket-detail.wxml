@@ -112,7 +112,7 @@
         <text class="step-text">全部步骤已完成</text>
       </view>
     </view>
-    <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="step-enter-btn" bindtap="goToSteps">
+    <view wx:if="{{ticket.status === 'IN_PROGRESS' && (ticket.assigneeId === myId || userInfo.permissionGroup)}}" class="step-enter-btn" bindtap="goToSteps">
       <text>进入步骤详情 →</text>
     </view>
   </view>
@@ -135,7 +135,7 @@
   </view>
 
   <!-- 请求协助按钮 -->
-  <view wx:if="{{!helpNeeded && ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-bottom: 20rpx;">
+  <view wx:if="{{!helpNeeded && ticket.status === 'IN_PROGRESS' && (ticket.assigneeId === myId || userInfo.permissionGroup)}}" class="card" style="margin-bottom: 20rpx;">
     <view class="help-request-btn" bindtap="requestHelp">
       <text>🆘 请求协助</text>
       <text class="help-hint">遇到困难需要其他同事帮忙？</text>
@@ -143,7 +143,7 @@
   </view>
 
   <!-- ========== 内联完成表单（非弹窗，直接在详情页展示） ========== -->
-  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && ticket.assigneeId === myId}}" class="card complete-card">
+  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type !== 'NEW_BUILD' && (ticket.assigneeId === myId || userInfo.permissionGroup)}}" class="card complete-card">
     <text class="section-title">✅ 完成工单</text>
 
     <!-- 处理方案选择 -->
@@ -201,7 +201,7 @@
   </view>
 
   <!-- 使用备件 -->
-  <view wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.assigneeId === myId}}" class="card" style="margin-top: 16rpx;">
+  <view wx:if="{{ticket.status === 'IN_PROGRESS' && (ticket.assigneeId === myId || userInfo.permissionGroup)}}" class="card" style="margin-top: 16rpx;">
     <view class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
       <text>🔧 使用备件</text>
       <text class="use-parts-btn" bindtap="showPartsPicker">从个人库存领用</text>
@@ -294,15 +294,15 @@
       <text class="action-btn-icon">👤</text>
       <text>指派工单</text>
     </button>
-    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId && ticket.type !== 'NEW_BUILD'}}" class="action-btn action-start" bindtap="startTicket">
+    <button wx:if="{{ticket.status === 'ASSIGNED' && (ticket.assigneeId === myId || userInfo.permissionGroup) && ticket.type !== 'NEW_BUILD'}}" class="action-btn action-start" bindtap="startTicket">
       <text class="action-btn-icon">▶</text>
       <text>开始处理</text>
     </button>
-    <button wx:if="{{ticket.status === 'ASSIGNED' && ticket.assigneeId === myId && ticket.type === 'NEW_BUILD'}}" class="action-btn action-start" bindtap="goToSteps">
+    <button wx:if="{{ticket.status === 'ASSIGNED' && (ticket.assigneeId === myId || userInfo.permissionGroup) && ticket.type === 'NEW_BUILD'}}" class="action-btn action-start" bindtap="goToSteps">
       <text class="action-btn-icon">📋</text>
       <text>进入建设步骤</text>
     </button>
-    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && ticket.assigneeId === myId}}" class="action-btn action-start" bindtap="goToSteps">
+    <button wx:if="{{ticket.status === 'IN_PROGRESS' && ticket.type === 'NEW_BUILD' && (ticket.assigneeId === myId || userInfo.permissionGroup)}}" class="action-btn action-start" bindtap="goToSteps">
       <text class="action-btn-icon">📋</text>
       <text>继续处理步骤</text>
     </button>

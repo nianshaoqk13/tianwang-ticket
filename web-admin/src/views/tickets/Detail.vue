@@ -24,10 +24,10 @@
       <el-button v-if="ticket.status === 'PENDING' && userStore.isManager" type="primary" @click="showAssign">
         <el-icon><User /></el-icon> 指派
       </el-button>
-      <el-button v-if="ticket.status === 'ASSIGNED' && ticket.assigneeId === userStore.userInfo?.id" type="primary" @click="handleStart">
+      <el-button v-if="ticket.status === 'ASSIGNED' && (ticket.assigneeId === userStore.userInfo?.id || userStore.userInfo?.permissionGroup)" type="primary" @click="handleStart">
         <el-icon><VideoPlay /></el-icon> 开始处理
       </el-button>
-      <el-button v-if="ticket.status === 'IN_PROGRESS' && ticket.assigneeId === userStore.userInfo?.id" type="success" @click="showComplete">
+      <el-button v-if="ticket.status === 'IN_PROGRESS' && (ticket.assigneeId === userStore.userInfo?.id || userStore.userInfo?.permissionGroup)" type="success" @click="showComplete">
         <el-icon><CircleCheck /></el-icon> 提交完成
       </el-button>
       <el-button v-if="['ASSIGNED', 'IN_PROGRESS'].includes(ticket.status) && userStore.isManager" type="warning" @click="showTransfer">

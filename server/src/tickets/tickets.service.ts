@@ -40,6 +40,19 @@ export class TicketsService {
     this.logger.log(`设备 ${deviceId} 状态同步为: ${newStatus}`);
   }
 
+
+  // 检查用户是否是工单指派人或同权限组成员
+  private async canOperateTicket(userId: string, assigneeId: string | null): Promise<boolean> {
+    if (!assigneeId) return true; // 未指派的工单谁都能操作
+    if (userId === assigneeId) return true; // 指派人自己
+    // 检查是否同权限组
+    const [user, assignee] = await Promise.all([
+      this.prisma.user.findUnique({ where: { id: userId }, select: { permissionGroup: true } }),
+      this.prisma.user.findUnique({ where: { id: assigneeId }, select: { permissionGroup: true } }),
+    ]);
+    return !!(user?.permissionGroup && user.permissionGroup === assignee?.permissionGroup);
+  }
+
   async list(query: any, userId: string, userRole: string) {
     const { page = 1, pageSize = 20, status, priority, type, keyword, deviceId, assigneeId, startDate, endDate } = query;
     const where: any = {};
@@ -235,7 +248,7 @@ export class TicketsService {
 
   async start(id: string, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
-    if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能开始处理');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能开始处理');
 
     // 建设工单：开始处理后进入步骤流程，但不改变状态（保持ASSIGNED）
     // 普通工单：进入IN_PROGRESS
@@ -256,7 +269,7 @@ export class TicketsService {
   async complete(id: string, data: any, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
-    if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能提交完成');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能提交完成');
     if (ticket.type === 'NEW_BUILD') throw new Error('建设工单请通过步骤流程完成');
     if (!['IN_PROGRESS', 'ASSIGNED'].includes(ticket.status)) throw new Error('工单状态不允许提交完成');
 
@@ -632,7 +645,7 @@ export class TicketsService {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
-    if (ticket.assigneeId !== userId) throw new Error('只有被指派人才能操作');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能操作');
     // 支持编辑历史步骤（step < currentStep）或完成当前步骤（step === currentStep）
     const isEdit = step < ticket.currentStep;
     if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
