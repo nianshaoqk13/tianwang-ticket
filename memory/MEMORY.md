@@ -1797,3 +1797,63 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - permissionGroup 字段控制分组，同组成员共享工单
 - 后端做权限校验，前端放宽显示（安全由后端保障）
 - getTeams 自动识别孤儿 permissionGroup 并创建配置
+
+
+---
+
+## 📋 2026-05-01 Session 工作汇总（15:13 GMT+8）
+
+**Commit: ffc4240** — fix: 修复小程序建设工单不能保存数据（2 files, +15 -3）
+
+### 做了什么
+
+#### 🔴 核心 Bug 修复：建设工单不能保存
+- **根因**：`deviceId` 空字符串 `''` 导致 Prisma 外键约束违反（500 错误）
+- **致命缺陷**：`handleSubmit` 的 `catch(err) {}` 是空的，错误被静默吞掉
+- **修复**：提交前 `delete submitData.deviceId` / `delete submitData.assigneeId`（空值不发）
+- **错误提示**：catch 块添加 `wx.showToast` 显示具体错误
+
+#### 其他修复
+- suggest API 大小写：`apiBase` → `API_BASE`
+- ticket-steps.js 错误提示补全
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| mini-app/pages/ticket-create/ticket-create.js | deviceId空值+错误提示+API_BASE |
+| mini-app/pages/ticket-steps/ticket-steps.js | 错误提示 |
+
+### 发现的问题
+- tech01 密码已变更（返回 401）
+- 424 个 NEW_BUILD 工单大部分停在 step 2
+
+*最后更新: 2026-05-01 15:13 GMT+8*
+*Git HEAD: ffc4240*
+*系统状态: 后端在线，建设工单数据保存修复已上线*
+
+
+
+---
+
+## 📋 2026-05-01 Session 工作汇总（15:13 GMT+8）
+
+**Commit: ffc4240** — fix: 修复小程序建设工单不能保存数据（2 files, +15 -3）
+
+### 做了什么
+
+#### 🔴 核心 Bug 修复：建设工单不能保存
+- **根因**：`deviceId` 空字符串导致 Prisma 外键约束违反（500 错误）
+- **致命缺陷**：catch 块为空，错误被静默吞掉，用户无反馈
+- **修复**：提交前 delete 空值字段 + 错误 toast 提示 + suggest API 大小写修复
+
+### 涉及文件
+- mini-app/pages/ticket-create/ticket-create.js
+- mini-app/pages/ticket-steps/ticket-steps.js
+
+### 发现的问题
+- tech01 密码已变更（返回 401）
+- 424 个 NEW_BUILD 工单大部分停在 step 2
+
+*最后更新: 2026-05-01 15:13 GMT+8*
+*Git HEAD: ffc4240*
+*系统状态: 后端在线，建设工单数据保存修复已上线*
