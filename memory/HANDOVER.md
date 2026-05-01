@@ -1,37 +1,29 @@
 # 天网工单系统 - Agent 交接文档
 
-> 📅 更新时间：2026-04-27 16:02
-> 🔧 本次 session：15:15 ~ 16:02 GMT+8
+> 📅 更新时间：2026-05-01 18:08
+> 🔧 本次 session：17:14 ~ 18:08 GMT+8
 
 ---
 
-## 本次 session 新增功能
+## 本次 session 修复内容
 
-### 1. 地图选点新建设备
-- 右下角「＋新建」按钮 → 进入选点模式
-- 地图中间显示 📍 图钉，底部实时显示经纬度
-- 拖动地图对准位置 → 点「在此新建」→ 跳转创建页
-- 技术：100ms 轮询 `getCenterLocation`（`bindlongtap` 不支持）
+### 1. 建设工单步骤编辑数据覆盖修复
+- **后端**：completeStep() 编辑模式拒绝空数据提交，只更新有值字段
+- **前端**：只读卡片 + 编辑表单分离，点已完成步骤先看数据再编辑
 
-### 2. 设备编辑保存修复
-- `cableMeters` Float 字段空字符串→null（后端+前端双修）
+### 2. 步骤页面交互重做
+- 点已完成步骤 (✅) → 显示只读数据卡片（内容+照片）
+- 点「✏️ 编辑」→ loadTicket() 加载表单
+- 当前步骤直接显示表单
+- 每个步骤新增相册选择按钮（🖼️）
 
-### 3. 设备分类管理
-- 小程序「📂 设备分类管理」页面（添加/删除区域和项目）
-- 仅 ADMIN/MANAGER 可见
-
-### 4. 创建设备权限放开
-- `POST /devices` 全部角色可创建
-
-### 5. 链路工单确认流程
-- 新增状态 `LINK_PENDING`
-- 完成选「链路问题」→ LINK_PENDING → 只能「确认链路恢复」关闭
-- 新增 `canConfirmLink` 权限（User.canConfirmLink 字段）
-- Web 管理端用户编辑可勾选
-- 小程序「🔗 链路恢复确认」页面
-
-### 6. 设备在途工单互斥
-- 同设备有未关闭工单时拒绝新建
+### 3. 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/tickets/tickets.service.ts | completeStep 编辑模式防覆盖 |
+| mini-app/pages/ticket-steps/ticket-steps.wxml | 只读卡片+编辑表单分离 |
+| mini-app/pages/ticket-steps/ticket-steps.js | viewStep/enterEdit |
+| mini-app/pages/ticket-steps/ticket-steps.wxss | 只读卡片样式 |
 
 ---
 
@@ -44,7 +36,7 @@
 | 数据库备份 | 每天 03:00 |
 
 ## Git HEAD
-`7c57209`
+`56367d7`
 
 ## 小程序版本
-v2.7.0 — 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.7.0.png
+v2.9.3 — 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.9.3.png
