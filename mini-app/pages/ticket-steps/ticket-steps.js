@@ -146,8 +146,10 @@ Page({
   async loadTicket() {
     this.setData({ loading: true });
     try {
+      console.log('[loadTicket] ticketId=', this.data.ticketId);
       const res = await app.request({ url: '/tickets/' + this.data.ticketId });
       const t = res.data;
+      console.log('[loadTicket] currentStep=', t.currentStep, 'step1Status=', t.step1Status, 'step1Remark=', t.step1Remark);
       const safeParse = (v) => {
         if (!v) return [];
         if (Array.isArray(v)) return v;
@@ -493,6 +495,8 @@ Page({
     let data = {};
     const isEdit = !!this.data.editStep;
     console.log('[submitStep] isEdit=', isEdit, 'currentStep=', this.data.currentStep);
+    console.log('[submitStep] step1Status=', this.data.step1Status, 'step1Photos=', JSON.stringify(this.data.step1Photos));
+    console.log('[submitStep] step1Remark=', this.data.step1Remark, 'step1BracketLength1=', this.data.step1BracketLength1);
 
     // 编辑模式：只上传新拍照（本地文件），已有的URL跳过
     const filterNewPhotos = (photos) => {
@@ -583,6 +587,8 @@ Page({
     }
 
     console.log('[submitStep] final data=', JSON.stringify(data));
+    console.log('[submitStep] data keys:', Object.keys(data).join(','));
+    console.log('[submitStep] ticketId=', this.data.ticketId);
     this.setData({ submitting: true });
     try {
       await app.request({
