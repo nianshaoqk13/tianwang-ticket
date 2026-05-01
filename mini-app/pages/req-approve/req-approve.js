@@ -19,7 +19,7 @@ Page({
       const status = this.data.activeTab === 0 ? 'PENDING' : '';
       const res = await app.request({ url: '/inventory/requisitions', data: { status, pageSize: 50 } });
       this.setData({ list: res.data.list || [] });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadData error:', e); } finally { this.setData({ loading: false }); }
   },
 
   onTabChange(e) {
@@ -46,7 +46,7 @@ Page({
           });
           wx.showToast({ title: '已批准', icon: 'success' });
           this.loadData();
-        } catch(e) {}
+        } catch(e) { console.error('onApprove error:', e); }
       },
     });
   },
@@ -68,7 +68,7 @@ Page({
           });
           wx.showToast({ title: '已拒绝', icon: 'success' });
           this.loadData();
-        } catch(e) {}
+        } catch(e) { console.error('onReject error:', e); }
       },
     });
   },

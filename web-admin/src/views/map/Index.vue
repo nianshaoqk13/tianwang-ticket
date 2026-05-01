@@ -19,11 +19,13 @@
           <span :class="['pill', filterStatus==='ONLINE'?'pill-online':'']" @click="filterStatus='ONLINE';loadMarkers()">🟢 在线</span>
           <span :class="['pill', filterStatus==='OFFLINE'?'pill-offline':'']" @click="filterStatus='OFFLINE';loadMarkers()">⚫ 待新建</span>
           <span :class="['pill', filterStatus==='FAULT'?'pill-fault':'']" @click="filterStatus='FAULT';loadMarkers()">🔴 故障</span>
+          <span :class="['pill', filterStatus==='MAINTENANCE'?'pill-maintenance':'']" @click="filterStatus='MAINTENANCE';loadMarkers()">🟡 维护中</span>
         </div>
       </div>
       <div class="toolbar-section toolbar-stats">
         <div class="stat-pill stat-pill-online"><span class="stat-dot dot-online"></span>{{ onlineCount }} 在线</div>
         <div class="stat-pill stat-pill-fault"><span class="stat-dot dot-fault"></span>{{ faultCount }} 故障</div>
+        <div class="stat-pill stat-pill-maintenance"><span class="stat-dot dot-maintenance"></span>{{ maintenanceCount }} 维护中</div>
         <div class="stat-pill stat-pill-offline"><span class="stat-dot dot-offline"></span>{{ offlineCount }} 待新建</div>
         <el-button circle @click="refreshMap" class="refresh-btn"><el-icon><Refresh /></el-icon></el-button>
       </div>
@@ -66,6 +68,12 @@
             <span class="field-label">{{ f.label }}</span>
             <span class="field-value">{{ f.value }}</span>
           </div>
+          <div v-if="devicePhotos.length" class="panel-photos">
+            <div class="photos-title">📷 现场照片</div>
+            <div class="photos-grid">
+              <el-image v-for="(p,i) in devicePhotos" :key="i" :src="p.url" :preview-src-list="devicePhotos.map(x=>x.url)" :initial-index="i" fit="cover" class="photo-thumb" />
+            </div>
+          </div>
         </div>
         <div v-if="activeTicket" class="panel-ticket" @click="$router.push(`/tickets/${activeTicket.id}`)">
           <div class="ticket-badge" :class="'badge-' + activeTicket.status.toLowerCase()">{{ statusText(activeTicket.status) }}</div>
@@ -102,6 +110,7 @@ const searchResults = ref<any[]>([]);
 const selectedDevice = ref<any>(null);
 const deviceFields = ref<any[]>([]);
 const activeTicket = ref<any>(null);
+const devicePhotos = ref<any[]>([]);
 const regions = ref<any[]>([]);
 const allCategories = ref<any[]>([]);
 let map: L.Map | null = null;
@@ -110,15 +119,16 @@ let hlMarker: L.Marker | null = null;
 
 const onlineCount = computed(() => devices.value.filter(d => d.status === 'ONLINE').length);
 const faultCount = computed(() => devices.value.filter(d => d.status === 'FAULT').length);
-const offlineCount = computed(() => devices.value.filter(d => ['OFFLINE','MAINTENANCE'].includes(d.status)).length);
+const maintenanceCount = computed(() => devices.value.filter(d => d.status === 'MAINTENANCE').length);
+const offlineCount = computed(() => devices.value.filter(d => d.status === 'OFFLINE').length);
 const filteredProjects = computed(() => {
   if (!filterRegion.value) return allCategories.value.filter(c => c.level === 2);
   return allCategories.value.filter(c => c.level === 2 && c.parentId === filterRegion.value);
 });
 
-const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c' }[s] || '#409eff');
+const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#e6a23c', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c' }[s] || '#409eff');
 const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'待新建', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
-const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
+const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'warning', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
 
 
 
@@ -130,12 +140,13 @@ function mkIcon(status: string, sz = 12, currentStep?: number) {
   return L.divIcon({ className:'mkr', html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:${sh}"></div>`, iconSize:[sz+4,sz+4], iconAnchor:[(sz+4)/2,(sz+4)/2] });
 }
 
-const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注', currentStep:'建设进度' };
+const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注', currentStep:'建设进度', installDate:'安装日期' };
 function buildFields(d: any) {
   const r: any[] = [];
   for (const [k,l] of Object.entries(FM)) {
     let v = d[k]; if (v==null||v==='') continue;
     if (k==='poleInstalled') v = v?'已立杆':'未立杆';
+    else if (k==='installDate') v = v ? v.slice(0,10) : '';
     else if (k==='cableMeters') v = v+'m';
     else if (k==='powerType') v = {open_meter:'开表',negotiate:'协商',other:'其他'}[v]||v;
     // 开表时不显示联系人和联系方式
@@ -182,6 +193,9 @@ async function onSelectDevice(d: any) {
     const r = await deviceApi.detail(d.id);
     selectedDevice.value = r.data;
     deviceFields.value = buildFields(r.data);
+    devicePhotos.value = [];
+    if (r.data.referencePhoto) devicePhotos.value.push({ url: r.data.referencePhoto, label: '参考位置' });
+    if (r.data.powerPhoto) devicePhotos.value.push({ url: r.data.powerPhoto, label: '接电位置' });
     // 提取活跃工单（未关闭的）
     const tickets = r.data.tickets || [];
     activeTicket.value = tickets.find((t: any) => ['PENDING','ASSIGNED','IN_PROGRESS','PENDING_REVIEW','REOPENED'].includes(t.status)) || null;
@@ -189,6 +203,9 @@ async function onSelectDevice(d: any) {
   } catch {
     selectedDevice.value = d;
     deviceFields.value = buildFields(d);
+    devicePhotos.value = [];
+    if (d.referencePhoto) devicePhotos.value.push({ url: d.referencePhoto, label: '参考位置' });
+    if (d.powerPhoto) devicePhotos.value.push({ url: d.powerPhoto, label: '接电位置' });
     // 如果从 mapDevices 来的数据有 tickets 字段
     const tickets = d.tickets || [];
     activeTicket.value = tickets.find((t: any) => ['PENDING','ASSIGNED','IN_PROGRESS','PENDING_REVIEW','REOPENED'].includes(t.status)) || null;
@@ -204,7 +221,7 @@ function showOnMap(d: any) {
   map.flyTo([la,lo], 17, {duration:0.5});
 }
 
-function closePanel() { selectedDevice.value = null; deviceFields.value = []; activeTicket.value = null; if (hlMarker&&map) { map.removeLayer(hlMarker); hlMarker = null; } }
+function closePanel() { selectedDevice.value = null; deviceFields.value = []; devicePhotos.value = []; activeTicket.value = null; if (hlMarker&&map) { map.removeLayer(hlMarker); hlMarker = null; } }
 
 async function onSearch() {
   if (!searchKeyword.value||searchKeyword.value.length<1) { searchResults.value = []; return; }
@@ -255,6 +272,7 @@ onUnmounted(() => { map?.remove(); map = null; });
 .pill-online { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
 .pill-offline { background: #f5f5f5; color: #8c8c8c; border-color: #d9d9d9; }
 .pill-fault { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
+.pill-maintenance { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
 
 .stat-pill {
   display: flex; align-items: center; gap: 6px; padding: 6px 12px;
@@ -263,10 +281,12 @@ onUnmounted(() => { map?.remove(); map = null; });
 .stat-pill-online { color: #52c41a; }
 .stat-pill-fault { color: #ff4d4f; }
 .stat-pill-offline { color: #8c8c8c; }
+.stat-pill-maintenance { color: #fa8c16; }
 .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
 .dot-online { background: #52c41a; box-shadow: 0 0 6px rgba(82,196,26,0.4); }
 .dot-fault { background: #ff4d4f; box-shadow: 0 0 6px rgba(255,77,79,0.4); }
 .dot-offline { background: #8c8c8c; }
+.dot-maintenance { background: #fa8c16; box-shadow: 0 0 6px rgba(250,140,22,0.4); }
 
 .search-dropdown {
   position: absolute; top: 60px; left: 16px; z-index: 20;
@@ -334,4 +354,9 @@ onUnmounted(() => { map?.remove(); map = null; });
 .panel-actions .el-button { flex: 1; }
 
 :deep(.mkr) { background: none; border: none; }
+
+.panel-photos { margin-top: 12px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+.photos-title { font-size: 13px; color: #8c8c8c; margin-bottom: 8px; }
+.photos-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+.photo-thumb { width: 80px; height: 80px; border-radius: 8px; cursor: pointer; }
 </style>

@@ -37,6 +37,12 @@ Page({
     showHelpModal: false,
     helpInputReason: '',
     helpers: [],
+    stepIconList: [
+      { icon: '🏗️', label: '基础' },
+      { icon: '🔌', label: '放线' },
+      { icon: '📡', label: '立杆' },
+      { icon: '📹', label: '安装调试' },
+    ],
   },
 
   onLoad(options) {
@@ -47,7 +53,6 @@ Page({
       global: true,
       family: 'TianWangFont',
       source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
-      success: () => { console.log('[WM] Font loaded OK'); },
       fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
     });
 
@@ -91,7 +96,6 @@ Page({
   // 预加载位置信息
   _cachedWmInfo: null,
   _loadingLocation: false,
-
 
   _loadLocationInfo(deviceName) {
     if (this._loadingLocation) return;
@@ -163,7 +167,7 @@ Page({
       const devName = ticket.device ? (ticket.device.name || ticket.device.code || '') : '';
       this._loadLocationInfo(devName);
       this.loadUsedParts();
-    } catch (err) {} finally {
+    } catch (err) { console.error('loadDetail error:', err); } finally {
       this.setData({ loading: false });
     }
   },
@@ -197,7 +201,6 @@ Page({
             if (w < 10 || h < 10) { console.warn('[WM] Image too small:', w, h); resolve(filePath); return; }
             canvas.width = w;
             canvas.height = h;
-            console.log('[WM] canvas:', w, 'x', h, 'font:', fontSize + 'px');
             ctx.drawImage(img, 0, 0, w, h);
 
             const now = new Date();
@@ -226,7 +229,6 @@ Page({
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
             for (let line of lines) { if (typeof line !== 'string') line = String(line);
-              console.log('[WM] line:', JSON.stringify(line), 'font:', ctx.font);
               ctx.fillText(line, padding, y);
               y += Math.round(fontSize * 1.4);
             }
@@ -355,20 +357,20 @@ Page({
   // 清理临时文件
   _cleanTempFile(path) {
     if (!path) return;
-    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) { console.error('Error:', e); }
   },
   _cleanAllTempFiles() {
     for (const p of (this.data.completePhotos || [])) this._cleanTempFile(p);
-    try { wx.removeStorageSync('pending_complete_' + this.ticketId); } catch(e) {}
+    try { wx.removeStorageSync('pending_complete_' + this.ticketId); } catch(e) { console.error('Error:', e); }
   },
   _saveCompletePhotos() {
-    try { wx.setStorageSync('pending_complete_' + this.ticketId, this.data.completePhotos); } catch(e) {}
+    try { wx.setStorageSync('pending_complete_' + this.ticketId, this.data.completePhotos); } catch(e) { console.error('Error:', e); }
   },
   _loadSavedCompletePhotos() {
     try {
       const saved = wx.getStorageSync('pending_complete_' + this.ticketId);
       if (Array.isArray(saved) && saved.length > 0) return saved;
-    } catch(e) {}
+    } catch(e) { console.error('Error:', e); }
     return null;
   },
 
@@ -418,7 +420,7 @@ Page({
             try {
               const d = JSON.parse(res.data);
               if (d.data && Array.isArray(d.data)) urls.push(...d.data);
-            } catch(e) {}
+            } catch(e) { console.error('Error:', e); }
             done++;
             if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
           },
@@ -486,7 +488,6 @@ Page({
   onCommentInput(e) {
     this.setData({ commentText: e.detail.value });
   },
-
 
   handleClaim() {
     wx.showModal({
@@ -592,8 +593,6 @@ Page({
     });
   },
 
-
-
   // ===== 请求协助 =====
   requestHelp() {
     this.setData({ showHelpModal: true, helpInputReason: '' });
@@ -653,7 +652,7 @@ Page({
           date: t.createdAt,
         }));
       this.setData({ usedParts: parts });
-    } catch(e) {}
+    } catch(e) { console.error('loadUsedParts error:', e); }
   },
 
   async showPartsPicker() {
@@ -675,8 +674,6 @@ Page({
   hidePartsPicker() {
     this.setData({ showParts: false });
   },
-
-
 
   onPartsRemarkInput(e) {
     this.setData({ partsRemark: e.detail.value });

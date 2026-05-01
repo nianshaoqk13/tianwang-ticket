@@ -69,3 +69,18 @@
 
 .empty-box { display: flex; flex-direction: column; align-items: center; padding: 60rpx 0; }
 .empty-emoji { font-size: 60rpx; margin-bottom: 12rpx; display: block; }
+
+/* 今日建设进度 */
+.steps-bar {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  padding: 24rpx 20rpx; background: linear-gradient(135deg, #f0f9ff, #e6f7ff);
+  border-radius: 16rpx; border: 1rpx solid #bae7ff;
+}
+.step-cell { display: flex; flex-direction: column; align-items: center; gap: 4rpx; padding: 8rpx 24rpx; background: #fff; border-radius: 12rpx; box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.05); }
+.step-num { font-size: 36rpx; font-weight: 700; }
+.sc-blue { color: #3498db; }
+.sc-purple { color: #9b59b6; }
+.sc-teal { color: #1abc9c; }
+.sc-gold { color: #f39c12; }
+.step-name { font-size: 22rpx; color: #8c8c8c; }
+.step-arr { color: #d9d9d9; font-size: 28rpx; }

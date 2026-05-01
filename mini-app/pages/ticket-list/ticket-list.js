@@ -91,14 +91,13 @@ Page({
         hasMore: page * this.data.pageSize < res.data.total,
       });
 
-      // Update allSelected
       if (this.data.batchMode) {
         var pending = newTickets.filter(function(t) { return t.status === 'PENDING'; }).map(function(t) { return t.id; });
         var allSel = pending.length > 0 && pending.every(function(id) { return this.data.selectedIds.indexOf(id) >= 0; }.bind(this));
         this.setData({ allSelected: allSel });
       }
     } catch (err) {
-      // handled
+      console.error('loadData error:', err);
     } finally {
       this.setData({ loading: false });
     }
@@ -138,7 +137,6 @@ Page({
     this.loadData(true).then(function() { wx.stopPullDownRefresh(); });
   },
 
-  // ===== 批量接单 =====
   toggleBatchMode() {
     this.setData({ batchMode: !this.data.batchMode, selectedIds: [], allSelected: false });
   },
@@ -197,6 +195,7 @@ Page({
             wx.showToast({ title: r.data.message || '接单失败', icon: 'none' });
           }
         } catch(e) {
+          console.error('batchClaim error:', e);
           wx.showToast({ title: '网络错误', icon: 'none' });
         } finally {
           that.setData({ batchClaiming: false });

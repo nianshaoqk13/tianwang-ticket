@@ -85,7 +85,7 @@ Page({
     const removed = attachments.splice(idx, 1)[0];
     // 清理临时文件
     if (removed.tempPath && !removed.uploaded) {
-      try { wx.getFileSystemManager().unlink(removed.tempPath); } catch (e) {}
+      try { wx.getFileSystemManager().unlink(removed.tempPath); } catch(e) { console.error('Error:', e); }
     }
     this.setData({ attachments });
   },
@@ -115,7 +115,7 @@ Page({
         });
         urls.push(res);
       } catch (e) {
-        console.warn('附件上传失败:', e.message);
+        console.error('附件上传失败:', e.message);
       }
     }
     return urls;
@@ -125,7 +125,7 @@ Page({
   cleanupTempFiles() {
     this.data.attachments.forEach(att => {
       if (att.tempPath && !att.uploaded) {
-        try { wx.getFileSystemManager().unlink(att.tempPath); } catch (e) {}
+        try { wx.getFileSystemManager().unlink(att.tempPath); } catch(e) { console.error('Error:', e); }
       }
     });
   },

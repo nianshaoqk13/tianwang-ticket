@@ -20,7 +20,7 @@ Page({
     try {
       const res = await app.request({ url: '/device-categories/regions' });
       this.setData({ regions: res.data || [], regionNames: (res.data || []).map(c => c.name) });
-    } catch(e) {}
+    } catch(e) { console.error('loadRegions error:', e); }
   },
   async onRegionChange(e) {
     const idx = e.detail.value;
@@ -29,7 +29,7 @@ Page({
     try {
       const res = await app.request({ url: '/device-categories/projects/' + region.id });
       this.setData({ childCategories: res.data || [], childNames: (res.data || []).map(c => c.name), selectedChildIdx: 0 });
-    } catch(e) {}
+    } catch(e) { console.error('loadProjects error:', e); }
   },
   onChildChange(e) {
     const idx = e.detail.value;
@@ -49,6 +49,6 @@ Page({
       await app.request({ url: '/devices', method: 'POST', data: data });
       wx.showToast({ title: '创建成功', icon: 'success' });
       setTimeout(() => wx.navigateBack(), 1000);
-    } catch(err) {} finally { this.setData({ submitting: false }); }
+    } catch(err) { console.error('handleSubmit error:', err); } finally { this.setData({ submitting: false }); }
   },
 });

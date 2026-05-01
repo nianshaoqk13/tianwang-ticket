@@ -12,46 +12,49 @@
     <!-- 横向步骤进度条 -->
     <view class="step-bar">
       <view class="step-item {{currentStep >= 1 ? 'active' : ''}} {{currentStep > 1 ? 'done' : ''}} {{viewStep === 1 || editStep === 1 ? 'editing' : ''}}" bindtap="onStepTap" data-step="1">
-        <view class="step-icon">{{currentStep > 1 && viewStep !== 1 && editStep !== 1 ? '✅' : '🏗️'}}</view>
+        <view class="step-icon">{{currentStep > 1 && viewStep !=== 1 && editStep !=== 1 ? '✅' : '🏗️'}}</view>
         <text class="step-label">基础</text>
       </view>
       <view class="step-line {{currentStep > 1 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 2 ? 'active' : ''}} {{currentStep > 2 ? 'done' : ''}} {{viewStep === 2 || editStep === 2 ? 'editing' : ''}}" bindtap="onStepTap" data-step="2">
-        <view class="step-icon">{{currentStep > 2 && viewStep !== 2 && editStep !== 2 ? '✅' : '🔌'}}</view>
+        <view class="step-icon">{{currentStep > 2 && viewStep !=== 2 && editStep !=== 2 ? '✅' : '🔌'}}</view>
         <text class="step-label">放线</text>
       </view>
       <view class="step-line {{currentStep > 2 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 3 ? 'active' : ''}} {{currentStep > 3 ? 'done' : ''}} {{viewStep === 3 || editStep === 3 ? 'editing' : ''}}" bindtap="onStepTap" data-step="3">
-        <view class="step-icon">{{currentStep > 3 && viewStep !== 3 && editStep !== 3 ? '✅' : '📡'}}</view>
+        <view class="step-icon">{{currentStep > 3 && viewStep !=== 3 && editStep !=== 3 ? '✅' : '📡'}}</view>
         <text class="step-label">立杆</text>
       </view>
       <view class="step-line {{currentStep > 3 ? 'done' : ''}}"></view>
-      <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep == 0 ? 'done' : ''}} {{viewStep === 4 || editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
-        <view class="step-icon">{{currentStep == 0 && viewStep !== 4 && editStep !== 4 ? '✅' : '📹'}}</view>
+      <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep === 0 ? 'done' : ''}} {{viewStep === 4 || editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
+        <view class="step-icon">{{currentStep === 0 && viewStep !=== 4 && editStep !=== 4 ? '✅' : '📹'}}</view>
         <text class="step-label">安装调试</text>
       </view>
     </view>
 
     <!-- 全部完成 -->
-    <view wx:if="{{currentStep == 0 && !viewStep && !editStep}}" class="done-card">
+    <view wx:if="{{currentStep === 0 && !viewStep && !editStep}}" class="done-card">
       <text class="done-icon">🎉</text>
       <text class="done-text">全部步骤已完成！</text>
       <text class="done-hint">点击上方步骤可查看或修改</text>
     </view>
 
-    <!-- ========== 第1步只读卡片 ========== -->
-    <view wx:if="{{viewStep === 1 && editStep !== 1}}" class="step-card done-step-card">
+    <!-- ===== 第1步只读卡片 ===== -->
+    <view wx:if="{{viewStep === 1 && editStep !=== 1}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第1步：基础工作</text>
         <text class="done-badge">已完成</text>
       </view>
-      <view class="info-row"><text class="info-label">完成状态</text><text class="info-value">{{step1Status === 'completed' ? '基础完成' : '无需基础'}}</text></view>
+      <view class="info-row"><text class="info-label">类型</text><text class="info-value">{{step1TypeLabel}}</text></view>
       <view wx:if="{{step1Remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{step1Remark}}</text></view>
-      <view wx:if="{{step1BracketLength1}}" class="info-row"><text class="info-label">支臂1长度</text><text class="info-value">{{step1BracketLength1}} m</text></view>
-      <view wx:if="{{step1BracketLength2}}" class="info-row"><text class="info-label">支臂2长度</text><text class="info-value">{{step1BracketLength2}} m</text></view>
-      <view wx:if="{{step1BracketLength3}}" class="info-row"><text class="info-label">支臂3长度</text><text class="info-value">{{step1BracketLength3}} m</text></view>
-      <view wx:if="{{step1FlangeType}}" class="info-row"><text class="info-label">法兰类型</text><text class="info-value">{{step1FlangeType}}</text></view>
-      <view wx:if="{{step1BoxDirection}}" class="info-row"><text class="info-label">箱子方向</text><text class="info-value">{{step1BoxDirection}}</text></view>
+      <view wx:if="{{step1Status === 'completed'}}">
+        <view wx:if="{{step1BracketLength1}}" class="info-row"><text class="info-label">支臂1长度</text><text class="info-value">{{step1BracketLength1}} m</text></view>
+        <view wx:if="{{step1BracketLength2}}" class="info-row"><text class="info-label">支臂2长度</text><text class="info-value">{{step1BracketLength2}} m</text></view>
+        <view wx:if="{{step1BracketLength3}}" class="info-row"><text class="info-label">支臂3长度</text><text class="info-value">{{step1BracketLength3}} m</text></view>
+        <view wx:if="{{step1FlangeType}}" class="info-row"><text class="info-label">法兰类型</text><text class="info-value">{{step1FlangeType}}</text></view>
+        <view wx:if="{{step1BoxDirection}}" class="info-row"><text class="info-label">箱子方向</text><text class="info-value">{{step1BoxDirection}}</text></view>
+      </view>
+      <view wx:if="{{step1Status === 'baogan' && step1PoleCircumference}}" class="info-row"><text class="info-label">抱杆周长</text><text class="info-value">{{step1PoleCircumference}} cm</text></view>
       <view wx:if="{{step1Photos.length > 0}}" class="info-row photo-row">
         <text class="info-label">照片（{{step1Photos.length}}张）</text>
         <view class="photo-thumb-list">
@@ -62,7 +65,7 @@
       <button class="btn-edit" bindtap="enterEdit" data-step="1">✏️ 编辑</button>
     </view>
 
-    <!-- ========== 第1步编辑表单 ========== -->
+    <!-- ===== 第1步编辑表单 ===== -->
     <view wx:if="{{editStep === 1 || (currentStep === 1 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第1步：基础工作</text>
@@ -70,53 +73,67 @@
       </view>
 
       <view class="form-item">
-        <text class="form-label">完成状态</text>
-        <picker mode="selector" range="{{['基础完成', '无需基础']}}" bindchange="onStep1StatusChange">
+        <text class="form-label">类型</text>
+        <picker mode="selector" range="{{step1TypeOptions}}" bindchange="onStep1TypeChange">
           <view class="picker-field">
-            {{step1Status === 'completed' ? '基础完成' : '无需基础'}}
+            {{step1TypeLabel}}
             <text class="picker-arrow">▼</text>
           </view>
         </picker>
       </view>
 
-      <view class="form-item">
+      <!-- 基础完成：支臂+法兰+箱子 -->
+      <block wx:if="{{step1Status === 'completed'}}">
+        <view class="form-item">
+          <text class="form-label">支臂1长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">支臂2长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">支臂3长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
+        </view>
+        <view class="form-item">
+          <text class="form-label">法兰类型</text>
+          <picker mode="selector" range="{{flangeTypeOptions}}" bindchange="onFlangeTypeChange">
+            <view class="picker-field">
+              {{step1FlangeType || '请选择法兰类型'}}
+              <text class="picker-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+        <view class="form-item">
+          <text class="form-label">箱子方向</text>
+          <picker mode="selector" range="{{boxDirectionOptions}}" bindchange="onBoxDirectionChange">
+            <view class="picker-field">
+              {{step1BoxDirection || '请选择箱子方向'}}
+              <text class="picker-arrow">▼</text>
+            </view>
+          </picker>
+        </view>
+      </block>
+
+      <!-- 抱杆：周长 -->
+      <block wx:if="{{step1Status === 'baogan'}}">
+        <view class="form-item">
+          <text class="form-label">抱杆周长 (cm)</text>
+          <input class="input-field" type="digit" placeholder="请输入抱杆周长" data-field="step1PoleCircumference" value="{{step1PoleCircumference}}" bindinput="onInput" />
+        </view>
+      </block>
+
+      <!-- 壁挂/抱杆：备注 -->
+      <view wx:if="{{step1Status !=== 'completed'}}" class="form-item">
         <text class="form-label">备注</text>
         <textarea class="input-field textarea-tall" placeholder="填写备注（选填）" data-field="step1Remark" value="{{step1Remark}}" bindinput="onInput" />
       </view>
 
-      <view class="form-item">
-        <text class="form-label">支臂1长度 (m)</text>
-        <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">支臂2长度 (m)</text>
-        <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">支臂3长度 (m)</text>
-        <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">法兰类型</text>
-        <picker mode="selector" range="{{flangeTypeOptions}}" bindchange="onFlangeTypeChange">
-          <view class="picker-field">
-            {{step1FlangeType || '请选择法兰类型'}}
-            <text class="picker-arrow">▼</text>
-          </view>
-        </picker>
-      </view>
-
-      <view class="form-item">
-        <text class="form-label">箱子方向</text>
-        <picker mode="selector" range="{{boxDirectionOptions}}" bindchange="onBoxDirectionChange">
-          <view class="picker-field">
-            {{step1BoxDirection || '请选择箱子方向'}}
-            <text class="picker-arrow">▼</text>
-          </view>
-        </picker>
+      <!-- 基础完成也有备注 -->
+      <view wx:if="{{step1Status === 'completed'}}" class="form-item">
+        <text class="form-label">备注</text>
+        <textarea class="input-field textarea-tall" placeholder="填写备注（选填）" data-field="step1Remark" value="{{step1Remark}}" bindinput="onInput" />
       </view>
 
       <view class="form-item">
@@ -137,13 +154,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !== 1}}" class="btn-primary" loading="{{submitting}}" data-step="1" bindtap="submitStep">完成第1步，进入下一步</button>
+      <button wx:if="{{editStep !=== 1}}" class="btn-primary" loading="{{submitting}}" data-step="1" bindtap="submitStep">完成第1步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="1" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 1}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第2步只读卡片 ========== -->
-    <view wx:if="{{viewStep === 2 && editStep !== 2}}" class="step-card done-step-card">
+    <!-- ===== 第2步只读卡片 ===== -->
+    <view wx:if="{{viewStep === 2 && editStep !=== 2}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第2步：放线</text>
         <text class="done-badge">已完成</text>
@@ -164,7 +181,7 @@
       <button class="btn-edit" bindtap="enterEdit" data-step="2">✏️ 编辑</button>
     </view>
 
-    <!-- ========== 第2步编辑表单 ========== -->
+    <!-- ===== 第2步编辑表单 ===== -->
     <view wx:if="{{editStep === 2 || (currentStep === 2 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第2步：放线</text>
@@ -178,9 +195,9 @@
 
       <view class="form-item">
         <text class="form-label required">搭电方式 *</text>
-        <picker mode="selector" range="{{powerTypeOptions}}" range-key="label" bindchange="onPowerTypeChange">
+        <picker mode="selector" range="{{powerTypeOptions}}" range-key="label" value="{{step2PowerTypeIdx}}" bindchange="onPowerTypeChange">
           <view class="picker-field">
-            {{step2PowerType ? powerTypeOptions[step2PowerType === 'open_meter' ? 0 : step2PowerType === 'negotiate' ? 1 : 2].label : '请选择搭电方式'}}
+            {{step2PowerType ? powerTypeOptions[step2PowerTypeIdx].label : '请选择搭电方式'}}
             <text class="picker-arrow">▼</text>
           </view>
         </picker>
@@ -225,13 +242,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !== 2}}" class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
+      <button wx:if="{{editStep !=== 2}}" class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="2" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 2}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第3步只读卡片 ========== -->
-    <view wx:if="{{viewStep === 3 && editStep !== 3}}" class="step-card done-step-card">
+    <!-- ===== 第3步只读卡片 ===== -->
+    <view wx:if="{{viewStep === 3 && editStep !=== 3}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第3步：立杆</text>
         <text class="done-badge">已完成</text>
@@ -250,7 +267,7 @@
       <button class="btn-edit" bindtap="enterEdit" data-step="3">✏️ 编辑</button>
     </view>
 
-    <!-- ========== 第3步编辑表单 ========== -->
+    <!-- ===== 第3步编辑表单 ===== -->
     <view wx:if="{{editStep === 3 || (currentStep === 3 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第3步：立杆</text>
@@ -301,13 +318,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !== 3}}" class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
+      <button wx:if="{{editStep !=== 3}}" class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="3" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 3}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第4步只读卡片 ========== -->
-    <view wx:if="{{viewStep === 4 && editStep !== 4}}" class="step-card done-step-card">
+    <!-- ===== 第4步只读卡片 ===== -->
+    <view wx:if="{{viewStep === 4 && editStep !=== 4}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第4步：设备安装调试</text>
         <text class="done-badge">已完成</text>
@@ -323,7 +340,7 @@
       <button class="btn-edit" bindtap="enterEdit" data-step="4">✏️ 编辑</button>
     </view>
 
-    <!-- ========== 第4步编辑表单 ========== -->
+    <!-- ===== 第4步编辑表单 ===== -->
     <view wx:if="{{editStep === 4 || (currentStep === 4 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第4步：设备安装调试</text>
@@ -353,7 +370,7 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !== 4}}" class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
+      <button wx:if="{{editStep !=== 4}}" class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="4" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 4}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>

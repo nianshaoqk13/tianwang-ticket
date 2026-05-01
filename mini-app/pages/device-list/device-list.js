@@ -14,7 +14,7 @@ Page({
   },
   onShow() { this.loadCategories(); this.loadData(true); },
   async loadCategories() {
-    try { const res = await app.request({ url: '/device-categories/regions' }); this.setData({ categories: res.data || [] }); } catch(e) {}
+    try { const res = await app.request({ url: '/device-categories/regions' }); this.setData({ categories: res.data || [] }); } catch(e) { console.error('loadCategories error:', e); }
   },
   async loadData(refresh = false) {
     if (this.data.loading) return;
@@ -35,7 +35,7 @@ Page({
         page: page + 1, total: res.data.total,
         hasMore: page * this.data.pageSize < res.data.total,
       });
-    } catch(err) {} finally { this.setData({ loading: false }); }
+    } catch(err) { console.error('loadData error:', err); } finally { this.setData({ loading: false }); }
   },
   onSearch(e) { this.setData({ 'filters.keyword': e.detail.value }); this.loadData(true); },
   onFilter(e) {
@@ -65,7 +65,7 @@ Page({
                       data: { longitude: loc.longitude, latitude: loc.latitude },
                     });
                     wx.showToast({ title: '校准成功', icon: 'success' });
-                    this.loadDevices();
+                    this.loadData(true);
                   } catch(e) { wx.showToast({ title: '校准失败', icon: 'none' }); }
                 },
                 fail: () => wx.showToast({ title: '获取位置失败', icon: 'none' }),

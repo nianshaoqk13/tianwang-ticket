@@ -83,7 +83,7 @@ Page({
       const res = await app.request({url:'/devices/stats'});
       const d = res.data || {};
       this.setData({ onlineCount:d.online||0, faultCount:d.fault||0, offlineCount:d.offline||0, totalCount:d.total||0 });
-    } catch(e){}
+    } catch(e){ console.error('_loadStats error:', e); }
   },
 
   async _loadCategories() {
@@ -101,7 +101,7 @@ Page({
         regions.forEach(r=>{ if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
       }
       this.setData({ areaList, projectList });
-    } catch(e){}
+    } catch(e){ console.error('_loadCategories error:', e); }
   },
 
   onAreaChange(e) {
@@ -253,6 +253,7 @@ Page({
       }
     } catch(e) {
       if (seq === this._loadSeq) this.setData({loading:false});
+      console.error('_loadMarkers error:', e);
     }
   },
 
@@ -367,7 +368,7 @@ Page({
           const tRes = await app.request({url:'/tickets/'+nbTicket.id});
           const ticket = tRes.data;
           stepFields = this._buildStepFields(ticket);
-        } catch(e) { console.warn('load ticket step data failed:', e); }
+        } catch(e) { console.error('load ticket step data failed:', e); }
       }
 
       this.setData({
@@ -516,7 +517,7 @@ Page({
         const list = res.data || [];
         this._searchResults = list;
         this.setData({ searchResults:list.map((d,i)=>({...d,_idx:i})), showSearchResult:true });
-      }).catch(()=>{});
+      }).catch((err)=>{ console.error('onSearchInput error:', err); });
     }, 300);
   },
 
@@ -561,11 +562,11 @@ Page({
       wx.getLocation({
         type: 'gcj02',
         success: (r) => {
-          app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch(()=>{});
+          app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch((err)=>{ console.error('onSearchInput error:', err); });
         },
         fail: () => {},
       });
-    } catch(e) {}
+    } catch(e) { console.error('Error:', e); }
   },
 
   async _loadColleagues() {
@@ -581,7 +582,7 @@ Page({
         });
       }
       this.setData({ colleagueCircles: circles, colleagueCount: list.length, showColleagues: true });
-    } catch(e) {}
+    } catch(e) { console.error('_loadColleagues error:', e); }
   },
 
   onToggleColleagues() {

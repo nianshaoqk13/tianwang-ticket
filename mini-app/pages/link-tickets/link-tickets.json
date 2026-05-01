@@ -1,1 +1,5 @@
-{"navigationBarTitleText":"链路恢复确认"}
+{
+  "navigationBarTitleText": "链路恢复确认",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

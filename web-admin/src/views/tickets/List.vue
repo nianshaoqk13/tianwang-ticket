@@ -35,6 +35,18 @@
           <label class="filter-label">搜索</label>
           <el-input v-model="filters.keyword" placeholder="工单号/标题" clearable style="width: 180px" size="default" />
         </div>
+        <div class="filter-group">
+          <label class="filter-label">区域</label>
+          <el-select v-model="filters.regionId" clearable placeholder="全部" style="width: 120px" size="default" @change="onRegionFilterChange">
+            <el-option v-for="r in regions" :key="r.id" :label="r.name" :value="r.id" />
+          </el-select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">项目</label>
+          <el-select v-model="filters.categoryId" clearable placeholder="全部" style="width: 140px" size="default" @change="loadTickets">
+            <el-option v-for="c in filteredCatOptions" :key="c.id" :label="c.name" :value="c.id" />
+          </el-select>
+        </div>
         <div class="filter-actions">
           <el-button type="primary" @click="search"><el-icon><Search /></el-icon> 查询</el-button>
           <el-button @click="resetFilters">重置</el-button>
@@ -46,7 +58,7 @@
         <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
         <el-button type="warning" @click="showSmartImport = true"><el-icon><Upload /></el-icon> 智能导入</el-button>
         <el-button type="success" @click="handleExport" style="margin-left: auto"><el-icon><Download /></el-icon> 导出</el-button>
-        <el-button type="warning" @click="handleExportNewBuild"><el-icon><Download /></el-icon> 导出建设工单</el-button>
+        
       </div>
     </el-card>
 
@@ -335,7 +347,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { ticketApi, userApi } from '@/api';
+import { ticketApi, userApi, categoryApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import dayjs from 'dayjs';
@@ -386,7 +398,13 @@ const closeDialogVisible = ref(false);
 const closeSolution = ref('');
 const closeTicketId = ref('');
 const tickets = ref<any[]>([]);
-const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any });
+const regions = ref<any[]>([]);
+const allCategories = ref<any[]>([]);
+const filteredCatOptions = computed(() => {
+  if (!filters.regionId) return allCategories.value.filter((c: any) => c.level === 2);
+  return allCategories.value.filter((c: any) => c.level === 2 && c.parentId === filters.regionId);
+});
+const filters = reactive({ status: '', type: '', priority: '', keyword: '', dateRange: null as any, regionId: '', categoryId: '' });
 const activeQuick = ref('');
 const quickDates = [
   { label: '今天', getRange: () => { const d = new Date(); const s = fmt(d); return [s, s]; } },
@@ -472,6 +490,7 @@ async function loadData() {
     if (filters.type) params.type = filters.type;
     if (filters.priority) params.priority = filters.priority;
     if (filters.keyword) params.keyword = filters.keyword;
+    if (filters.categoryId) params.categoryId = filters.categoryId;
     if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
     const res = await ticketApi.list(params);
     tickets.value = res.data.list;
@@ -481,24 +500,19 @@ async function loadData() {
 
 function search() { pagination.page = 1; loadData(); }
 function resetFilters() {
-  Object.assign(filters, { status: '', type: '', priority: '', keyword: '', dateRange: null });
+  Object.assign(filters, { status: '', type: '', priority: '', keyword: '', dateRange: null, regionId: '', categoryId: '' });
   activeQuick.value = '';
   pagination.page = 1;
   loadData();
 }
-function handleExportNewBuild() {
-  window.open('/api/tickets/export-new-build', '_blank');
-}
-
 function handleExport() {
   const params: any = { range: 'custom' };
+  if (filters.status) params.status = filters.status;
+  if (filters.type) params.type = filters.type;
+  if (filters.priority) params.priority = filters.priority;
+  if (filters.keyword) params.keyword = filters.keyword;
+    if (filters.categoryId) params.categoryId = filters.categoryId;
   if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
-  else {
-    const now = new Date();
-    const start = new Date(now.getTime() - 30 * 86400000);
-    params.startDate = start.toISOString().slice(0, 10);
-    params.endDate = now.toISOString().slice(0, 10);
-  }
   const q = new URLSearchParams(params).toString();
   window.open('/api/reports/tickets/export?' + q, '_blank');
 }

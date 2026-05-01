@@ -18,7 +18,7 @@ Page({
     try {
       const res = await app.request({ url: '/inventory/items', data: { pageSize: 200, keyword: this.data.keyword } });
       this.setData({ items: res.data.list || [] });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadData error:', e); } finally { this.setData({ loading: false }); }
   },
 
   onSearch(e) {

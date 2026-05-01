@@ -1,1 +1,5 @@
-{"navigationBarTitleText": "领用审批"}
+{
+  "navigationBarTitleText": "领用审批",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

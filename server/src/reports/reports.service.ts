@@ -202,7 +202,7 @@ export class ReportsService {
     return { employees: employeeStats, dateRange: { start, end } };
   }
 
-  async exportTicketsCsv(range: string, startDate?: string, endDate?: string, solutionCategory?: string) {
+  async exportTicketsCsv(range: string, startDate?: string, endDate?: string, solutionCategory?: string, filters?: { status?: string; type?: string; priority?: string; keyword?: string; categoryId?: string; assigneeId?: string }) {
     const { start, end } = this.getDateRange(range, startDate, endDate);
     const where: any = { createdAt: { gte: start, lte: end } };
 
@@ -212,12 +212,29 @@ export class ReportsService {
       where.solution = { in: solutionNames };
     }
 
+    // Additional filters
+    if (filters?.status) where.status = filters.status;
+    if (filters?.type) where.type = filters.type;
+    if (filters?.priority) where.priority = filters.priority;
+    if (filters?.assigneeId) where.assigneeId = filters.assigneeId;
+    if (filters?.keyword) {
+      where.OR = [
+        { ticketNo: { contains: filters.keyword } },
+        { title: { contains: filters.keyword } },
+      ];
+    }
+    if (filters?.categoryId) {
+      const childCats = await this.prisma.deviceCategory.findMany({ where: { parentId: filters.categoryId }, select: { id: true } });
+      const catIds = [filters.categoryId, ...childCats.map(c => c.id)];
+      where.device = { categoryId: { in: catIds } };
+    }
+
     const tickets = await this.prisma.ticket.findMany({
       where,
       include: {
         creator: { select: { realName: true } },
         assignee: { select: { realName: true } },
-        device: { select: { code: true, name: true, location: true } },
+        device: { select: { code: true, name: true, location: true, category: { select: { name: true, parent: { select: { name: true } } } } } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -228,7 +245,7 @@ export class ReportsService {
     const helperUsers = allHIds.size > 0 ? await this.prisma.user.findMany({ where: { id: { in: Array.from(allHIds) } }, select: { id: true, realName: true } }) : [];
     const helperNameMap = new Map(helperUsers.map(u => [u.id, u.realName]));
 
-    const header = '工单号,标题,类型,优先级,状态,处理方案,设备编号,设备名称,设备位置,创建人,指派人,协助人,创建时间,完成时间';
+    const header = '工单号,标题,类型,优先级,状态,处理方案,区域,项目,设备编号,设备名称,设备位置,创建人,指派人,协助人,创建时间,完成时间';
     const rows = tickets.map((t) => [
       t.ticketNo,
       '"' + (t.title || '').replace(/"/g, '""') + '"',
@@ -236,7 +253,7 @@ export class ReportsService {
       this.priorityMap[t.priority] || t.priority,
       this.statusMap[t.status] || t.status,
       t.solution ? '"' + t.solution.replace(/"/g, '""') + '"' : '',
-      t.device?.code || '', t.device?.name || '', t.device?.location || '',
+      t.device?.category?.parent?.name || '', t.device?.category?.name || '', t.device?.code || '', t.device?.name || '', t.device?.location || '',
       t.creator?.realName || '', t.assignee?.realName || '',
       t.helperIds ? t.helperIds.split(',').filter(Boolean).map(id => helperNameMap.get(id) || id).join('+') : '',
       dayjs(t.createdAt).format('YYYY-MM-DD HH:mm'),

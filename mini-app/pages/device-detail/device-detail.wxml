@@ -90,6 +90,7 @@
     <view class="action-btn btn-nav" wx:if="{{device.latitude}}" bindtap="goMap">
       <text>🧭</text><text>导航</text>
     </view>
+  </view>
   
   <!-- 工单历史 -->
   <view class="card">
@@ -121,7 +122,6 @@
     </view>
   </view>
 
-</view>
 </view>
 
 <view wx:if="{{loading}}" class="flex-center" style="height: 100vh;"><text>加载中...</text></view>

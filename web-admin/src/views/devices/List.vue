@@ -4,7 +4,7 @@
       <el-form :inline="true">
         <el-form-item label="状态">
           <el-select v-model="filters.status" clearable placeholder="全部" style="width: 120px">
-            <el-option label="在线" value="ONLINE" /><el-option label="离线" value="OFFLINE" />
+            <el-option label="在线" value="ONLINE" /><el-option label="待新建" value="OFFLINE" />
             <el-option label="故障" value="FAULT" /><el-option label="维护中" value="MAINTENANCE" />
           </el-select>
         </el-form-item>
@@ -205,7 +205,7 @@ const form = reactive<any>({
 });
 
 const statusMap: Record<string, any> = {
-  ONLINE: { text: '在线', type: 'success' }, OFFLINE: { text: '待新建', type: 'info' },
+  ONLINE: { text: '在线', type: 'success' }, OFFLINE: { text: '待新建', type: 'warning' },
   FAULT: { text: '故障', type: 'danger' }, MAINTENANCE: { text: '维护中', type: 'warning' },
 };
 const statusText = (s: string) => statusMap[s]?.text || s;
@@ -273,7 +273,7 @@ async function onFilterRegionChange(regionId: string) {
 function showCreate() {
   isEdit.value = false;
   editId = '';
-  Object.assign(form, { code: '', name: '', type: '', categoryId: '', location: '', longitude: undefined, latitude: undefined, ipAddress: '', manufacturer: '', model: '', remark: '', cableMeters: null, powerType: '', meterNo: '', contactName: '', contactPhone: '', poleInstalled: false });
+  Object.assign(form, { code: '', name: '', type: '', categoryId: '', location: '', longitude: undefined, latitude: undefined, ipAddress: '', manufacturer: '', model: '', remark: '', cableMeters: null, powerType: '', meterNo: '', contactName: '', contactPhone: '', poleInstalled: false, referencePhoto: '', powerPhoto: '' });
   selectedRegion.value = '';
   childCategories.value = [];
   modalVisible.value = true;
@@ -290,7 +290,7 @@ async function showEdit(row: any) {
   } else {
     childCategories.value = [];
   }
-  Object.assign(form, { code: row.code, name: row.name, type: row.type || '', categoryId: row.categoryId || '', location: row.location || '', longitude: row.longitude, latitude: row.latitude, ipAddress: row.ipAddress || '', manufacturer: row.manufacturer || '', model: row.model || '', remark: row.remark || '', cableMeters: row.cableMeters, powerType: row.powerType, meterNo: row.meterNo, contactName: row.contactName, contactPhone: row.contactPhone, poleInstalled: row.poleInstalled });
+  Object.assign(form, { code: row.code, name: row.name, type: row.type || '', categoryId: row.categoryId || '', location: row.location || '', longitude: row.longitude, latitude: row.latitude, ipAddress: row.ipAddress || '', manufacturer: row.manufacturer || '', model: row.model || '', remark: row.remark || '', cableMeters: row.cableMeters, powerType: row.powerType, meterNo: row.meterNo, contactName: row.contactName, contactPhone: row.contactPhone, poleInstalled: row.poleInstalled, referencePhoto: row.referencePhoto || '', powerPhoto: row.powerPhoto || '' });
   modalVisible.value = true;
 }
 

@@ -59,6 +59,33 @@
     </view>
   </view>
 
+  <view class="section" wx:if="{{todaySteps.total > 0}}">
+    <view class="section-header">
+      <text class="section-title">🏗️ 今日完成</text>
+    </view>
+    <view class="steps-bar">
+      <view class="step-cell">
+        <text class="step-num sc-blue">{{todaySteps.step1}}</text>
+        <text class="step-name">基础</text>
+      </view>
+      <text class="step-arr">→</text>
+      <view class="step-cell">
+        <text class="step-num sc-purple">{{todaySteps.step2}}</text>
+        <text class="step-name">放线</text>
+      </view>
+      <text class="step-arr">→</text>
+      <view class="step-cell">
+        <text class="step-num sc-teal">{{todaySteps.step3}}</text>
+        <text class="step-name">立杆</text>
+      </view>
+      <text class="step-arr">→</text>
+      <view class="step-cell">
+        <text class="step-num sc-gold">{{todaySteps.step4}}</text>
+        <text class="step-name">调试</text>
+      </view>
+    </view>
+  </view>
+
   <view class="section">
     <view class="section-header">
       <text class="section-title">📋 最近工单</text>

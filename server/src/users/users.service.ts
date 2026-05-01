@@ -27,7 +27,7 @@ export class UsersService {
         orderBy: { createdAt: 'desc' },
         select: {
           id: true, username: true, realName: true, role: true, phone: true,
-          department: true, avatar: true, isActive: true, permissionGroup: true, canConfirmLink: true, createdAt: true,
+          department: true, avatar: true, isActive: true, permissionGroup: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
         },
       }),
       this.prisma.user.count({ where }),
@@ -49,12 +49,12 @@ export class UsersService {
       where: { id },
       select: {
         id: true, username: true, realName: true, role: true, phone: true,
-        department: true, avatar: true, isActive: true, permissionGroup: true, canConfirmLink: true, createdAt: true,
+        department: true, avatar: true, isActive: true, permissionGroup: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
       },
     });
   }
 
-  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string; permissionGroup?: string; canConfirmLink?: boolean }) {
+  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string; permissionGroup?: string; managedCategoryIds?: string; canConfirmLink?: boolean }) {
     const exists = await this.prisma.user.findUnique({ where: { username: data.username } });
     if (exists) throw new Error('用户名已存在');
 
@@ -68,13 +68,14 @@ export class UsersService {
         phone: data.phone || null,
         department: data.department || null,
         permissionGroup: data.permissionGroup || null,
+        managedCategoryIds: data.managedCategoryIds || null,
       canConfirmLink: data.canConfirmLink || false,
       },
       select: { id: true, username: true, realName: true, role: true },
     });
   }
 
-  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null; password?: string; canConfirmLink?: boolean }) {
+  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null; managedCategoryIds?: string | null; password?: string; canConfirmLink?: boolean }) {
     const updateData: any = {};
     if (data.realName !== undefined) updateData.realName = data.realName;
     if (data.role !== undefined) updateData.role = data.role;
@@ -82,6 +83,7 @@ export class UsersService {
     if (data.department !== undefined) updateData.department = data.department;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
     if (data.permissionGroup !== undefined) updateData.permissionGroup = data.permissionGroup;
+    if (data.managedCategoryIds !== undefined) updateData.managedCategoryIds = data.managedCategoryIds;
     if (data.canConfirmLink !== undefined) updateData.canConfirmLink = data.canConfirmLink;
     if (data.password) updateData.password = await bcrypt.hash(data.password, 10);
     return this.prisma.user.update({

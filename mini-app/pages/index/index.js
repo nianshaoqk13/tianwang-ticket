@@ -5,6 +5,7 @@ Page({
   data: {
     userInfo: null,
     stats: { pending: 0, assigned: 0, inProgress: 0, myTickets: 0, urgent: 0, pendingReview: 0, active: 0 },
+    todaySteps: { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 },
     deviceStats: { total: 0, online: 0, fault: 0, onlineRate: 0 },
     recentTickets: [],
     loading: false,
@@ -37,10 +38,11 @@ Page({
     // 每个 API 独立 try-catch，一个挂不影响其他
     const safeReq = (opts, fallback) => app.request(opts).catch(() => fallback);
 
-    const [statsRes, recentRes, myTicketsRes] = await Promise.all([
+    const [statsRes, recentRes, myTicketsRes, todayStepsRes] = await Promise.all([
       safeReq({ url: '/dashboard/stats' }, null),
       safeReq({ url: '/dashboard/recent', data: { limit: 5 } }, { data: [] }),
       safeReq({ url: '/tickets', data: { pageSize: 1 } }, { data: { total: 0 } }),
+      safeReq({ url: '/dashboard/today-steps', data: { permissionGroup: (app.globalData.userInfo && app.globalData.userInfo.permissionGroup) || '' } }, { data: {} }),
     ]);
 
     // 统计卡片
@@ -64,6 +66,13 @@ Page({
           onlineRate: (d.devices && d.devices.onlineRate) || Math.round(((d.devices && d.devices.online) || 0) / dt * 100),
         },
       });
+    }
+
+    // 今日步骤完成
+    if (todayStepsRes && todayStepsRes.data && todayStepsRes.data.total > 0) {
+      this.setData({ todaySteps: todayStepsRes.data });
+    } else {
+      this.setData({ todaySteps: { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 } });
     }
 
     // 最近工单

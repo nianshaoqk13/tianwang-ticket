@@ -87,4 +87,12 @@ export class DashboardController {
     return { code: 0, data };
   }
 
+
+  @Get('today-steps')
+  @ApiOperation({ summary: '今日各步骤完成统计' })
+  async todayStepStats(@Query('permissionGroup') permissionGroup?: string) {
+    const data = await this.dashboardService.todayStepStats(permissionGroup || undefined);
+    return { code: 0, data };
+  }
+
 }

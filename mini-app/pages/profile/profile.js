@@ -25,7 +25,7 @@ Page({
           }
         });
       }
-    } catch (err) { /* ignore */ }
+    } catch (err) { console.error('_loadMyStats error:', err); }
   },
 
   onShow() {
@@ -40,7 +40,7 @@ Page({
       const res = await app.request({ url: '/tickets', data: { pageSize: 1 } });
       const total = res.data.total || 0;
       this.setData({ 'myStats.assigned': total });
-    } catch(e) {}
+    } catch(e) { console.error('loadMyStats error:', e); }
     try {
       const dashRes = await app.request({ url: '/dashboard/stats' });
       if (dashRes.data && dashRes.data.tickets) {
@@ -49,7 +49,7 @@ Page({
           'myStats.inProgress': dashRes.data.tickets.inProgress || 0,
         });
       }
-    } catch(e) {}
+    } catch(e) { console.error('Error:', e); }
   },
 
   onLogout() {
@@ -174,7 +174,7 @@ Page({
       const perms = res.data || {};
       app.globalData.userPermissions = perms;
       this.setData({ userPermissions: perms });
-    } catch(e) {}
+    } catch(e) { console.error('loadMyStats error:', e); }
   },
 
 });

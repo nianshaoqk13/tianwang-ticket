@@ -1,1 +1,5 @@
-{"navigationBarTitleText": "设备列表"}
+{
+  "navigationBarTitleText": "设备列表",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

@@ -383,4 +383,49 @@ export class DashboardService {
     }).filter(p => p.total > 0);
   }
 
+
+  // ========== 今日各步骤完成统计 ==========
+  async todayStepStats(permissionGroup?: string) {
+    const today = dayjs().startOf('day').toDate();
+
+    // 查找今日完成各步骤的建设工单
+    const whereBase: any = {
+      type: 'NEW_BUILD',
+      OR: [
+        { step1At: { gte: today } },
+        { step2At: { gte: today } },
+        { step3At: { gte: today } },
+        { step4At: { gte: today } },
+      ],
+    };
+
+    // 如果指定 permissionGroup，只统计同组用户的工单
+    if (permissionGroup) {
+      const groupUsers = await this.prisma.user.findMany({
+        where: { permissionGroup, isActive: true },
+        select: { id: true },
+      });
+      const userIds = groupUsers.map(u => u.id);
+      whereBase.creatorId = { in: userIds };
+    }
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: whereBase,
+      select: {
+        step1At: true, step2At: true, step3At: true, step4At: true,
+        currentStep: true, status: true,
+      },
+    });
+
+    let step1 = 0, step2 = 0, step3 = 0, step4 = 0;
+    tickets.forEach(t => {
+      if (t.step1At && dayjs(t.step1At).isAfter(today)) step1++;
+      if (t.step2At && dayjs(t.step2At).isAfter(today)) step2++;
+      if (t.step3At && dayjs(t.step3At).isAfter(today)) step3++;
+      if (t.step4At && dayjs(t.step4At).isAfter(today)) step4++;
+    });
+
+    return { step1, step2, step3, step4, total: step1 + step2 + step3 + step4 };
+  }
+
 }

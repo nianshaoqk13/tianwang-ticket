@@ -1,1 +1,5 @@
-{"navigationBarTitleText": "我的备件"}
+{
+  "navigationBarTitleText": "我的备件",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
+}

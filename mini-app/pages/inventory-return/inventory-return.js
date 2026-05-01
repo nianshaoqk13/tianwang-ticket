@@ -24,7 +24,7 @@ Page({
         myQty: i.quantity,
       }));
       this.setData({ items });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadData error:', e); } finally { this.setData({ loading: false }); }
   },
 
   increaseQty(e) {

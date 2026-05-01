@@ -19,7 +19,7 @@ Page({
       const status = this.data.activeTab === 0 ? 'PENDING' : '';
       const res = await app.request({ url: '/inventory/transfers', data: { status, pageSize: 50 } });
       this.setData({ list: res.data.list || [] });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadData error:', e); } finally { this.setData({ loading: false }); }
   },
 
   onTabChange(e) {

@@ -23,7 +23,7 @@ Page({
       } else if (this.data.selectedRegion) {
         this.loadProjects(this.data.selectedRegion.id);
       }
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadRegions error:', e); } finally { this.setData({ loading: false }); }
   },
 
   async selectRegion(region) {
@@ -40,7 +40,7 @@ Page({
     try {
       const res = await app.request({ url: '/device-categories/projects/' + regionId });
       this.setData({ projects: res.data || [] });
-    } catch(e) {}
+    } catch(e) { console.error('loadProjects error:', e); }
   },
 
   onAddRegion() { this.setData({ showAdd: true, addType: 'region', addName: '' }); },
@@ -63,7 +63,7 @@ Page({
       wx.showToast({ title: '添加成功', icon: 'success' });
       this.setData({ showAdd: false, addName: '' });
       this.loadRegions();
-    } catch(e) {}
+    } catch(e) { console.error('onAddConfirm error:', e); }
   },
 
   async onDelete(e) {
@@ -77,7 +77,7 @@ Page({
           await app.request({ url: '/device-categories/' + id, method: 'DELETE' });
           wx.showToast({ title: '已删除', icon: 'success' });
           this.loadRegions();
-        } catch(e) {}
+        } catch(e) { console.error('onDelete error:', e); }
       },
     });
   },

@@ -54,6 +54,16 @@
             <el-tag v-else :type="roleType(row.role)" size="small" effect="dark">{{ roleText(row.role) }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="管理区域" min-width="180">
+          <template #default="{ row }">
+            <template v-if="row.managedCategoryIds">
+              <el-tag v-for="cid in row.managedCategoryIds.split(',')" :key="cid" size="small" effect="plain" style="margin: 2px" v-if="cid">
+                {{ getCategoryName(cid) }}
+              </el-tag>
+            </template>
+            <span v-else style="color: #c0c4cc; font-size: 12px">全部</span>
+          </template>
+        </el-table-column>
         <el-table-column label="手机号" prop="phone" width="130" />
         <el-table-column label="部门" prop="department" width="120" />
         <el-table-column label="状态" prop="isActive" width="80">
@@ -65,9 +75,6 @@
         </el-table-column>
         <el-table-column label="工单数" width="80">
           <template #default="{ row }">{{ row._count?.assignedTickets || 0 }}</template>
-        </el-table-column>
-        <el-table-column label="创建时间" width="160">
-          <template #default="{ row }">{{ dayjs(row.createdAt).format('YYYY-MM-DD HH:mm') }}</template>
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
@@ -102,7 +109,7 @@
     <el-dialog
       v-model="modalVisible"
       :title="isEdit ? '编辑员工' : '新增员工'"
-      width="560px"
+      width="640px"
       :close-on-click-modal="false"
     >
       <el-form :model="form" :rules="rules" ref="formRef" label-width="90px">
@@ -152,6 +159,24 @@
             </el-form-item>
           </el-col>
         </el-row>
+
+        <!-- 管理区域/项目 -->
+        <el-form-item label="管理区域">
+          <el-select v-model="form.managedCategoryIds" multiple clearable collapse-tags collapse-tags-tooltip placeholder="不选则管理全部区域" style="width: 100%">
+            <el-option-group label="区域">
+              <el-option v-for="cat in allCategories" :key="cat.id" :label="cat.name" :value="cat.id" />
+            </el-option-group>
+            <el-option-group v-if="allChildCategories.length > 0" label="项目">
+              <el-option v-for="cat in allChildCategories" :key="cat.id" :label="cat.parentName + ' / ' + cat.name" :value="cat.id" />
+            </el-option-group>
+          </el-select>
+          <div style="font-size: 12px; color: #909399; margin-top: 4px">不选则可管理全部区域，选中后仅管理指定区域/项目</div>
+        </el-form-item>
+
+        <el-form-item label="链路确认" v-if="form.role === 'TECHNICIAN' || form.role === 'MANAGER'">
+          <el-switch v-model="form.canConfirmLink" />
+          <span style="font-size: 12px; color: #909399; margin-left: 8px">允许确认链路恢复</span>
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="modalVisible = false">取消</el-button>
@@ -162,8 +187,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
-import { userApi } from '@/api';
+import { ref, reactive, computed, onMounted } from 'vue';
+import { userApi, categoryApi, permissionsApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import dayjs from 'dayjs';
@@ -176,6 +201,8 @@ const modalVisible = ref(false);
 const isEdit = ref(false);
 const formRef = ref();
 const permGroups = ref<any[]>([]);
+const allCategories = ref<any[]>([]);
+const allChildCategories = ref<any[]>([]);
 let editId = '';
 
 const filters = reactive({ role: '', isActive: undefined as boolean | undefined, keyword: '' });
@@ -183,6 +210,8 @@ const pagination = reactive({ page: 1, pageSize: 20, total: 0 });
 const form = reactive({
   username: '', password: '', realName: '', phone: '',
   role: 'TECHNICIAN', department: '',
+  managedCategoryIds: [] as string[],
+  canConfirmLink: false,
 });
 
 const rules = {
@@ -195,6 +224,14 @@ const rules = {
 const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
 const getGroupName = (id: string) => { const g = permGroups.value.find((g: any) => g.id === id); return g ? g.name : ''; };
 const roleText = (r: string) => ({ ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' }[r] || r);
+
+function getCategoryName(id: string) {
+  const cat = allCategories.value.find(c => c.id === id);
+  if (cat) return cat.name;
+  const child = allChildCategories.value.find(c => c.id === id);
+  if (child) return child.parentName + '/' + child.name;
+  return id.slice(0, 8);
+}
 
 function onRoleChange() { /* unified role selector, no-op */ }
 
@@ -219,7 +256,7 @@ function resetFilters() {
 
 function showCreate() {
   isEdit.value = false;
-  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '' });
+  Object.assign(form, { username: '', password: '', realName: '', phone: '', role: 'TECHNICIAN', department: '', managedCategoryIds: [], canConfirmLink: false });
   formRef.value?.resetFields();
   modalVisible.value = true;
 }
@@ -227,9 +264,12 @@ function showCreate() {
 function showEdit(row: any) {
   isEdit.value = true;
   editId = row.id;
+  const catIds = row.managedCategoryIds ? row.managedCategoryIds.split(',').filter(Boolean) : [];
   Object.assign(form, {
     username: row.username, password: '', realName: row.realName,
-    phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '', canConfirmLink: row.canConfirmLink || false,
+    phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '',
+    managedCategoryIds: catIds,
+    canConfirmLink: row.canConfirmLink || false,
   });
   modalVisible.value = true;
 }
@@ -238,7 +278,6 @@ async function handleSave() {
   if (!isEdit.value) {
     await formRef.value?.validate();
   } else {
-    // 编辑时只验证非密码字段
     if (!form.username || !form.realName || !form.role) {
       return ElMessage.warning('请填写必填项');
     }
@@ -249,13 +288,16 @@ async function handleSave() {
     const isGroup = form.role.startsWith('group:');
     const actualRole = isGroup ? 'TECHNICIAN' : form.role;
     const actualGroup = isGroup ? form.role.replace('group:', '') : null;
+    const managedCategoryIdsStr = form.managedCategoryIds.length > 0 ? form.managedCategoryIds.join(',') : null;
+
     if (isEdit.value) {
       const data: any = { realName: form.realName, role: actualRole };
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
       if (form.password) data.password = form.password;
       data.permissionGroup = actualGroup;
-      data.canConfirmLink = editForm.value.canConfirmLink || false;
+      data.managedCategoryIds = managedCategoryIdsStr;
+      data.canConfirmLink = form.canConfirmLink || false;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
@@ -263,7 +305,8 @@ async function handleSave() {
       if (form.phone) data.phone = form.phone;
       if (form.department) data.department = form.department;
       data.permissionGroup = actualGroup;
-      data.canConfirmLink = editForm.value.canConfirmLink || false;
+      data.managedCategoryIds = managedCategoryIdsStr;
+      data.canConfirmLink = form.canConfirmLink || false;
       await userApi.create(data);
       ElMessage.success('创建成功');
     }
@@ -295,10 +338,31 @@ async function handleDelete(row: any) {
 
 async function loadGroups() {
   try {
-    const { permissionsApi } = await import('@/api');
     const res = await permissionsApi.getGroups();
     permGroups.value = res.data || [];
   } catch(e) {}
 }
-onMounted(() => { loadData(); loadGroups(); });
+
+async function loadCategories() {
+  try {
+    const res = await categoryApi.regions();
+    allCategories.value = res.data || [];
+    // Load all child categories
+    const children: any[] = [];
+    for (const region of (res.data || [])) {
+      if (region.children) {
+        for (const child of region.children) {
+          children.push({ ...child, parentName: region.name });
+        }
+      }
+    }
+    allChildCategories.value = children;
+  } catch(e) {}
+}
+
+onMounted(() => { loadData(); loadGroups(); loadCategories(); });
 </script>
+
+<style scoped>
+.card-container { margin-bottom: 0; }
+</style>

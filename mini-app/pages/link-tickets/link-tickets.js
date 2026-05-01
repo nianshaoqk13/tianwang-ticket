@@ -20,7 +20,7 @@ Page({
         createdAtStr: t.createdAt ? t.createdAt.replace('T',' ').slice(0,16) : '',
       }));
       this.setData({ tickets, stats: { total: tickets.length } });
-    } catch(e) {} finally { this.setData({ loading: false }); }
+    } catch(e) { console.error('loadTickets error:', e); } finally { this.setData({ loading: false }); }
   },
 
   onTicketTap(e) {
@@ -40,7 +40,7 @@ Page({
           await app.request({ url: '/tickets/' + id + '/confirm-link', method: 'POST' });
           wx.showToast({ title: '链路已恢复', icon: 'success' });
           this.loadTickets();
-        } catch(e) {}
+        } catch(e) { console.error('onConfirmLink error:', e); }
       },
     });
   },

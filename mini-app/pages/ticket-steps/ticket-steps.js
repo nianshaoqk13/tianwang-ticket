@@ -10,6 +10,7 @@ Page({
     submitting: false,
 
     step1Status: 'completed',
+    step1TypeLabel: '基础完成',
     step1Remark: '',
     step1Photos: [],
     step1BracketLength1: '',
@@ -17,8 +18,11 @@ Page({
     step1BracketLength3: '',
     step1FlangeType: '',
     step1BoxDirection: '',
+    step1PoleCircumference: '',
+    step1TypeOptions: ['基础完成', '壁挂', '抱杆'],
     flangeTypeOptions: ['90度双法兰', '180度双法兰', '270度三法兰'],
     boxDirectionOptions: ['90度', '180度'],
+    step2PowerTypeIdx: 0,
 
     step2CableMeters: '',
     step2PowerType: '',
@@ -55,7 +59,6 @@ Page({
       global: true,
       family: 'TianWangFont',
       source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
-      success: () => { console.log('[WM] Font loaded OK'); },
       fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
     });
 
@@ -71,18 +74,18 @@ Page({
   },
 
   _saveStepPhotos(stepField) {
-    try { wx.setStorageSync('pending_step_' + this.data.ticketId + '_' + stepField, this.data[stepField]); } catch(e) {}
+    try { wx.setStorageSync('pending_step_' + this.data.ticketId + '_' + stepField, this.data[stepField]); } catch(e) { console.error('saveStepPhotos error:', e); }
   },
   _loadSavedStepPhotos(stepField) {
     try {
       const saved = wx.getStorageSync('pending_step_' + this.data.ticketId + '_' + stepField);
       if (Array.isArray(saved) && saved.length > 0) return saved;
-    } catch(e) {}
+    } catch(e) { console.error('loadSavedStepPhotos error:', e); }
     return null;
   },
   _clearStepPhotos(stepField) {
     this._cleanStepTempFiles(stepField);
-    try { wx.removeStorageSync('pending_step_' + this.data.ticketId + '_' + stepField); } catch(e) {}
+    try { wx.removeStorageSync('pending_step_' + this.data.ticketId + '_' + stepField); } catch(e) { console.error('clearStepPhotos error:', e); }
   },
 
   _requestCameraAuth() {
@@ -103,7 +106,6 @@ Page({
   // 预加载位置信息（页面级缓存）
   _cachedWmInfo: null,
   _loadingLocation: false,
-
 
   _loadLocationInfo(deviceName) {
     if (this._loadingLocation) return;
@@ -147,10 +149,8 @@ Page({
   async loadTicket() {
     this.setData({ loading: true });
     try {
-      console.log('[loadTicket] ticketId=', this.data.ticketId);
       const res = await app.request({ url: '/tickets/' + this.data.ticketId });
       const t = res.data;
-      console.log('[loadTicket] currentStep=', t.currentStep, 'step1Status=', t.step1Status, 'step1Remark=', t.step1Remark);
       const safeParse = (v) => {
         if (!v) return [];
         if (Array.isArray(v)) return v;
@@ -194,7 +194,7 @@ Page({
       // 预加载位置信息
       const devName = t.device ? (t.device.name || t.device.code || '') : '';
       this._loadLocationInfo(devName);
-    } catch(e) {} finally {
+    } catch(e) { console.error('loadTicket error:', e); } finally {
       this.setData({ loading: false });
     }
   },
@@ -228,7 +228,6 @@ Page({
             if (w < 10 || h < 10) { console.warn('[WM] Image too small:', w, h); resolve(filePath); return; }
             canvas.width = w;
             canvas.height = h;
-            console.log('[WM] canvas:', w, 'x', h, 'font:', fontSize + 'px');
             ctx.drawImage(img, 0, 0, w, h);
 
             // 水印信息
@@ -260,7 +259,6 @@ Page({
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
             for (let line of lines) { if (typeof line !== 'string') line = String(line);
-              console.log('[WM] line:', JSON.stringify(line), 'font:', ctx.font);
               ctx.fillText(line, padding, y);
               y += Math.round(fontSize * 1.4);
             }
@@ -367,7 +365,7 @@ Page({
           if (wm !== photos[i]) {
             photos[i] = wm;
           }
-        } catch (err) {}
+        } catch(err) { console.error('Error:', err); }
       }
       this.setData({ [stepField]: [...photos] });
       this._saveStepPhotos(stepField);
@@ -394,7 +392,7 @@ Page({
   // 清理临时文件
   _cleanTempFile(path) {
     if (!path) return;
-    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) { console.error('Error:', e); }
   },
   _cleanStepTempFiles(stepField) {
     for (const p of (this.data[stepField] || [])) this._cleanTempFile(p);
@@ -406,14 +404,19 @@ Page({
   },
 
   onPowerTypeChange(e) {
-    this.setData({ step2PowerType: this.data.powerTypeOptions[e.detail.value].value });
+    const idx = Number(e.detail.value);
+    this.setData({ step2PowerTypeIdx: idx, step2PowerType: this.data.powerTypeOptions[idx].value });
   },
 
-  onStep1StatusChange(e) {
-    const options = ['completed', 'skipped'];
-    this.setData({ step1Status: options[e.detail.value] });
+  onStep1TypeChange(e) {
+    const idx = Number(e.detail.value);
+    const types = ['completed', 'bigua', 'baogan'];
+    const labels = this.data.step1TypeOptions;
+    this.setData({
+      step1Status: types[idx],
+      step1TypeLabel: labels[idx],
+    });
   },
-
 
   onFlangeTypeChange(e) {
     this.setData({ step1FlangeType: this.data.flangeTypeOptions[e.detail.value] });
@@ -483,7 +486,7 @@ Page({
             try {
               const d = JSON.parse(res.data);
               if (d.data && Array.isArray(d.data)) { urls.push(...d.data); }
-            } catch(e) {}
+            } catch(e) { console.error('Error:', e); }
             done++;
             if (done === total) { if (urls.length > 0) resolve(urls); else reject(new Error('照片上传失败')); }
           },
@@ -498,13 +501,9 @@ Page({
 
   // ========== 提交各步骤 ==========
   async submitStep(e) {
-    const step = e.currentTarget.dataset.step;
-    console.log('[submitStep] step=', step, 'type=', typeof step, 'editStep=', this.data.editStep);
+    const step = Number(e.currentTarget.dataset.step);
     let data = {};
     const isEdit = !!this.data.editStep;
-    console.log('[submitStep] isEdit=', isEdit, 'currentStep=', this.data.currentStep);
-    console.log('[submitStep] step1Status=', this.data.step1Status, 'step1Photos=', JSON.stringify(this.data.step1Photos));
-    console.log('[submitStep] step1Remark=', this.data.step1Remark, 'step1BracketLength1=', this.data.step1BracketLength1);
 
     // 编辑模式：只上传新拍照（本地文件），已有的URL跳过
     const filterNewPhotos = (photos) => {
@@ -515,18 +514,25 @@ Page({
     switch(step) {
       case 1: {
         let u1 = [];
-        if (this.data.step1Status !== 'skipped') {
-          if (isEdit) {
-            const newPhotos = filterNewPhotos(this.data.step1Photos);
-            if (newPhotos.length > 0) u1 = await this.uploadPhotos(newPhotos);
-          } else {
-            // 新建模式：有照片就上传，没照片也允许提交（可只填信息）
-            if (this.data.step1Photos.length > 0) {
-              u1 = await this.uploadPhotos(this.data.step1Photos);
-            }
+        if (isEdit) {
+          const newPhotos = filterNewPhotos(this.data.step1Photos);
+          if (newPhotos.length > 0) u1 = await this.uploadPhotos(newPhotos);
+        } else {
+          if (this.data.step1Photos.length > 0) {
+            u1 = await this.uploadPhotos(this.data.step1Photos);
           }
         }
-        data = { status: this.data.step1Status || 'completed', remark: this.data.step1Remark || '', bracketLength1: this.data.step1BracketLength1 || '', bracketLength2: this.data.step1BracketLength2 || '', bracketLength3: this.data.step1BracketLength3 || '', flangeType: this.data.step1FlangeType || '', boxDirection: this.data.step1BoxDirection || '' };
+        const step1Type = this.data.step1Status || 'completed';
+        data = { status: step1Type, remark: this.data.step1Remark || '' };
+        if (step1Type === 'completed') {
+          data.bracketLength1 = this.data.step1BracketLength1 || '';
+          data.bracketLength2 = this.data.step1BracketLength2 || '';
+          data.bracketLength3 = this.data.step1BracketLength3 || '';
+          data.flangeType = this.data.step1FlangeType || '';
+          data.boxDirection = this.data.step1BoxDirection || '';
+        } else if (step1Type === 'baogan') {
+          data.bracketLength1 = this.data.step1PoleCircumference || '';
+        }
         if (u1.length > 0) data.photos = u1;
         break;
       }
@@ -596,10 +602,6 @@ Page({
         break;
       }
     }
-
-    console.log('[submitStep] final data=', JSON.stringify(data));
-    console.log('[submitStep] data keys:', Object.keys(data).join(','));
-    console.log('[submitStep] ticketId=', this.data.ticketId);
 
     // 前端空数据校验
     if (!data || Object.keys(data).length === 0) {

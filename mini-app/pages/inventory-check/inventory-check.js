@@ -34,6 +34,7 @@ Page({
       this.updateStats();
       this._refreshFiltered();
     } catch(e) {
+      console.error('loadData error:', e);
       this.setData({ loading: false });
     }
   },

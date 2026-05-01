@@ -9,11 +9,11 @@
 
   <scroll-view scroll-x class="filter-scroll" enhanced show-scrollbar="{{false}}">
     <view class="filter-list">
-      <view class="fc {{filterStatus===''?'fc-active':''}}" bindtap="onFilter" data-status="">全部</view>
-      <view class="fc {{filterStatus==='ONLINE'?'fc-active':''}}" bindtap="onFilter" data-status="ONLINE">🟢 在线</view>
-      <view class="fc {{filterStatus==='OFFLINE'?'fc-active':''}}" bindtap="onFilter" data-status="OFFLINE">⚫ 待新建</view>
-      <view class="fc {{filterStatus==='FAULT'?'fc-active':''}}" bindtap="onFilter" data-status="FAULT">🔴 故障</view>
-      <view class="fc {{filterStatus==='MAINTENANCE'?'fc-active':''}}" bindtap="onFilter" data-status="MAINTENANCE">🟡 维护</view>
+      <view class="fc {{filters.status===''?'fc-active':''}}" bindtap="onFilter" data-status="">全部</view>
+      <view class="fc {{filters.status==='ONLINE'?'fc-active':''}}" bindtap="onFilter" data-status="ONLINE">🟢 在线</view>
+      <view class="fc {{filters.status==='OFFLINE'?'fc-active':''}}" bindtap="onFilter" data-status="OFFLINE">⚫ 待新建</view>
+      <view class="fc {{filters.status==='FAULT'?'fc-active':''}}" bindtap="onFilter" data-status="FAULT">🔴 故障</view>
+      <view class="fc {{filters.status==='MAINTENANCE'?'fc-active':''}}" bindtap="onFilter" data-status="MAINTENANCE">🟡 维护</view>
     </view>
   </scroll-view>
 

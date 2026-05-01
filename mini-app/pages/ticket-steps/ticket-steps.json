@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "建设步骤"
+  "navigationBarTitleText": "建设步骤",
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

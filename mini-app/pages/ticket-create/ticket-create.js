@@ -64,7 +64,7 @@ Page({
       const res = await app.request({ url: '/users', data: { pageSize: 100 } });
       const users = (res.data.list || []).filter(u => u.isActive !== false);
       this.setData({ users });
-    } catch(e) {}
+    } catch(e) { console.error('_loadUsers error:', e); }
   },
 
   onAssigneeChange(e) {
@@ -132,7 +132,7 @@ Page({
     try {
       const res = await app.request({ url: '/devices/search', data: { keyword } });
       this.setData({ searchResults: res.data || [] });
-    } catch(e) {}
+    } catch(e) { console.error('searchDevices error:', e); }
   },
 
   onSelectDevice(e) {
@@ -268,7 +268,7 @@ Page({
       const baseIdx = photos.length;
       for (const f of res.tempFiles) photos.push(f.tempFilePath);
       this.setData({ photos });
-      for (let i = baseIdx; i < photos.length; i++) { try { const wm = await this.addWatermark(photos[i]); if (wm !== photos[i]) photos[i] = wm; } catch(err) {} }
+      for (let i = baseIdx; i < photos.length; i++) { try { const wm = await this.addWatermark(photos[i]); if (wm !== photos[i]) photos[i] = wm; } catch(err) { console.error('Error:', err); } }
       this.setData({ photos: [...photos] });
     } catch(e) { if (e.errMsg && e.errMsg.indexOf('cancel') === -1) wx.showToast({ title: '拍照失败', icon: 'none' }); }
   },
@@ -279,7 +279,7 @@ Page({
   // 清理临时文件
   _cleanTempFile(path) {
     if (!path) return;
-    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) {}
+    try { wx.getFileSystemManager().unlink({ filePath: path, fail: () => {} }); } catch(e) { console.error('Error:', e); }
   },
   _cleanAllTempFiles() {
     for (const p of this.data.photos) this._cleanTempFile(p);
@@ -303,9 +303,7 @@ Page({
 
   async handleSubmit() {
     const { title, description } = this.data.form;
-    console.log('[handleSubmit] form=', JSON.stringify(this.data.form));
-    console.log('[handleSubmit] photos=', this.data.photos.length);
-    if (!title) { wx.showToast({ title: '请输入工单标题', icon: 'none' }); return; }
+            if (!title) { wx.showToast({ title: '请输入工单标题', icon: 'none' }); return; }
     if (!description && this.data.form.type !== 'NEW_BUILD') { wx.showToast({ title: '请输入问题描述', icon: 'none' }); return; }
     this.setData({ submitting: true });
     try {
@@ -395,8 +393,6 @@ Page({
           suggestedAssigneeName: s.suggestedAssignee.realName || s.suggestedAssignee.username,
         });
       }
-    } catch(e) {
-      // 静默失败
-    }
+    } catch(e) { console.error('Error:', e); }
   }
 });

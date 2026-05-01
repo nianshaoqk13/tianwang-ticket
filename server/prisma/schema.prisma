@@ -46,6 +46,7 @@ model User {
   expenseCreator ExpenseClaim[] @relation("ExpenseCreator")
   expenseApprover ExpenseClaim[] @relation("ExpenseApprover")
   permissionGroup String?              @map("permission_group")
+  managedCategoryIds String?           @map("managed_category_ids") // 逗号分隔的 categoryId
   lastLat         Float?               @map("last_lat")
   lastLng         Float?               @map("last_lng")
   lastLocationAt  DateTime?            @map("last_location_at")

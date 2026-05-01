@@ -43,8 +43,15 @@ export class ReportsController {
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
     @Query('solutionCategory') solutionCategory?: string,
+    @Query('status') status?: string,
+    @Query('type') type?: string,
+    @Query('priority') priority?: string,
+    @Query('keyword') keyword?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('assigneeId') assigneeId?: string,
   ) {
-    const csv = await this.reportsService.exportTicketsCsv(range, startDate, endDate, solutionCategory);
+    const filters = { status, type, priority, keyword, categoryId, assigneeId };
+    const csv = await this.reportsService.exportTicketsCsv(range, startDate, endDate, solutionCategory, filters);
     const filename = '工单报表_' + dayjs().format('YYYYMMDDHHmm') + '.csv';
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(filename));

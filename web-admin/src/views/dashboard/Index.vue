@@ -47,6 +47,36 @@
       </div>
     </div>
 
+    <!-- 今日建设步骤完成 -->
+    <div class="steps-strip" v-if="todaySteps.total > 0">
+      <div class="steps-title">🏗️ 今日建设进度</div>
+      <div class="steps-items">
+        <div class="step-item">
+          <div class="step-dot step-dot-1"></div>
+          <span class="step-label">基础</span>
+          <span class="step-count">{{ todaySteps.step1 }}</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+          <div class="step-dot step-dot-2"></div>
+          <span class="step-label">放线</span>
+          <span class="step-count">{{ todaySteps.step2 }}</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+          <div class="step-dot step-dot-3"></div>
+          <span class="step-label">立杆</span>
+          <span class="step-count">{{ todaySteps.step3 }}</span>
+        </div>
+        <div class="step-arrow">→</div>
+        <div class="step-item">
+          <div class="step-dot step-dot-4"></div>
+          <span class="step-label">安装调试</span>
+          <span class="step-count">{{ todaySteps.step4 }}</span>
+        </div>
+      </div>
+    </div>
+
     <!-- Stats cards - row 1 -->
     <div class="stats-row">
       <div class="stat-card stat-card-active" @click="$router.push('/tickets/list')">

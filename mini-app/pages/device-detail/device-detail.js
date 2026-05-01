@@ -36,7 +36,6 @@ Page({
         if (res && res[0] && res[0].node) {
           this._wmCanvas = res[0].node;
           this._wmCtx = this._wmCanvas.getContext('2d');
-          console.log('[WM] Canvas 预热成功');
         } else {
           console.warn('[WM] Canvas 预热失败，将在拍照时重试');
         }
@@ -155,17 +154,17 @@ Page({
   _savePendingPhoto(type) {
     const val = type === 'reference' ? this.data.device?.referencePhoto : this.data.device?.powerPhoto;
     if (val && !val.startsWith('wxfile://')) return; // Already a server URL, no need to save
-    try { wx.setStorageSync('pending_device_photo_' + this.deviceId + '_' + type, val || ''); } catch(e) {}
+    try { wx.setStorageSync('pending_device_photo_' + this.deviceId + '_' + type, val || ''); } catch(e) { console.error('Error:', e); }
   },
   _loadPendingPhoto(type) {
     try {
       const saved = wx.getStorageSync('pending_device_photo_' + this.deviceId + '_' + type);
       if (saved) return saved;
-    } catch(e) {}
+    } catch(e) { console.error('Error:', e); }
     return null;
   },
   _clearPendingPhoto(type) {
-    try { wx.removeStorageSync('pending_device_photo_' + this.deviceId + '_' + type); } catch(e) {}
+    try { wx.removeStorageSync('pending_device_photo_' + this.deviceId + '_' + type); } catch(e) { console.error('Error:', e); }
   },
 
   _loadLocationInfo() {
@@ -248,7 +247,6 @@ Page({
               fileType: 'jpg',
               quality: 0.85,
               success: r => {
-                console.log('[WM] 水印生成成功');
                 resolve(r.tempFilePath);
               },
               fail: (err) => {
@@ -272,7 +270,6 @@ Page({
         doWatermark(canvas, ctx);
       } else {
         // 预热失败，重新获取
-        console.log('[WM] 重新获取 Canvas 节点');
         const query = wx.createSelectorQuery();
         query.select('#wm-canvas').fields({ node: true, size: true }).exec((res) => {
           if (res && res[0] && res[0].node) {
