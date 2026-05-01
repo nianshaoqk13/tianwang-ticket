@@ -655,6 +655,16 @@ export class TicketsService {
     const isEdit = step < ticket.currentStep;
     if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
 
+    // 编辑模式：拒绝完全空数据（防止覆盖已有数据）
+    if (isEdit) {
+      const hasAny = data.status || data.remark || data.photos?.length ||
+        data.bracketLength1 || data.bracketLength2 || data.bracketLength3 ||
+        data.flangeType || data.boxDirection || data.cableMeters || data.powerType ||
+        data.meterNo || data.contactName || data.contactPhone || data.poleType ||
+        data.poleCircumference || data.armLength || data.ipAddress;
+      if (!hasAny) throw new Error('没有需要更新的数据');
+    }
+
     this.logger.log(`[completeStep] isEdit=${isEdit}, currentStep=${ticket.currentStep}, data.status=${data.status}, data.remark=${data.remark}`);
 
     const now = new Date();
@@ -662,18 +672,19 @@ export class TicketsService {
 
     switch (step) {
       case 1:
-        updateData.step1Status = data.status; // completed 或 skipped
-        updateData.step1Remark = data.remark || '';
-        updateData.step1BracketLength1 = data.bracketLength1 ? parseFloat(data.bracketLength1) : null;
-        updateData.step1BracketLength2 = data.bracketLength2 ? parseFloat(data.bracketLength2) : null;
-        updateData.step1BracketLength3 = data.bracketLength3 ? parseFloat(data.bracketLength3) : null;
-        updateData.step1FlangeType = data.flangeType || null;
-        updateData.step1BoxDirection = data.boxDirection || null;
+        // 编辑模式：只更新有值的字段，空值保留原数据
+        if (!isEdit || data.status) updateData.step1Status = data.status || 'completed';
+        if (!isEdit || data.remark !== undefined) updateData.step1Remark = data.remark || '';
+        if (!isEdit || data.bracketLength1) updateData.step1BracketLength1 = data.bracketLength1 ? parseFloat(data.bracketLength1) : (isEdit ? undefined : null);
+        if (!isEdit || data.bracketLength2) updateData.step1BracketLength2 = data.bracketLength2 ? parseFloat(data.bracketLength2) : (isEdit ? undefined : null);
+        if (!isEdit || data.bracketLength3) updateData.step1BracketLength3 = data.bracketLength3 ? parseFloat(data.bracketLength3) : (isEdit ? undefined : null);
+        if (!isEdit || data.flangeType) updateData.step1FlangeType = data.flangeType || (isEdit ? undefined : null);
+        if (!isEdit || data.boxDirection) updateData.step1BoxDirection = data.boxDirection || (isEdit ? undefined : null);
         // 编辑模式：合并照片（保留旧的+追加新的）
-        if (isEdit && data.photos) {
+        if (isEdit && data.photos && data.photos.length > 0) {
           const oldPhotos = ticket.step1Photos ? JSON.parse(ticket.step1Photos) : [];
           updateData.step1Photos = JSON.stringify([...oldPhotos, ...data.photos]);
-        } else {
+        } else if (!isEdit) {
           updateData.step1Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
         updateData.step1At = now;
@@ -685,16 +696,16 @@ export class TicketsService {
 
       case 2:
         updateData.step2Status = 'completed';
-        updateData.step2CableMeters = data.cableMeters ? parseFloat(data.cableMeters) : null;
-        updateData.step2PowerType = data.powerType;
-        updateData.step2MeterNo = data.meterNo || null;
-        updateData.step2ContactName = data.contactName || null;
-        updateData.step2ContactPhone = data.contactPhone || null;
-        updateData.step2Remark = data.remark || '';
-        if (isEdit && data.photos) {
+        if (!isEdit || data.cableMeters) updateData.step2CableMeters = data.cableMeters ? parseFloat(data.cableMeters) : (isEdit ? undefined : null);
+        if (!isEdit || data.powerType) updateData.step2PowerType = data.powerType;
+        if (!isEdit || data.meterNo) updateData.step2MeterNo = data.meterNo || (isEdit ? undefined : null);
+        if (!isEdit || data.contactName) updateData.step2ContactName = data.contactName || (isEdit ? undefined : null);
+        if (!isEdit || data.contactPhone) updateData.step2ContactPhone = data.contactPhone || (isEdit ? undefined : null);
+        if (!isEdit || data.remark !== undefined) updateData.step2Remark = data.remark || '';
+        if (isEdit && data.photos && data.photos.length > 0) {
           const oldPhotos = ticket.step2Photos ? JSON.parse(ticket.step2Photos) : [];
           updateData.step2Photos = JSON.stringify([...oldPhotos, ...data.photos]);
-        } else {
+        } else if (!isEdit) {
           updateData.step2Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
         updateData.step2At = now;
@@ -705,30 +716,29 @@ export class TicketsService {
 
         // 同步到设备详情
         if (ticket.deviceId) {
-          await this.prisma.device.update({
-            where: { id: ticket.deviceId },
-            data: {
-              cableMeters: data.cableMeters ? parseFloat(data.cableMeters) : undefined,
-              powerType: data.powerType,
-              meterNo: data.meterNo,
-              contactName: data.contactName,
-              contactPhone: data.contactPhone,
-              powerPhoto: (data.photos && data.photos.length > 0) ? data.photos[0] : undefined,
-            },
-          });
+          const deviceData: any = {};
+          if (data.cableMeters) deviceData.cableMeters = parseFloat(data.cableMeters);
+          if (data.powerType) deviceData.powerType = data.powerType;
+          if (data.meterNo) deviceData.meterNo = data.meterNo;
+          if (data.contactName) deviceData.contactName = data.contactName;
+          if (data.contactPhone) deviceData.contactPhone = data.contactPhone;
+          if (data.photos && data.photos.length > 0) deviceData.powerPhoto = data.photos[0];
+          if (Object.keys(deviceData).length > 0) {
+            await this.prisma.device.update({ where: { id: ticket.deviceId }, data: deviceData });
+          }
         }
         break;
 
       case 3:
-        updateData.step3Status = data.status; // completed 或 skipped
-        updateData.step3Remark = data.remark || '';
-        updateData.step3PoleType = data.poleType || null;
-        updateData.step3PoleCircumference = data.poleCircumference ? parseFloat(data.poleCircumference) : null;
-        updateData.step3ArmLength = data.armLength ? parseFloat(data.armLength) : null;
-        if (isEdit && data.photos) {
+        if (!isEdit || data.status) updateData.step3Status = data.status || 'completed';
+        if (!isEdit || data.remark !== undefined) updateData.step3Remark = data.remark || '';
+        if (!isEdit || data.poleType) updateData.step3PoleType = data.poleType || (isEdit ? undefined : null);
+        if (!isEdit || data.poleCircumference) updateData.step3PoleCircumference = data.poleCircumference ? parseFloat(data.poleCircumference) : (isEdit ? undefined : null);
+        if (!isEdit || data.armLength) updateData.step3ArmLength = data.armLength ? parseFloat(data.armLength) : (isEdit ? undefined : null);
+        if (isEdit && data.photos && data.photos.length > 0) {
           const oldPhotos = ticket.step3Photos ? JSON.parse(ticket.step3Photos) : [];
           updateData.step3Photos = JSON.stringify([...oldPhotos, ...data.photos]);
-        } else {
+        } else if (!isEdit) {
           updateData.step3Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
         updateData.step3At = now;
@@ -747,11 +757,11 @@ export class TicketsService {
 
       case 4:
         updateData.step4Status = 'completed';
-        updateData.step4IpAddress = data.ipAddress;
-        if (isEdit && data.photos) {
+        if (!isEdit || data.ipAddress) updateData.step4IpAddress = data.ipAddress;
+        if (isEdit && data.photos && data.photos.length > 0) {
           const oldPhotos = ticket.step4Photos ? JSON.parse(ticket.step4Photos) : [];
           updateData.step4Photos = JSON.stringify([...oldPhotos, ...data.photos]);
-        } else {
+        } else if (!isEdit) {
           updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
         updateData.step4At = now;

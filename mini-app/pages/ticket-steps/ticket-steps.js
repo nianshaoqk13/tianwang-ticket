@@ -440,8 +440,9 @@ Page({
     const cs = this.data.currentStep;
     // 只能编辑已完成的步骤（step < currentStep）或当前步骤
     if (step < cs || (cs === 0)) {
-      // 已完成步骤 → 进入补拍模式
+      // 已完成步骤 → 进入补拍模式，重新加载数据确保表单有值
       this.setData({ editStep: step });
+      this.loadTicket();
     }
     // 当前步骤不需要 editStep，直接显示表单
   },
@@ -519,7 +520,9 @@ Page({
             u1 = await this.uploadPhotos(this.data.step1Photos);
           }
         }
-        data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1, bracketLength1: this.data.step1BracketLength1, bracketLength2: this.data.step1BracketLength2, bracketLength3: this.data.step1BracketLength3, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
+        data = { status: this.data.step1Status, remark: this.data.step1Remark, bracketLength1: this.data.step1BracketLength1, bracketLength2: this.data.step1BracketLength2, bracketLength3: this.data.step1BracketLength3, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
+        // 只有实际有照片时才加 photos 字段
+        if (u1.length > 0) data.photos = u1;
         break;
       }
       case 2: {
@@ -544,8 +547,9 @@ Page({
         data = {
           cableMeters: this.data.step2CableMeters, powerType: this.data.step2PowerType,
           meterNo: this.data.step2MeterNo, contactName: this.data.step2ContactName,
-          contactPhone: this.data.step2ContactPhone, remark: this.data.step2Remark, photos: u2,
+          contactPhone: this.data.step2ContactPhone, remark: this.data.step2Remark,
         };
+        if (u2.length > 0) data.photos = u2;
         break;
       }
       case 3: {
@@ -561,12 +565,12 @@ Page({
         }
         data = {
           status: this.data.step3Status,
-          photos: u3,
           poleType: this.data.poleType,
           poleCircumference: this.data.step3PoleCircumference || null,
           armLength: this.data.step3ArmLength || null,
           remark: this.data.step3Remark || '',
         };
+        if (u3.length > 0) data.photos = u3;
         break;
       }
       case 4: {
@@ -581,7 +585,8 @@ Page({
         } else {
           u4 = await this.uploadPhotos(this.data.step4Photos);
         }
-        data = { ipAddress: this.data.step4IpAddress, photos: u4 };
+        data = { ipAddress: this.data.step4IpAddress };
+        if (u4.length > 0) data.photos = u4;
         break;
       }
     }
@@ -595,8 +600,19 @@ Page({
       wx.showToast({ title: '表单数据为空，请返回后重新进入', icon: 'none', duration: 3000 });
       return;
     }
-    // 编辑模式（补拍）可以只有照片
-    if (!isEdit) {
+    // 编辑模式（补拍）：至少要有新照片
+    if (isEdit) {
+      const hasNewPhotos = data.photos && data.photos.length > 0;
+      const hasAnyField = Object.keys(data).some(k => {
+        if (k === 'photos' || k === 'status') return false;
+        return data[k] && String(data[k]).trim();
+      });
+      if (!hasNewPhotos && !hasAnyField) {
+        wx.showToast({ title: '没有需要保存的修改', icon: 'none', duration: 3000 });
+        return;
+      }
+    } else {
+      // 新建模式：至少有备注、照片或任意字段
       const hasRemark = data.remark && data.remark.trim();
       const hasPhotos = data.photos && data.photos.length > 0;
       const hasAnyField = Object.keys(data).some(k => {
