@@ -96,9 +96,9 @@ export const logApi = {
 export const inventoryApi = {
   items: (p?: any) => apiGet('/inventory/items', p),
   // 导出
-  exportTransactions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/transactions/export' + (q ? '?' + q : ''), '_blank'); },
-  exportRequisitions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/requisitions/export' + (q ? '?' + q : ''), '_blank'); },
-  exportTransfers: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); window.open('/api/inventory/transfers/export' + (q ? '?' + q : ''), '_blank'); },
+  exportTransactions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); fetch('/api/inventory/transactions/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='库存流水.csv';a.click();URL.revokeObjectURL(u);}}); },
+  exportRequisitions: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); fetch('/api/inventory/requisitions/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='领用记录.csv';a.click();URL.revokeObjectURL(u);}}); },
+  exportTransfers: (p?: any) => { const q = new URLSearchParams(p || {}).toString(); fetch('/api/inventory/transfers/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='调拨记录.csv';a.click();URL.revokeObjectURL(u);}}); },
   getItem: (id: string) => apiGet(`/inventory/items/${id}`),
   createItem: (d: any) => apiPost('/inventory/items', d),
   updateItem: (id: string, d: any) => apiPut(`/inventory/items/${id}`, d),
@@ -140,7 +140,7 @@ export const permissionsApi = {
 
 export const expenseApi = {
   list: (params?: any) => apiGet('/expenses', params),
-  exportCsv: (params?: any) => { const q = new URLSearchParams(params || {}).toString(); window.open('/api/expenses/export' + (q ? '?' + q : ''), '_blank'); },
+  exportCsv: (params?: any) => { const q = new URLSearchParams(params || {}).toString(); fetch('/api/expenses/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='报销记录.csv';a.click();URL.revokeObjectURL(u);}}); },
   detail: (id: string) => apiGet('/expenses/' + id),
   create: (data: any) => apiPost('/expenses', data),
   update: (id: string, data: any) => apiPut('/expenses/' + id, data),

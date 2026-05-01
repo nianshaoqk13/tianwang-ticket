@@ -216,7 +216,7 @@ function renderCharts() {
   });
 }
 
-function exportReport() {
+async function exportReport() {
   const params: any = {};
   if (customMode.value && customDates.value) {
     params.range = 'custom';
@@ -226,7 +226,13 @@ function exportReport() {
     params.range = activeRange.value;
   }
   const query = new URLSearchParams(params).toString();
-  window.open('/api/reports/employees/export?' + query, '_blank');
+  try {
+    const res = await fetch('/api/reports/employees/export?' + query, { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } });
+    if (res.status === 401) { localStorage.removeItem('token'); localStorage.removeItem('user'); window.location.href = '/login'; return; }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = '员工报表.csv'; a.click(); URL.revokeObjectURL(url);
+  } catch (e) { console.error(e); }
 }
 
 watch(customDates, (val) => {

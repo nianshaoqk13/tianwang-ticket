@@ -197,7 +197,7 @@ export class DevicesService {
       return result;
     }
 
-    return this.prisma.device.findMany({
+    const devices = await this.prisma.device.findMany({
       where,
       select: {
         id: true, code: true, name: true, type: true, location: true, status: true,
@@ -216,6 +216,13 @@ export class DevicesService {
         },
       },
     });
+    // 扁平化 currentStep（与 lightweight 模式一致）
+    for (const d of devices as any[]) {
+      if (d.tickets && d.tickets.length > 0) {
+        d.currentStep = d.tickets[0].currentStep;
+      }
+    }
+    return devices;
   }
 
   async search(keyword: string) {

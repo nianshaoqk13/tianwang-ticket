@@ -134,21 +134,46 @@
       </el-steps>
 
       <!-- 步骤详情 -->
-      <el-row :gutter="16" v-if="ticket.step1BracketLength1 || ticket.step1BracketLength2 || ticket.step1BracketLength3 || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress">
-        <el-col :span="4" v-if="ticket.step1BracketLength1"><el-statistic title="支臂1长度" :value="ticket.step1BracketLength1 + 'm'" /></el-col>
-        <el-col :span="4" v-if="ticket.step1BracketLength2"><el-statistic title="支臂2长度" :value="ticket.step1BracketLength2 + 'm'" /></el-col>
-        <el-col :span="4" v-if="ticket.step1BracketLength3"><el-statistic title="支臂3长度" :value="ticket.step1BracketLength3 + 'm'" /></el-col>
-        <el-col :span="6" v-if="ticket.step1FlangeType"><el-statistic title="法兰类型" :value="ticket.step1FlangeType" /></el-col>
-        <el-col :span="6" v-if="ticket.step1BoxDirection"><el-statistic title="箱子方向" :value="ticket.step1BoxDirection" /></el-col>
-      </el-row>
-      <el-row :gutter="16" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step4IpAddress" style="margin-top: 8px">
-        <el-col :span="6" v-if="ticket.step2CableMeters"><el-statistic title="放线(米)" :value="ticket.step2CableMeters" /></el-col>
-        <el-col :span="6" v-if="ticket.step2PowerType">
-          <div style="text-align: center; padding: 10px 0"><div style="color: #909399; font-size: 12px">搭电方式</div><div style="font-size: 20px; margin-top: 4px">{{ ticket.step2PowerType === 'open_meter' ? '开表' : ticket.step2PowerType === 'negotiate' ? '协商用电' : '其他' }}</div></div>
-        </el-col>
-        <el-col :span="6" v-if="ticket.step2MeterNo"><el-statistic title="表号" :value="ticket.step2MeterNo" /></el-col>
-        <el-col :span="6" v-if="ticket.step4IpAddress"><el-statistic title="IP地址" :value="ticket.step4IpAddress" /></el-col>
-      </el-row>
+      <div class="step-details" v-if="ticket.step1BracketLength1 || ticket.step1BracketLength2 || ticket.step1BracketLength3 || ticket.step1FlangeType || ticket.step1BoxDirection || ticket.step2CableMeters || ticket.step2PowerType || ticket.step3PoleType || ticket.step4IpAddress">
+        <!-- 步骤1：基础 -->
+        <div class="step-block" v-if="ticket.step1BracketLength1 || ticket.step1BracketLength2 || ticket.step1BracketLength3 || ticket.step1FlangeType || ticket.step1BoxDirection">
+          <div class="step-block-title">基础信息</div>
+          <div class="step-grid">
+            <div class="step-item" v-if="ticket.step1BracketLength1"><span class="step-label">支臂1</span><span class="step-value">{{ ticket.step1BracketLength1 }}m</span></div>
+            <div class="step-item" v-if="ticket.step1BracketLength2"><span class="step-label">支臂2</span><span class="step-value">{{ ticket.step1BracketLength2 }}m</span></div>
+            <div class="step-item" v-if="ticket.step1BracketLength3"><span class="step-label">支臂3</span><span class="step-value">{{ ticket.step1BracketLength3 }}m</span></div>
+            <div class="step-item" v-if="ticket.step1FlangeType"><span class="step-label">法兰类型</span><span class="step-value">{{ ticket.step1FlangeType }}</span></div>
+            <div class="step-item" v-if="ticket.step1BoxDirection"><span class="step-label">箱子方向</span><span class="step-value">{{ ticket.step1BoxDirection }}</span></div>
+          </div>
+        </div>
+        <!-- 步骤2：放线 -->
+        <div class="step-block" v-if="ticket.step2CableMeters || ticket.step2PowerType || ticket.step2MeterNo || ticket.step2ContactName">
+          <div class="step-block-title">放线信息</div>
+          <div class="step-grid">
+            <div class="step-item" v-if="ticket.step2CableMeters"><span class="step-label">放线米数</span><span class="step-value">{{ ticket.step2CableMeters }}m</span></div>
+            <div class="step-item" v-if="ticket.step2PowerType"><span class="step-label">搭电方式</span><span class="step-value">{{ {open_meter:'开表',negotiate:'协商用电',other:'其他'}[ticket.step2PowerType] || ticket.step2PowerType }}</span></div>
+            <div class="step-item" v-if="ticket.step2MeterNo"><span class="step-label">表号</span><span class="step-value">{{ ticket.step2MeterNo }}</span></div>
+            <div class="step-item" v-if="ticket.step2ContactName"><span class="step-label">联系人</span><span class="step-value">{{ ticket.step2ContactName }}</span></div>
+            <div class="step-item" v-if="ticket.step2ContactPhone"><span class="step-label">联系电话</span><span class="step-value">{{ ticket.step2ContactPhone }}</span></div>
+          </div>
+        </div>
+        <!-- 步骤3：立杆 -->
+        <div class="step-block" v-if="ticket.step3PoleType || ticket.step3PoleCircumference || ticket.step3ArmLength">
+          <div class="step-block-title">立杆信息</div>
+          <div class="step-grid">
+            <div class="step-item" v-if="ticket.step3PoleType"><span class="step-label">杆型</span><span class="step-value">{{ ticket.step3PoleType }}</span></div>
+            <div class="step-item" v-if="ticket.step3PoleCircumference"><span class="step-label">杆围</span><span class="step-value">{{ ticket.step3PoleCircumference }}cm</span></div>
+            <div class="step-item" v-if="ticket.step3ArmLength"><span class="step-label">臂长</span><span class="step-value">{{ ticket.step3ArmLength }}m</span></div>
+          </div>
+        </div>
+        <!-- 步骤4：安装调试 -->
+        <div class="step-block" v-if="ticket.step4IpAddress">
+          <div class="step-block-title">安装调试</div>
+          <div class="step-grid">
+            <div class="step-item"><span class="step-label">IP地址</span><span class="step-value">{{ ticket.step4IpAddress }}</span></div>
+          </div>
+        </div>
+      </div>
 
       <!-- 各步骤照片 -->
       <template v-if="step1PhotoUrls.length">
@@ -560,4 +585,13 @@ onMounted(loadDetail);
 .log-user { font-weight: 500; color: #1a1a2e; flex-shrink: 0; }
 .log-action { flex-shrink: 0; }
 .log-remark { color: #8c8c8c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 步骤详情 */
+.step-details { display: flex; flex-direction: column; gap: 16px; }
+.step-block { background: #fafafa; border-radius: 10px; padding: 16px; }
+.step-block-title { font-size: 13px; font-weight: 600; color: #1890ff; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f0f0f0; }
+.step-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.step-item { display: flex; flex-direction: column; gap: 2px; }
+.step-label { font-size: 12px; color: #8c8c8c; }
+.step-value { font-size: 14px; font-weight: 600; color: #1a1a2e; }
 </style>

@@ -140,7 +140,7 @@ function mkIcon(status: string, sz = 12, currentStep?: number) {
   return L.divIcon({ className:'mkr', html:`<div style="width:${sz}px;height:${sz}px;border-radius:50%;background:${c};border:2px solid #fff;box-shadow:${sh}"></div>`, iconSize:[sz+4,sz+4], iconAnchor:[(sz+4)/2,(sz+4)/2] });
 }
 
-const FM: Record<string,string> = { type:'类型', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注', currentStep:'建设进度', installDate:'安装日期' };
+const FM: Record<string,string> = { type:'类型', categoryName:'设备分类', location:'位置', ipAddress:'IP地址', manufacturer:'品牌', model:'型号', cableMeters:'放线(米)', powerType:'搭电方式', meterNo:'电表号', contactName:'联系人', contactPhone:'联系电话', poleInstalled:'立杆', remark:'备注', currentStep:'建设进度', installDate:'安装日期', createdAt:'创建时间' };
 function buildFields(d: any) {
   const r: any[] = [];
   for (const [k,l] of Object.entries(FM)) {
