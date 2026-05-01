@@ -12,22 +12,22 @@
     <!-- 横向步骤进度条 -->
     <view class="step-bar">
       <view class="step-item {{currentStep >= 1 ? 'active' : ''}} {{currentStep > 1 ? 'done' : ''}} {{viewStep === 1 || editStep === 1 ? 'editing' : ''}}" bindtap="onStepTap" data-step="1">
-        <view class="step-icon">{{currentStep > 1 && viewStep !=== 1 && editStep !=== 1 ? '✅' : '🏗️'}}</view>
+        <view class="step-icon">{{currentStep > 1 && viewStep !== 1 && editStep !== 1 ? '✅' : '🏗️'}}</view>
         <text class="step-label">基础</text>
       </view>
       <view class="step-line {{currentStep > 1 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 2 ? 'active' : ''}} {{currentStep > 2 ? 'done' : ''}} {{viewStep === 2 || editStep === 2 ? 'editing' : ''}}" bindtap="onStepTap" data-step="2">
-        <view class="step-icon">{{currentStep > 2 && viewStep !=== 2 && editStep !=== 2 ? '✅' : '🔌'}}</view>
+        <view class="step-icon">{{currentStep > 2 && viewStep !== 2 && editStep !== 2 ? '✅' : '🔌'}}</view>
         <text class="step-label">放线</text>
       </view>
       <view class="step-line {{currentStep > 2 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 3 ? 'active' : ''}} {{currentStep > 3 ? 'done' : ''}} {{viewStep === 3 || editStep === 3 ? 'editing' : ''}}" bindtap="onStepTap" data-step="3">
-        <view class="step-icon">{{currentStep > 3 && viewStep !=== 3 && editStep !=== 3 ? '✅' : '📡'}}</view>
+        <view class="step-icon">{{currentStep > 3 && viewStep !== 3 && editStep !== 3 ? '✅' : '📡'}}</view>
         <text class="step-label">立杆</text>
       </view>
       <view class="step-line {{currentStep > 3 ? 'done' : ''}}"></view>
       <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep === 0 ? 'done' : ''}} {{viewStep === 4 || editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
-        <view class="step-icon">{{currentStep === 0 && viewStep !=== 4 && editStep !=== 4 ? '✅' : '📹'}}</view>
+        <view class="step-icon">{{currentStep === 0 && viewStep !== 4 && editStep !== 4 ? '✅' : '📹'}}</view>
         <text class="step-label">安装调试</text>
       </view>
     </view>
@@ -40,7 +40,7 @@
     </view>
 
     <!-- ===== 第1步只读卡片 ===== -->
-    <view wx:if="{{viewStep === 1 && editStep !=== 1}}" class="step-card done-step-card">
+    <view wx:if="{{viewStep === 1 && editStep !== 1}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第1步：基础工作</text>
         <text class="done-badge">已完成</text>
@@ -125,7 +125,7 @@
       </block>
 
       <!-- 壁挂/抱杆：备注 -->
-      <view wx:if="{{step1Status !=== 'completed'}}" class="form-item">
+      <view wx:if="{{step1Status !== 'completed'}}" class="form-item">
         <text class="form-label">备注</text>
         <textarea class="input-field textarea-tall" placeholder="填写备注（选填）" data-field="step1Remark" value="{{step1Remark}}" bindinput="onInput" />
       </view>
@@ -154,13 +154,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !=== 1}}" class="btn-primary" loading="{{submitting}}" data-step="1" bindtap="submitStep">完成第1步，进入下一步</button>
+      <button wx:if="{{editStep !== 1}}" class="btn-primary" loading="{{submitting}}" data-step="1" bindtap="submitStep">完成第1步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="1" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 1}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
     <!-- ===== 第2步只读卡片 ===== -->
-    <view wx:if="{{viewStep === 2 && editStep !=== 2}}" class="step-card done-step-card">
+    <view wx:if="{{viewStep === 2 && editStep !== 2}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第2步：放线</text>
         <text class="done-badge">已完成</text>
@@ -242,13 +242,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !=== 2}}" class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
+      <button wx:if="{{editStep !== 2}}" class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="2" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 2}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
     <!-- ===== 第3步只读卡片 ===== -->
-    <view wx:if="{{viewStep === 3 && editStep !=== 3}}" class="step-card done-step-card">
+    <view wx:if="{{viewStep === 3 && editStep !== 3}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第3步：立杆</text>
         <text class="done-badge">已完成</text>
@@ -318,13 +318,13 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !=== 3}}" class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
+      <button wx:if="{{editStep !== 3}}" class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="3" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 3}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
     <!-- ===== 第4步只读卡片 ===== -->
-    <view wx:if="{{viewStep === 4 && editStep !=== 4}}" class="step-card done-step-card">
+    <view wx:if="{{viewStep === 4 && editStep !== 4}}" class="step-card done-step-card">
       <view class="step-title">
         <text>第4步：设备安装调试</text>
         <text class="done-badge">已完成</text>
@@ -370,7 +370,7 @@
         </view>
       </view>
 
-      <button wx:if="{{editStep !=== 4}}" class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
+      <button wx:if="{{editStep !== 4}}" class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="4" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 4}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
