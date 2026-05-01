@@ -126,9 +126,9 @@ const filteredProjects = computed(() => {
   return allCategories.value.filter(c => c.level === 2 && c.parentId === filterRegion.value);
 });
 
-const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#e6a23c', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c' }[s] || '#409eff');
+const statusColor = (s: string) => ({ ONLINE:'#67c23a', OFFLINE:'#909399', FAULT:'#f56c6c', MAINTENANCE:'#e6a23c', DECOMMISSIONED:'#909399' }[s] || '#409eff');
 const statusText = (s: string) => ({ ONLINE:'在线', OFFLINE:'待新建', FAULT:'故障', MAINTENANCE:'维护中' }[s] || s);
-const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'warning', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
+const statusTag = (s: string) => ({ ONLINE:'success', OFFLINE:'info', FAULT:'danger', MAINTENANCE:'warning' }[s] || '') as any;
 
 
 
@@ -270,7 +270,7 @@ onUnmounted(() => { map?.remove(); map = null; });
 .pill:hover { background: #e6f7ff; color: #1890ff; }
 .pill-active { background: #1890ff; color: #fff; border-color: #1890ff; }
 .pill-online { background: #f6ffed; color: #52c41a; border-color: #b7eb8f; }
-.pill-offline { background: #f5f5f5; color: #8c8c8c; border-color: #d9d9d9; }
+.pill-offline { background: #f5f7fa; color: #909399; border-color: #dcdfe6; }
 .pill-fault { background: #fff2f0; color: #ff4d4f; border-color: #ffccc7; }
 .pill-maintenance { background: #fff7e6; color: #fa8c16; border-color: #ffd591; }
 
@@ -280,12 +280,12 @@ onUnmounted(() => { map?.remove(); map = null; });
 }
 .stat-pill-online { color: #52c41a; }
 .stat-pill-fault { color: #ff4d4f; }
-.stat-pill-offline { color: #8c8c8c; }
+.stat-pill-offline { color: #909399; }
 .stat-pill-maintenance { color: #fa8c16; }
 .stat-dot { width: 8px; height: 8px; border-radius: 50%; }
 .dot-online { background: #52c41a; box-shadow: 0 0 6px rgba(82,196,26,0.4); }
 .dot-fault { background: #ff4d4f; box-shadow: 0 0 6px rgba(255,77,79,0.4); }
-.dot-offline { background: #8c8c8c; }
+.dot-offline { background: #909399; box-shadow: 0 0 6px rgba(144,147,153,0.4); }
 .dot-maintenance { background: #fa8c16; box-shadow: 0 0 6px rgba(250,140,22,0.4); }
 
 .search-dropdown {
