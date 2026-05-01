@@ -517,18 +517,16 @@ Page({
         let u1 = [];
         if (this.data.step1Status !== 'skipped') {
           if (isEdit) {
-            // 编辑模式：只上传新拍的照片
             const newPhotos = filterNewPhotos(this.data.step1Photos);
             if (newPhotos.length > 0) u1 = await this.uploadPhotos(newPhotos);
           } else {
-            if (this.data.step1Photos.length === 0) {
-              wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+            // 新建模式：有照片就上传，没照片也允许提交（可只填信息）
+            if (this.data.step1Photos.length > 0) {
+              u1 = await this.uploadPhotos(this.data.step1Photos);
             }
-            u1 = await this.uploadPhotos(this.data.step1Photos);
           }
         }
-        data = { status: this.data.step1Status, remark: this.data.step1Remark, bracketLength1: this.data.step1BracketLength1, bracketLength2: this.data.step1BracketLength2, bracketLength3: this.data.step1BracketLength3, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
-        // 只有实际有照片时才加 photos 字段
+        data = { status: this.data.step1Status || 'completed', remark: this.data.step1Remark || '', bracketLength1: this.data.step1BracketLength1 || '', bracketLength2: this.data.step1BracketLength2 || '', bracketLength3: this.data.step1BracketLength3 || '', flangeType: this.data.step1FlangeType || '', boxDirection: this.data.step1BoxDirection || '' };
         if (u1.length > 0) data.photos = u1;
         break;
       }
@@ -566,8 +564,9 @@ Page({
             const newPhotos = filterNewPhotos(this.data.step3Photos);
             if (newPhotos.length > 0) u3 = await this.uploadPhotos(newPhotos);
           } else {
-            if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
-            u3 = await this.uploadPhotos(this.data.step3Photos);
+            if (this.data.step3Photos.length > 0) {
+              u3 = await this.uploadPhotos(this.data.step3Photos);
+            }
           }
         }
         data = {
@@ -602,7 +601,22 @@ Page({
     console.log('[submitStep] data keys:', Object.keys(data).join(','));
     console.log('[submitStep] ticketId=', this.data.ticketId);
 
-    // 后端已做空数据校验，前端直接提交
+    // 前端空数据校验
+    if (!data || Object.keys(data).length === 0) {
+      wx.showToast({ title: '请填写表单数据后再保存', icon: 'none', duration: 2000 });
+      return;
+    }
+    // 至少要有照片、备注或任意非空字段
+    const hasPhotos = data.photos && data.photos.length > 0;
+    const hasRemark = data.remark && String(data.remark).trim();
+    const hasAnyField = Object.keys(data).some(k => {
+      if (k === 'photos' || k === 'status') return false;
+      return data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '';
+    });
+    if (!hasPhotos && !hasRemark && !hasAnyField) {
+      wx.showToast({ title: '请填写信息或拍照后再保存', icon: 'none', duration: 2000 });
+      return;
+    }
     this.setData({ submitting: true });
     try {
       await app.request({

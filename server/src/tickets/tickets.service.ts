@@ -655,14 +655,14 @@ export class TicketsService {
     const isEdit = step < ticket.currentStep;
     if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
 
-    // 编辑模式：拒绝完全空数据（防止覆盖已有数据）
-    if (isEdit) {
-      const hasAny = data.status || data.remark || data.photos?.length ||
-        data.bracketLength1 || data.bracketLength2 || data.bracketLength3 ||
-        data.flangeType || data.boxDirection || data.cableMeters || data.powerType ||
-        data.meterNo || data.contactName || data.contactPhone || data.poleType ||
-        data.poleCircumference || data.armLength || data.ipAddress;
-      if (!hasAny) throw new Error('没有需要更新的数据');
+    // 校验：data 不能为空（编辑模式和新建模式都需要）
+    const hasAny = data.status || data.remark || data.photos?.length ||
+      data.bracketLength1 || data.bracketLength2 || data.bracketLength3 ||
+      data.flangeType || data.boxDirection || data.cableMeters || data.powerType ||
+      data.meterNo || data.contactName || data.contactPhone || data.poleType ||
+      data.poleCircumference || data.armLength || data.ipAddress;
+    if (!hasAny) {
+      throw new Error('请填写信息或拍照后再保存');
     }
 
     this.logger.log(`[completeStep] isEdit=${isEdit}, currentStep=${ticket.currentStep}, data.status=${data.status}, data.remark=${data.remark}`);
@@ -672,8 +672,8 @@ export class TicketsService {
 
     switch (step) {
       case 1:
-        // 编辑模式：只更新有值的字段，空值保留原数据
-        if (!isEdit || data.status) updateData.step1Status = data.status || 'completed';
+        // 始终保存状态（默认 completed）
+        updateData.step1Status = data.status || 'completed';
         if (!isEdit || data.remark !== undefined) updateData.step1Remark = data.remark || '';
         if (!isEdit || data.bracketLength1) updateData.step1BracketLength1 = data.bracketLength1 ? parseFloat(data.bracketLength1) : (isEdit ? undefined : null);
         if (!isEdit || data.bracketLength2) updateData.step1BracketLength2 = data.bracketLength2 ? parseFloat(data.bracketLength2) : (isEdit ? undefined : null);
