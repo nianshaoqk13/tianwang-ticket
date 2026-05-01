@@ -113,6 +113,42 @@ Page({
     wx.navigateTo({ url: "/pages/device-edit/device-edit?id=" + this.deviceId });
   },
 
+  goTicketDetail(e) {
+    const id = e.currentTarget.dataset.id;
+    if (id) wx.navigateTo({ url: "/pages/ticket-detail/ticket-detail?id=" + id });
+  },
+
+  toggleHistory() {
+    if (this.data.showHistory) {
+      this.setData({ showHistory: false });
+      return;
+    }
+    this.setData({ showHistory: true });
+    if (this.data.ticketHistory.length === 0) this.loadHistory();
+  },
+
+  async loadHistory() {
+    try {
+      const statusMap = { PENDING:'待处理', ASSIGNED:'已指派', IN_PROGRESS:'处理中', PENDING_REVIEW:'待审核', CLOSED:'已关闭', REOPENED:'已重开', LINK_PENDING:'链路待确认' };
+      const typeMap = { FAULT_REPAIR:'故障维修', REGULAR_MAINT:'定期维护', EMERGENCY:'紧急抢修', INSPECTION:'巡检', UPGRADE:'升级改造', NEW_BUILD:'新建建设', OTHER:'其他' };
+      const res = await app.request({ url: '/tickets?page=1&pageSize=50&deviceId=' + this.deviceId });
+      const list = (res.data && res.data.list) ? res.data.list.map(t => ({
+        ...t,
+        statusText: statusMap[t.status] || t.status,
+        typeText: typeMap[t.type] || t.type,
+        timeStr: t.createdAt ? t.createdAt.substring(0, 16) : '',
+      })) : [];
+      const stats = {
+        totalTickets: res.data ? res.data.total : 0,
+        openTickets: list.filter(t => !['CLOSED'].includes(t.status)).length,
+        avgRepairHours: '—',
+      };
+      this.setData({ ticketHistory: list, historyStats: stats, showHistory: true });
+    } catch(e) {
+      console.error('loadHistory error:', e);
+    }
+  },
+
   // ===== 水印 =====
   _cachedWmInfo: null,
 

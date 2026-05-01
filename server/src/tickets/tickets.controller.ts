@@ -252,6 +252,7 @@ export class TicketsController {
     @Request() req: any,
   ) {
     try {
+      console.log(`[controller-step] raw step=${step}, bodyKeys=${Object.keys(body).join(',')}, body=${JSON.stringify(body).substring(0,200)}`);
       const data = await this.ticketsService.completeStep(id, Number(step), body, req.user.userId);
       return { code: 0, data, message: `第${step}步完成` };
     } catch (e) {

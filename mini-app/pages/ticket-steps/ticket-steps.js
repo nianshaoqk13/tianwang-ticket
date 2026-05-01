@@ -489,8 +489,10 @@ Page({
   // ========== 提交各步骤 ==========
   async submitStep(e) {
     const step = e.currentTarget.dataset.step;
+    console.log('[submitStep] step=', step, 'type=', typeof step, 'editStep=', this.data.editStep);
     let data = {};
     const isEdit = !!this.data.editStep;
+    console.log('[submitStep] isEdit=', isEdit, 'currentStep=', this.data.currentStep);
 
     // 编辑模式：只上传新拍照（本地文件），已有的URL跳过
     const filterNewPhotos = (photos) => {
@@ -580,6 +582,7 @@ Page({
       }
     }
 
+    console.log('[submitStep] final data=', JSON.stringify(data));
     this.setData({ submitting: true });
     try {
       await app.request({

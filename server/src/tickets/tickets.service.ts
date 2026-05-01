@@ -644,6 +644,7 @@ export class TicketsService {
 }
 
   async completeStep(id: string, step: number, data: any, userId: string) {
+    this.logger.log(`[completeStep] step=${step}, userId=${userId}, data=${JSON.stringify(data)}`);
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
@@ -651,6 +652,8 @@ export class TicketsService {
     // 支持编辑历史步骤（step < currentStep）或完成当前步骤（step === currentStep）
     const isEdit = step < ticket.currentStep;
     if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
+
+    this.logger.log(`[completeStep] isEdit=${isEdit}, currentStep=${ticket.currentStep}, data.status=${data.status}, data.remark=${data.remark}`);
 
     const now = new Date();
     const updateData: any = {};
