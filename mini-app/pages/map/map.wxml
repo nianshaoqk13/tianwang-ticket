@@ -86,6 +86,15 @@
         <text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}" style="color: {{selectedDevice.statusColor}};">{{item.value}}</text>
         <text class="panel-value" wx:else>{{item.value}}</text>
       </view>
+      <!-- 建设步骤详情 -->
+      <block wx:if="{{stepFields.length > 0}}">
+        <view style="height:1rpx;background:#e8e8e8;margin:12rpx 0;"></view>
+        <view wx:for="{{stepFields}}" wx:key="key" class="panel-row">
+          <text class="panel-label">{{item.label}}</text>
+          <text class="panel-value {{item.isStatus ? 'status-text' : ''}}" wx:if="{{item.isStatus}}">{{item.value}}</text>
+          <text class="panel-value" wx:else>{{item.value}}</text>
+        </view>
+      </block>
       <!-- 设备照片（图片显示，不是文本链接） -->
       <view wx:if="{{panelRefPhoto || panelPowerPhoto}}" class="panel-photos">
         <view wx:if="{{panelRefPhoto}}" class="panel-photo-item" bindtap="previewPanelPhoto" data-url="{{panelRefPhoto}}">

@@ -319,3 +319,5 @@
 .pick-cancel { background: #f5f5f5; color: #666; }
 .pick-confirm { background: linear-gradient(135deg, #1890ff, #36cfc9); color: #fff; }
 .pick-confirm:active { opacity: 0.85; }
+
+.pf-divider { height: 1rpx; background: #e8e8e8; margin: 12rpx 0; }

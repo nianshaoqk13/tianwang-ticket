@@ -358,9 +358,22 @@ Page({
       const full = res.data;
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
+
+      // 如果有建设工单，获取步骤详情
+      let stepFields = [];
+      const nbTicket = (full.tickets || []).find(t => t.type === 'NEW_BUILD');
+      if (nbTicket) {
+        try {
+          const tRes = await app.request({url:'/tickets/'+nbTicket.id});
+          const ticket = tRes.data;
+          stepFields = this._buildStepFields(ticket);
+        } catch(e) { console.warn('load ticket step data failed:', e); }
+      }
+
       this.setData({
         selectedDevice:full,
         deviceFields:this._buildFields(full),
+        stepFields: stepFields,
         panelRefPhoto: this._prefixPhotoUrl(full.referencePhoto),
         panelPowerPhoto: this._prefixPhotoUrl(full.powerPhoto),
         showDevicePanel:true
@@ -371,11 +384,47 @@ Page({
       this.setData({
         selectedDevice:device,
         deviceFields:this._buildFields(device),
+        stepFields: [],
         panelRefPhoto: this._prefixPhotoUrl(device.referencePhoto),
         panelPowerPhoto: this._prefixPhotoUrl(device.powerPhoto),
         showDevicePanel:true
       });
     }
+  },
+
+  _buildStepFields(ticket) {
+    const fields = [];
+    const stepNames = ['', '基础', '放线', '立杆', '安装调试'];
+    const statusText = { pending: '待完成', completed: '已完成', skipped: '已跳过' };
+    const powerText = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
+    const flangeText = { '90度双法兰': '90°双法兰', '180度双法兰': '180°双法兰', '270度三法兰': '270°三法兰' };
+
+    for (let i = 1; i <= 4; i++) {
+      const s = ticket['step' + i + 'Status'];
+      if (!s || s === 'pending') continue;
+      const prefix = '步骤' + i + '(' + stepNames[i] + ')';
+      fields.push({ key: 'step' + i, label: prefix, value: statusText[s] || s, isStatus: true });
+
+      if (i === 1) {
+        if (ticket.step1Remark) fields.push({ key: 's1r', label: '备注', value: ticket.step1Remark });
+        if (ticket.step1BracketLength1) fields.push({ key: 's1b1', label: '支臂1', value: ticket.step1BracketLength1 + 'm' });
+        if (ticket.step1BracketLength2) fields.push({ key: 's1b2', label: '支臂2', value: ticket.step1BracketLength2 + 'm' });
+        if (ticket.step1BracketLength3) fields.push({ key: 's1b3', label: '支臂3', value: ticket.step1BracketLength3 + 'm' });
+        if (ticket.step1FlangeType) fields.push({ key: 's1f', label: '法兰', value: flangeText[ticket.step1FlangeType] || ticket.step1FlangeType });
+        if (ticket.step1BoxDirection) fields.push({ key: 's1d', label: '箱子方向', value: ticket.step1BoxDirection });
+      }
+      if (i === 2) {
+        if (ticket.step2CableMeters) fields.push({ key: 's2c', label: '放线', value: ticket.step2CableMeters + 'm' });
+        if (ticket.step2PowerType) fields.push({ key: 's2p', label: '搭电', value: powerText[ticket.step2PowerType] || ticket.step2PowerType });
+        if (ticket.step2MeterNo) fields.push({ key: 's2m', label: '表号', value: ticket.step2MeterNo });
+        if (ticket.step2ContactName) fields.push({ key: 's2cn', label: '联系人', value: ticket.step2ContactName });
+        if (ticket.step2Remark) fields.push({ key: 's2r', label: '备注', value: ticket.step2Remark });
+      }
+      if (i === 4) {
+        if (ticket.step4IpAddress) fields.push({ key: 's4ip', label: 'IP', value: ticket.step4IpAddress });
+      }
+    }
+    return fields;
   },
 
   _buildFields(device) {
