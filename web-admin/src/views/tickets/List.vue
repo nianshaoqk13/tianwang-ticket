@@ -46,6 +46,7 @@
         <el-button type="warning" @click="openSmartDispatch"><el-icon><MagicStick /></el-icon> 智能派单</el-button>
         <el-button type="warning" @click="showSmartImport = true"><el-icon><Upload /></el-icon> 智能导入</el-button>
         <el-button type="success" @click="handleExport" style="margin-left: auto"><el-icon><Download /></el-icon> 导出</el-button>
+        <el-button type="warning" @click="handleExportNewBuild"><el-icon><Download /></el-icon> 导出建设工单</el-button>
       </div>
     </el-card>
 
@@ -485,6 +486,10 @@ function resetFilters() {
   pagination.page = 1;
   loadData();
 }
+function handleExportNewBuild() {
+  window.open('/api/tickets/export-new-build', '_blank');
+}
+
 function handleExport() {
   const params: any = { range: 'custom' };
   if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }

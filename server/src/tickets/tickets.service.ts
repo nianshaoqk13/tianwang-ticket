@@ -1520,4 +1520,119 @@ export class TicketsService {
     return { total: devices.length, success, failed, matched, results };
   }
 
+
+  // ========== 导出建设工单步骤数据 ==========
+  async exportNewBuildXlsx(): Promise<Buffer> {
+    const ExcelJS = require('exceljs');
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('建设工单数据');
+
+    const tickets = await this.prisma.ticket.findMany({
+      where: { type: 'NEW_BUILD' },
+      include: {
+        assignee: { select: { realName: true } },
+        device: { select: { code: true, name: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    sheet.columns = [
+      { header: '工单编号', key: 'ticketNo', width: 20 },
+      { header: '标题', key: 'title', width: 30 },
+      { header: '状态', key: 'status', width: 12 },
+      { header: '当前步骤', key: 'currentStep', width: 10 },
+      { header: '指派人', key: 'assignee', width: 10 },
+      { header: '设备编号', key: 'deviceCode', width: 15 },
+      { header: '设备名称', key: 'deviceName', width: 20 },
+      { header: '步骤1-状态', key: 'step1Status', width: 12 },
+      { header: '步骤1-备注', key: 'step1Remark', width: 20 },
+      { header: '步骤1-支臂长度1', key: 'step1BracketLength1', width: 14 },
+      { header: '步骤1-支臂长度2', key: 'step1BracketLength2', width: 14 },
+      { header: '步骤1-支臂长度3', key: 'step1BracketLength3', width: 14 },
+      { header: '步骤1-法兰类型', key: 'step1FlangeType', width: 14 },
+      { header: '步骤1-箱子方向', key: 'step1BoxDirection', width: 14 },
+      { header: '步骤1-时间', key: 'step1At', width: 18 },
+      { header: '步骤1-照片', key: 'step1Photos', width: 30 },
+      { header: '步骤2-状态', key: 'step2Status', width: 12 },
+      { header: '步骤2-放线米数', key: 'step2CableMeters', width: 14 },
+      { header: '步骤2-搭电方式', key: 'step2PowerType', width: 14 },
+      { header: '步骤2-表号', key: 'step2MeterNo', width: 14 },
+      { header: '步骤2-联系人', key: 'step2ContactName', width: 12 },
+      { header: '步骤2-电话', key: 'step2ContactPhone', width: 14 },
+      { header: '步骤2-备注', key: 'step2Remark', width: 20 },
+      { header: '步骤2-时间', key: 'step2At', width: 18 },
+      { header: '步骤2-照片', key: 'step2Photos', width: 30 },
+      { header: '步骤3-状态', key: 'step3Status', width: 12 },
+      { header: '步骤3-时间', key: 'step3At', width: 18 },
+      { header: '步骤3-照片', key: 'step3Photos', width: 30 },
+      { header: '步骤4-状态', key: 'step4Status', width: 12 },
+      { header: '步骤4-IP地址', key: 'step4IpAddress', width: 16 },
+      { header: '步骤4-时间', key: 'step4At', width: 18 },
+      { header: '步骤4-照片', key: 'step4Photos', width: 30 },
+      { header: '创建时间', key: 'createdAt', width: 18 },
+      { header: '完成时间', key: 'completedAt', width: 18 },
+    ];
+
+    const statusTextMap: Record<string, string> = {
+      PENDING: '待处理', ASSIGNED: '已指派', IN_PROGRESS: '处理中',
+      PENDING_REVIEW: '待审核', COMPLETED: '已完成', CLOSED: '已关闭', REOPENED: '已重开',
+    };
+
+    for (const t of tickets) {
+      sheet.addRow({
+        ticketNo: t.ticketNo,
+        title: t.title,
+        status: statusTextMap[t.status] || t.status,
+        currentStep: t.currentStep,
+        assignee: t.assignee?.realName || '',
+        deviceCode: t.device?.code || '',
+        deviceName: t.device?.name || '',
+        step1Status: t.step1Status || '',
+        step1Remark: t.step1Remark || '',
+        step1BracketLength1: t.step1BracketLength1 ?? '',
+        step1BracketLength2: t.step1BracketLength2 ?? '',
+        step1BracketLength3: t.step1BracketLength3 ?? '',
+        step1FlangeType: t.step1FlangeType || '',
+        step1BoxDirection: t.step1BoxDirection || '',
+        step1At: t.step1At ? new Date(t.step1At).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        step1Photos: t.step1Photos || '',
+        step2Status: t.step2Status || '',
+        step2CableMeters: t.step2CableMeters ?? '',
+        step2PowerType: t.step2PowerType || '',
+        step2MeterNo: t.step2MeterNo || '',
+        step2ContactName: t.step2ContactName || '',
+        step2ContactPhone: t.step2ContactPhone || '',
+        step2Remark: t.step2Remark || '',
+        step2At: t.step2At ? new Date(t.step2At).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        step2Photos: t.step2Photos || '',
+        step3Status: t.step3Status || '',
+        step3At: t.step3At ? new Date(t.step3At).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        step3Photos: t.step3Photos || '',
+        step4Status: t.step4Status || '',
+        step4IpAddress: t.step4IpAddress || '',
+        step4At: t.step4At ? new Date(t.step4At).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        step4Photos: t.step4Photos || '',
+        createdAt: t.createdAt ? new Date(t.createdAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+        completedAt: t.completedAt ? new Date(t.completedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) : '',
+      });
+    }
+
+    const headerRow = sheet.getRow(1);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF4472C4' } };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    headerRow.height = 30;
+    sheet.views = [{ state: 'frozen', ySplit: 1 }];
+
+    if (tickets.length > 0) {
+      sheet.autoFilter = {
+        from: { row: 1, column: 1 },
+        to: { row: 1, column: sheet.columns.length },
+      };
+    }
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    return Buffer.from(buffer);
+  }
+
 }

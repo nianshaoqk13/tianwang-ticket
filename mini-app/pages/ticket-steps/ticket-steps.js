@@ -605,7 +605,8 @@ Page({
         setTimeout(() => this.loadTicket(), 1000);
       }
     } catch(err) {
-      // app.request 已自动弹出错误 toast，此处不再重复
+      console.error('[submitStep] error:', JSON.stringify(err));
+      wx.showToast({ title: err.message || '保存失败，请重试', icon: 'none', duration: 3000 });
     } finally {
       this.setData({ submitting: false });
     }

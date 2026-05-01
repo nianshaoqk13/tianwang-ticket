@@ -309,9 +309,13 @@ Page({
     try {
       let photoUrls = [];
       if (this.data.photos.length > 0) photoUrls = await this.uploadPhotos(this.data.photos);
+      const submitData = { ...this.data.form, photos: photoUrls };
+      // 空字符串转 undefined，避免 Prisma 外键约束违反
+      if (!submitData.deviceId) delete submitData.deviceId;
+      if (!submitData.assigneeId) delete submitData.assigneeId;
       const res = await app.request({
         url: '/tickets', method: 'POST',
-        data: { ...this.data.form, photos: photoUrls, assigneeId: this.data.form.assigneeId || undefined },
+        data: submitData,
       });
       if (this.data.form.type === 'NEW_BUILD' && res.data?.id) {
         this._cleanAllTempFiles();
@@ -320,7 +324,10 @@ Page({
       wx.showToast({ title: '创建成功', icon: 'success' });
       this._cleanAllTempFiles();
       setTimeout(() => wx.navigateBack(), 1000);
-    } catch(err) {} finally { this.setData({ submitting: false }); }
+    } catch(err) {
+      console.error('[handleSubmit] error:', JSON.stringify(err));
+      wx.showToast({ title: err.message || '创建失败，请重试', icon: 'none', duration: 3000 });
+    } finally { this.setData({ submitting: false }); }
   },
 
   // ========== 智能建议 ==========
@@ -339,7 +346,7 @@ Page({
       const app = getApp();
       const r = await new Promise((resolve, reject) => {
         wx.request({
-          url: app.globalData.apiBase + '/tickets/suggest',
+          url: app.globalData.API_BASE + '/tickets/suggest',
           method: 'POST',
           header: { Authorization: 'Bearer ' + wx.getStorageSync('token') },
           data: { description: desc },

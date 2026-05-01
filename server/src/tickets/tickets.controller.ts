@@ -1,10 +1,11 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus, UseInterceptors, UploadedFile } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, Request, HttpException, HttpStatus, UseInterceptors, UploadedFile, Res } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { TicketsService } from './tickets.service';
 import { PrismaService } from '../common/prisma.service';
 import * as iconv from 'iconv-lite';
 import { JwtAuthGuard } from '../common/guards/auth.guard';
+import { Response } from 'express';
 
 @ApiTags('工单')
 @Controller('tickets')
@@ -110,6 +111,20 @@ export class TicketsController {
     return { code: 0, data };
   }
 
+  @Get('export-new-build')
+  @ApiOperation({ summary: '导出建设工单步骤数据(XLSX)' })
+  async exportNewBuild(@Res() res: Response) {
+    try {
+      const buffer = await this.ticketsService.exportNewBuildXlsx();
+      const filename = '\u5efa\u8bbe\u5de5\u5355\u6570\u636e_' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '.xlsx';
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(filename));
+      res.send(buffer);
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '工单详情' })
   async detail(@Param('id') id: string) {
@@ -173,7 +188,6 @@ export class TicketsController {
   @Post(':id/confirm-link')
   @ApiOperation({ summary: '确认链路恢复（关闭LINK_PENDING工单）' })
   async confirmLink(@Param('id') id: string, @Request() req: any) {
-    // 检查 canConfirmLink 权限
     const user = await this.prisma.user.findUnique({ where: { id: req.user.userId } });
     if (!user?.canConfirmLink && req.user.role !== 'ADMIN') throw new HttpException('无链路确认权限', HttpStatus.FORBIDDEN);
     const data = await this.ticketsService.confirmLink(id, req.user.userId);
@@ -202,9 +216,7 @@ export class TicketsController {
     return { code: 0, data };
   }
 
-  // ========== 建设工单步骤 ==========
-
-    @Post('batch-claim')
+  @Post('batch-claim')
   @ApiOperation({ summary: '批量接单' })
   async batchClaim(@Body() body: { ids: string[] }, @Request() req: any) {
     if (!body.ids?.length) throw new HttpException('请选择工单', HttpStatus.BAD_REQUEST);
@@ -220,8 +232,7 @@ export class TicketsController {
     return { code: 0, data };
   }
 
-
-@Post(':id/claim')
+  @Post(':id/claim')
   @ApiOperation({ summary: '自主接单' })
   async claim(@Param('id') id: string, @Request() req: any) {
     try {
@@ -260,7 +271,6 @@ export class TicketsController {
     }
   }
 
-
   @Delete(':id')
   @ApiOperation({ summary: '删除工单（仅admin/zhangjun）' })
   async delete(@Param('id') id: string, @Request() req: any) {
@@ -295,7 +305,6 @@ export class TicketsController {
   async removeHelper(@Param('id') id: string, @Body() body: { helperId: string }) {
     return this.ticketsService.removeHelper(id, body.helperId);
   }
-
 
   @Post('smart-dispatch')
   @ApiOperation({ summary: '智能派单' })
