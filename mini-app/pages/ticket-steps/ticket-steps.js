@@ -602,36 +602,7 @@ Page({
     console.log('[submitStep] data keys:', Object.keys(data).join(','));
     console.log('[submitStep] ticketId=', this.data.ticketId);
 
-    // 校验：data 不能为空，关键字段不能全是空值
-    if (!data || Object.keys(data).length === 0) {
-      wx.showToast({ title: '表单数据为空，请返回后重新进入', icon: 'none', duration: 3000 });
-      return;
-    }
-    // 编辑模式（补拍）：至少要有新照片或任意字段修改
-    if (isEdit) {
-      const hasNewPhotos = data.photos && data.photos.length > 0;
-      const hasAnyField = Object.keys(data).some(k => {
-        if (k === 'photos') return false;
-        return data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '';
-      });
-      if (!hasNewPhotos && !hasAnyField) {
-        wx.showToast({ title: '没有需要保存的修改', icon: 'none', duration: 3000 });
-        return;
-      }
-    } else {
-      // 新建模式：至少有备注、照片或任意字段
-      const hasRemark = data.remark && data.remark.trim();
-      const hasPhotos = data.photos && data.photos.length > 0;
-      const hasAnyField = Object.keys(data).some(k => {
-        if (k === 'photos' || k === 'status' || k === 'remark') return false;
-        return data[k] && String(data[k]).trim();
-      });
-      if (!hasRemark && !hasPhotos && !hasAnyField) {
-        wx.showToast({ title: '请填写必要信息或拍照后再提交', icon: 'none', duration: 3000 });
-        return;
-      }
-    }
-
+    // 后端已做空数据校验，前端直接提交
     this.setData({ submitting: true });
     try {
       await app.request({
