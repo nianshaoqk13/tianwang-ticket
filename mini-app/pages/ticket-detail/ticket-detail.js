@@ -258,12 +258,16 @@ Page({
       content: '确认开始处理该工单？',
       success: async (res) => {
         if (res.confirm) {
-          await app.request({ url: '/tickets/' + this.ticketId + '/start', method: 'POST' });
-          wx.showToast({ title: '已开始处理', icon: 'success' });
-          if (this.data.ticket.type === 'NEW_BUILD') {
-            wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.ticketId });
-          } else {
-            this.loadDetail();
+          try {
+            await app.request({ url: '/tickets/' + this.ticketId + '/start', method: 'POST' });
+            wx.showToast({ title: '已开始处理', icon: 'success' });
+            if (this.data.ticket.type === 'NEW_BUILD') {
+              wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + this.ticketId });
+            } else {
+              this.loadDetail();
+            }
+          } catch (e) {
+            wx.showToast({ title: e.message || '操作失败', icon: 'none' });
           }
         }
       },
@@ -529,7 +533,10 @@ Page({
     if (ticket.status === 'ASSIGNED') {
       try {
         await app.request({ url: '/tickets/' + ticket.id + '/start', method: 'POST' });
-      } catch (e) {}
+      } catch (e) {
+        wx.showToast({ title: e.message || '无权操作此工单', icon: 'none' });
+        return;
+      }
     }
     wx.navigateTo({ url: '/pages/ticket-steps/ticket-steps?id=' + ticket.id });
   },

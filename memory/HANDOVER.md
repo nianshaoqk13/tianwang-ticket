@@ -1,38 +1,37 @@
 # 天网工单系统 - Agent 交接文档
 
-> 📅 更新时间：2026-04-25 21:57
-> 🔧 本次 session：21:07 ~ 21:57 GMT+8
+> 📅 更新时间：2026-04-27 16:02
+> 🔧 本次 session：15:15 ~ 16:02 GMT+8
 
 ---
 
 ## 本次 session 新增功能
 
-### 1. 小程序地图性能优化
-- `_boundsChangedEnough()` — 视口移动不足 25% 时跳过请求
-- `_loadMarkers(forceShowLoading)` — 只有首次/主动操作才显示 loading
-- `_loadSeq` 竞态保护 — 快速拖动时丢弃过期响应
-- `onRegionChange` 从 e.region 直接更新 bounds，省去 getRegion 异步
+### 1. 地图选点新建设备
+- 右下角「＋新建」按钮 → 进入选点模式
+- 地图中间显示 📍 图钉，底部实时显示经纬度
+- 拖动地图对准位置 → 点「在此新建」→ 跳转创建页
+- 技术：100ms 轮询 `getCenterLocation`（`bindlongtap` 不支持）
 
-### 2. 区域/项目选择自动居中
-- 选区域/项目后地图自动飞到设备分布中心
+### 2. 设备编辑保存修复
+- `cableMeters` Float 字段空字符串→null（后端+前端双修）
 
-### 3. 地图面板不自动消失
-- onRegionChange + _loadMarkers 面板打开时跳过重载
-- 面板只在用户主动操作时关闭
+### 3. 设备分类管理
+- 小程序「📂 设备分类管理」页面（添加/删除区域和项目）
+- 仅 ADMIN/MANAGER 可见
 
-### 4. 建设工单直进步骤
-- NEW_BUILD ASSIGNED 状态显示「进入建设步骤」
-- 点击自动调 start API + 跳转步骤页
+### 4. 创建设备权限放开
+- `POST /devices` 全部角色可创建
 
-### 5. 水印修复
-- wx.loadFontFace 加载系统中文字体，修复乱码
-- 4 个页面统一 5 行前缀格式：设备名称/时间/经纬度/地址/操作人
-- 保留完整设备名（含 DX 前缀和编号）
+### 5. 链路工单确认流程
+- 新增状态 `LINK_PENDING`
+- 完成选「链路问题」→ LINK_PENDING → 只能「确认链路恢复」关闭
+- 新增 `canConfirmLink` 权限（User.canConfirmLink 字段）
+- Web 管理端用户编辑可勾选
+- 小程序「🔗 链路恢复确认」页面
 
-### 6. 关键经验教训
-- Canvas 2D sans-serif 不支持中文 → wx.loadFontFace
-- JS `a + fn(x) || —` 优先级 bug → `a + (fn(x) || —)`
-- 用户要求：不自动上传体验版、保留完整设备名、水印带前缀
+### 6. 设备在途工单互斥
+- 同设备有未关闭工单时拒绝新建
 
 ---
 
@@ -45,4 +44,7 @@
 | 数据库备份 | 每天 03:00 |
 
 ## Git HEAD
-`2d5be42`
+`7c57209`
+
+## 小程序版本
+v2.7.0 — 二维码：http://yxtx.setbug.cn/uploads/mini-app-trial-2.7.0.png

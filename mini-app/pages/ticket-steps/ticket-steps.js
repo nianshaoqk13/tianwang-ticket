@@ -492,14 +492,26 @@ Page({
     let data = {};
     const isEdit = !!this.data.editStep;
 
+    // 编辑模式：只上传新拍照（本地文件），已有的URL跳过
+    const filterNewPhotos = (photos) => {
+      if (!photos || photos.length === 0) return [];
+      return photos.filter(p => !p.startsWith('http'));
+    };
+
     switch(step) {
       case 1: {
         let u1 = [];
-        if (this.data.step1Status !== 'skipped' && !isEdit) {
-          if (this.data.step1Photos.length === 0) {
-            wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+        if (this.data.step1Status !== 'skipped') {
+          if (isEdit) {
+            // 编辑模式：只上传新拍的照片
+            const newPhotos = filterNewPhotos(this.data.step1Photos);
+            if (newPhotos.length > 0) u1 = await this.uploadPhotos(newPhotos);
+          } else {
+            if (this.data.step1Photos.length === 0) {
+              wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return;
+            }
+            u1 = await this.uploadPhotos(this.data.step1Photos);
           }
-          u1 = await this.uploadPhotos(this.data.step1Photos);
         }
         data = { status: this.data.step1Status, remark: this.data.step1Remark, photos: u1, bracketLength1: this.data.step1BracketLength1, bracketLength2: this.data.step1BracketLength2, bracketLength3: this.data.step1BracketLength3, flangeType: this.data.step1FlangeType, boxDirection: this.data.step1BoxDirection };
         break;
@@ -515,8 +527,14 @@ Page({
         if (this.data.step2PowerType === 'negotiate' && (!this.data.step2ContactName || !this.data.step2ContactPhone)) {
           wx.showToast({ title: '协商用电需填写联系人及联系方式', icon: 'none' }); return;
         }
-        if (this.data.step2Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
-        const u2 = await this.uploadPhotos(this.data.step2Photos);
+        let u2 = [];
+        if (isEdit) {
+          const newPhotos = filterNewPhotos(this.data.step2Photos);
+          if (newPhotos.length > 0) u2 = await this.uploadPhotos(newPhotos);
+        } else {
+          if (this.data.step2Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
+          u2 = await this.uploadPhotos(this.data.step2Photos);
+        }
         data = {
           cableMeters: this.data.step2CableMeters, powerType: this.data.step2PowerType,
           meterNo: this.data.step2MeterNo, contactName: this.data.step2ContactName,
@@ -526,9 +544,14 @@ Page({
       }
       case 3: {
         let u3 = [];
-        if (this.data.step3Status !== 'skipped' && !isEdit) {
-          if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
-          u3 = await this.uploadPhotos(this.data.step3Photos);
+        if (this.data.step3Status !== 'skipped') {
+          if (isEdit) {
+            const newPhotos = filterNewPhotos(this.data.step3Photos);
+            if (newPhotos.length > 0) u3 = await this.uploadPhotos(newPhotos);
+          } else {
+            if (this.data.step3Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
+            u3 = await this.uploadPhotos(this.data.step3Photos);
+          }
         }
         data = {
           status: this.data.step3Status,
@@ -545,7 +568,13 @@ Page({
           if (!this.data.step4IpAddress) { wx.showToast({ title: '请填写IP地址', icon: 'none' }); return; }
           if (this.data.step4Photos.length === 0) { wx.showToast({ title: '请至少拍一张照片', icon: 'none' }); return; }
         }
-        const u4 = await this.uploadPhotos(this.data.step4Photos);
+        let u4 = [];
+        if (isEdit) {
+          const newPhotos = filterNewPhotos(this.data.step4Photos);
+          if (newPhotos.length > 0) u4 = await this.uploadPhotos(newPhotos);
+        } else {
+          u4 = await this.uploadPhotos(this.data.step4Photos);
+        }
         data = { ipAddress: this.data.step4IpAddress, photos: u4 };
         break;
       }
@@ -573,7 +602,7 @@ Page({
         setTimeout(() => this.loadTicket(), 1000);
       }
     } catch(err) {
-      wx.showToast({ title: err.message || '提交失败', icon: 'none' });
+      // app.request 已自动弹出错误 toast，此处不再重复
     } finally {
       this.setData({ submitting: false });
     }

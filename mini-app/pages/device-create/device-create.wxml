@@ -1,27 +1,107 @@
 <view class="container">
+  <!-- 渐变头部 -->
+  <view class="header-card">
+    <text class="header-icon">📹</text>
+    <text class="header-title">新增设备</text>
+    <text class="header-sub" wx:if="{{form.longitude && form.latitude}}">
+      📍 {{form.longitude}}, {{form.latitude}}
+    </text>
+    <text class="header-sub" wx:else>填写设备信息，带 * 为必填</text>
+  </view>
+
+  <!-- 基础信息 -->
   <view class="card">
-    <view class="form-item"><text class="form-label">设备编号 *</text><input class="input-field" placeholder="请输入" value="{{form.code}}" bindinput="onInput" data-field="code" /></view>
-    <view class="form-item"><text class="form-label">设备名称 *</text><input class="input-field" placeholder="请输入" value="{{form.name}}" bindinput="onInput" data-field="name" /></view>
-    <view class="form-item"><text class="form-label">区域分类</text>
-      <picker mode="selector" range="{{regionNames}}" bindchange="onRegionChange">
-        <view class="picker-field">{{regionNames[selectedRegionIdx] || '请选择区域'}}<text class="picker-arrow">▼</text></view>
-      </picker>
-    </view>
-    <view class="form-item" wx:if="{{childNames.length > 0}}"><text class="form-label">设备分类</text>
-      <picker mode="selector" range="{{childNames}}" bindchange="onChildChange">
-        <view class="picker-field">{{childNames[selectedChildIdx] || '请选择设备类型'}}<text class="picker-arrow">▼</text></view>
-      </picker>
-    </view>
-    <view class="form-item"><text class="form-label">安装位置</text><input class="input-field" placeholder="可留空" value="{{form.location}}" bindinput="onInput" data-field="location" /></view>
-    <view class="form-item" style="display: flex; gap: 16rpx;">
-      <view style="flex: 1;"><text class="form-label">经度</text><input class="input-field" type="digit" placeholder="可选" value="{{form.longitude}}" bindinput="onInput" data-field="longitude" /></view>
-      <view style="flex: 1;"><text class="form-label">纬度</text><input class="input-field" type="digit" placeholder="可选" value="{{form.latitude}}" bindinput="onInput" data-field="latitude" /></view>
+    <view class="section-head">
+      <text class="section-icon">📋</text>
+      <text class="section-title">基础信息</text>
     </view>
 
-    <view class="form-item"><text class="form-label">IP地址</text><input class="input-field" placeholder="可留空" value="{{form.ipAddress}}" bindinput="onInput" data-field="ipAddress" /></view>
-    <view class="form-item"><text class="form-label">品牌</text><input class="input-field" placeholder="可留空" value="{{form.manufacturer}}" bindinput="onInput" data-field="manufacturer" /></view>
-    <view class="form-item"><text class="form-label">型号</text><input class="input-field" placeholder="可留空" value="{{form.model}}" bindinput="onInput" data-field="model" /></view>
-    <view class="form-item"><text class="form-label">备注</text><textarea class="input-field" placeholder="可留空" value="{{form.remark}}" bindinput="onInput" data-field="remark" /></view>
+    <view class="fi">
+      <text class="fl">设备编号 <text class="required">*</text></text>
+      <input class="finput" placeholder="如 DX-001" value="{{form.code}}" bindinput="onInput" data-field="code" />
+    </view>
+
+    <view class="fi">
+      <text class="fl">设备名称 <text class="required">*</text></text>
+      <input class="finput" placeholder="如 广安区天网点位" value="{{form.name}}" bindinput="onInput" data-field="name" />
+    </view>
+
+    <view class="fi">
+      <text class="fl">📍 区域</text>
+      <picker mode="selector" range="{{regionNames}}" bindchange="onRegionChange">
+        <view class="fpicker {{selectedRegionIdx > 0 ? 'fpicker-selected' : ''}}">
+          <text>{{regionNames[selectedRegionIdx] || '请选择区域'}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="fi" wx:if="{{childNames.length > 0}}">
+      <text class="fl">📂 设备分类</text>
+      <picker mode="selector" range="{{childNames}}" bindchange="onChildChange">
+        <view class="fpicker {{selectedChildIdx > 0 ? 'fpicker-selected' : ''}}">
+          <text>{{childNames[selectedChildIdx] || '请选择分类'}}</text>
+          <text class="picker-arrow">›</text>
+        </view>
+      </picker>
+    </view>
+
+    <view class="fi">
+      <text class="fl">📍 安装位置</text>
+      <input class="finput" placeholder="路口/杆号/地址" value="{{form.location}}" bindinput="onInput" data-field="location" />
+    </view>
   </view>
-  <button class="btn-primary" loading="{{submitting}}" bindtap="handleSubmit">创建设备</button>
+
+  <!-- 技术参数 -->
+  <view class="card">
+    <view class="section-head">
+      <text class="section-icon">⚙️</text>
+      <text class="section-title">技术参数</text>
+      <text class="section-optional">选填</text>
+    </view>
+
+    <view class="fi">
+      <text class="fl">🌐 IP 地址</text>
+      <input class="finput" placeholder="192.168.x.x" value="{{form.ipAddress}}" bindinput="onInput" data-field="ipAddress" />
+    </view>
+
+    <view class="fi-row">
+      <view class="fi fi-half">
+        <text class="fl">📐 经度</text>
+        <input class="finput" type="digit" placeholder="106.xxxxx" value="{{form.longitude}}" bindinput="onInput" data-field="longitude" />
+      </view>
+      <view class="fi fi-half">
+        <text class="fl">📐 纬度</text>
+        <input class="finput" type="digit" placeholder="30.xxxxx" value="{{form.latitude}}" bindinput="onInput" data-field="latitude" />
+      </view>
+    </view>
+
+    <view class="fi-row">
+      <view class="fi fi-half">
+        <text class="fl">🏭 品牌</text>
+        <input class="finput" placeholder="海康/大华" value="{{form.manufacturer}}" bindinput="onInput" data-field="manufacturer" />
+      </view>
+      <view class="fi fi-half">
+        <text class="fl">🏷️ 型号</text>
+        <input class="finput" placeholder="DS-2CD" value="{{form.model}}" bindinput="onInput" data-field="model" />
+      </view>
+    </view>
+  </view>
+
+  <!-- 备注 -->
+  <view class="card">
+    <view class="section-head">
+      <text class="section-icon">📝</text>
+      <text class="section-title">备注</text>
+      <text class="section-optional">选填</text>
+    </view>
+    <textarea class="ftextarea" placeholder="补充说明（可留空）" value="{{form.remark}}" bindinput="onInput" data-field="remark" maxlength="500" />
+  </view>
+
+  <!-- 提交按钮 -->
+  <button class="btn-submit {{submitting ? 'btn-disabled' : ''}}" loading="{{submitting}}" bindtap="handleSubmit" disabled="{{submitting}}">
+    <text wx:if="{{!submitting}}">✅ 创建设备</text>
+  </button>
+
+  <view class="bottom-tip">创建后可在设备详情页拍照上传</view>
 </view>
