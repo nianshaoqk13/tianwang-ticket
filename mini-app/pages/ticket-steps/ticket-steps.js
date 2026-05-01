@@ -442,8 +442,10 @@ Page({
     if (step < cs || cs === 0) {
       // 已完成步骤 → 显示只读卡片
       this.setData({ viewStep: step, editStep: 0 });
+    } else if (step === cs) {
+      // 当前步骤 → 清除查看状态，显示表单
+      this.setData({ viewStep: 0, editStep: 0 });
     }
-    // 当前步骤：不做任何操作（表单自动显示）
   },
 
   // 进入编辑模式
@@ -605,12 +607,12 @@ Page({
       wx.showToast({ title: '表单数据为空，请返回后重新进入', icon: 'none', duration: 3000 });
       return;
     }
-    // 编辑模式（补拍）：至少要有新照片
+    // 编辑模式（补拍）：至少要有新照片或任意字段修改
     if (isEdit) {
       const hasNewPhotos = data.photos && data.photos.length > 0;
       const hasAnyField = Object.keys(data).some(k => {
-        if (k === 'photos' || k === 'status') return false;
-        return data[k] && String(data[k]).trim();
+        if (k === 'photos') return false;
+        return data[k] !== undefined && data[k] !== null && String(data[k]).trim() !== '';
       });
       if (!hasNewPhotos && !hasAnyField) {
         wx.showToast({ title: '没有需要保存的修改', icon: 'none', duration: 3000 });

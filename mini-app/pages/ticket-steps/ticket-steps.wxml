@@ -63,7 +63,7 @@
     </view>
 
     <!-- ========== 第1步编辑表单 ========== -->
-    <view wx:if="{{currentStep === 1 && editStep !== 1 || editStep === 1}}" class="step-card">
+    <view wx:if="{{editStep === 1 || (currentStep === 1 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第1步：基础工作</text>
         <text wx:if="{{editStep === 1 && currentStep > 1}}" class="edit-badge">补拍模式</text>
@@ -165,7 +165,7 @@
     </view>
 
     <!-- ========== 第2步编辑表单 ========== -->
-    <view wx:if="{{currentStep === 2 && editStep !== 2 || editStep === 2}}" class="step-card">
+    <view wx:if="{{editStep === 2 || (currentStep === 2 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第2步：放线</text>
         <text wx:if="{{editStep === 2 && currentStep > 2}}" class="edit-badge">补拍模式</text>
@@ -251,7 +251,7 @@
     </view>
 
     <!-- ========== 第3步编辑表单 ========== -->
-    <view wx:if="{{currentStep === 3 && editStep !== 3 || editStep === 3}}" class="step-card">
+    <view wx:if="{{editStep === 3 || (currentStep === 3 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第3步：立杆</text>
         <text wx:if="{{editStep === 3 && currentStep > 3}}" class="edit-badge">补拍模式</text>
@@ -324,7 +324,7 @@
     </view>
 
     <!-- ========== 第4步编辑表单 ========== -->
-    <view wx:if="{{currentStep === 4 && editStep !== 4 || editStep === 4}}" class="step-card">
+    <view wx:if="{{editStep === 4 || (currentStep === 4 && !viewStep && !editStep)}}" class="step-card">
       <view class="step-title">
         <text>第4步：设备安装调试</text>
         <text wx:if="{{editStep === 4 && currentStep === 0}}" class="edit-badge">补拍模式</text>
