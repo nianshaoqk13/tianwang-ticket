@@ -45,6 +45,7 @@ Page({
     step4IpAddress: '',
     step4Photos: [],
     editStep: 0,  // 0=非编辑模式, 1-4=编辑哪个步骤
+    viewStep: 0,  // 0=不查看, 1-4=查看哪个已完成步骤（只读）
   },
 
   onLoad(options) {
@@ -438,18 +439,22 @@ Page({
   onStepTap(e) {
     const step = Number(e.currentTarget.dataset.step);
     const cs = this.data.currentStep;
-    // 只能编辑已完成的步骤（step < currentStep）或当前步骤
-    if (step < cs || (cs === 0)) {
-      // 已完成步骤 → 进入补拍模式，重新加载数据确保表单有值
-      this.setData({ editStep: step });
-      this.loadTicket();
+    if (step < cs || cs === 0) {
+      // 已完成步骤 → 显示只读卡片
+      this.setData({ viewStep: step, editStep: 0 });
     }
-    // 当前步骤不需要 editStep，直接显示表单
+    // 当前步骤：不做任何操作（表单自动显示）
+  },
+
+  // 进入编辑模式
+  enterEdit(e) {
+    const step = Number(e.currentTarget.dataset.step);
+    this.setData({ editStep: step, viewStep: 0 });
+    this.loadTicket();
   },
 
   cancelEdit() {
-    this.setData({ editStep: 0 });
-    // 重新加载数据恢复原始状态
+    this.setData({ editStep: 0, viewStep: 0 });
     this.loadTicket();
   },
 
@@ -637,7 +642,7 @@ Page({
       this._clearStepPhotos(stepField);
       if (this.data.editStep) {
         wx.showToast({ title: '保存成功', icon: 'success' });
-        this.setData({ editStep: 0 });
+        this.setData({ editStep: 0, viewStep: 0 });
         setTimeout(() => this.loadTicket(), 800);
       } else if (step === 4) {
         wx.showToast({ title: '全部完成！', icon: 'success' });

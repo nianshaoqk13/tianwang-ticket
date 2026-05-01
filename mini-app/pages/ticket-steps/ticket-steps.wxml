@@ -11,36 +11,59 @@
 
     <!-- 横向步骤进度条 -->
     <view class="step-bar">
-      <view class="step-item {{currentStep >= 1 ? 'active' : ''}} {{currentStep > 1 ? 'done' : ''}} {{editStep === 1 ? 'editing' : ''}}" bindtap="onStepTap" data-step="1">
-        <view class="step-icon">{{currentStep > 1 && editStep !== 1 ? '✅' : '🏗️'}}</view>
+      <view class="step-item {{currentStep >= 1 ? 'active' : ''}} {{currentStep > 1 ? 'done' : ''}} {{viewStep === 1 || editStep === 1 ? 'editing' : ''}}" bindtap="onStepTap" data-step="1">
+        <view class="step-icon">{{currentStep > 1 && viewStep !== 1 && editStep !== 1 ? '✅' : '🏗️'}}</view>
         <text class="step-label">基础</text>
       </view>
       <view class="step-line {{currentStep > 1 ? 'done' : ''}}"></view>
-      <view class="step-item {{currentStep >= 2 ? 'active' : ''}} {{currentStep > 2 ? 'done' : ''}} {{editStep === 2 ? 'editing' : ''}}" bindtap="onStepTap" data-step="2">
-        <view class="step-icon">{{currentStep > 2 && editStep !== 2 ? '✅' : '🔌'}}</view>
+      <view class="step-item {{currentStep >= 2 ? 'active' : ''}} {{currentStep > 2 ? 'done' : ''}} {{viewStep === 2 || editStep === 2 ? 'editing' : ''}}" bindtap="onStepTap" data-step="2">
+        <view class="step-icon">{{currentStep > 2 && viewStep !== 2 && editStep !== 2 ? '✅' : '🔌'}}</view>
         <text class="step-label">放线</text>
       </view>
       <view class="step-line {{currentStep > 2 ? 'done' : ''}}"></view>
-      <view class="step-item {{currentStep >= 3 ? 'active' : ''}} {{currentStep > 3 ? 'done' : ''}} {{editStep === 3 ? 'editing' : ''}}" bindtap="onStepTap" data-step="3">
-        <view class="step-icon">{{currentStep > 3 && editStep !== 3 ? '✅' : '📡'}}</view>
+      <view class="step-item {{currentStep >= 3 ? 'active' : ''}} {{currentStep > 3 ? 'done' : ''}} {{viewStep === 3 || editStep === 3 ? 'editing' : ''}}" bindtap="onStepTap" data-step="3">
+        <view class="step-icon">{{currentStep > 3 && viewStep !== 3 && editStep !== 3 ? '✅' : '📡'}}</view>
         <text class="step-label">立杆</text>
       </view>
       <view class="step-line {{currentStep > 3 ? 'done' : ''}}"></view>
-      <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep == 0 ? 'done' : ''}} {{editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
-        <view class="step-icon">{{currentStep == 0 && editStep !== 4 ? '✅' : '📹'}}</view>
+      <view class="step-item {{currentStep >= 4 ? 'active' : ''}} {{currentStep == 0 ? 'done' : ''}} {{viewStep === 4 || editStep === 4 ? 'editing' : ''}}" bindtap="onStepTap" data-step="4">
+        <view class="step-icon">{{currentStep == 0 && viewStep !== 4 && editStep !== 4 ? '✅' : '📹'}}</view>
         <text class="step-label">安装调试</text>
       </view>
     </view>
 
     <!-- 全部完成 -->
-    <view wx:if="{{currentStep == 0 && !editStep}}" class="done-card">
+    <view wx:if="{{currentStep == 0 && !viewStep && !editStep}}" class="done-card">
       <text class="done-icon">🎉</text>
       <text class="done-text">全部步骤已完成！</text>
       <text class="done-hint">点击上方步骤可查看或修改</text>
     </view>
 
-    <!-- ========== 第1步表单（常驻DOM，hidden控制显隐） ========== -->
-    <view hidden="{{!(editStep === 1 || currentStep === 1)}}" class="step-card">
+    <!-- ========== 第1步只读卡片 ========== -->
+    <view wx:if="{{viewStep === 1 && editStep !== 1}}" class="step-card done-step-card">
+      <view class="step-title">
+        <text>第1步：基础工作</text>
+        <text class="done-badge">已完成</text>
+      </view>
+      <view class="info-row"><text class="info-label">完成状态</text><text class="info-value">{{step1Status === 'completed' ? '基础完成' : '无需基础'}}</text></view>
+      <view wx:if="{{step1Remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{step1Remark}}</text></view>
+      <view wx:if="{{step1BracketLength1}}" class="info-row"><text class="info-label">支臂1长度</text><text class="info-value">{{step1BracketLength1}} m</text></view>
+      <view wx:if="{{step1BracketLength2}}" class="info-row"><text class="info-label">支臂2长度</text><text class="info-value">{{step1BracketLength2}} m</text></view>
+      <view wx:if="{{step1BracketLength3}}" class="info-row"><text class="info-label">支臂3长度</text><text class="info-value">{{step1BracketLength3}} m</text></view>
+      <view wx:if="{{step1FlangeType}}" class="info-row"><text class="info-label">法兰类型</text><text class="info-value">{{step1FlangeType}}</text></view>
+      <view wx:if="{{step1BoxDirection}}" class="info-row"><text class="info-label">箱子方向</text><text class="info-value">{{step1BoxDirection}}</text></view>
+      <view wx:if="{{step1Photos.length > 0}}" class="info-row photo-row">
+        <text class="info-label">照片（{{step1Photos.length}}张）</text>
+        <view class="photo-thumb-list">
+          <image wx:for="{{step1Photos}}" wx:key="index" src="{{item}}" mode="aspectFill" class="photo-thumb" bindtap="previewImage" data-src="{{item}}" />
+        </view>
+      </view>
+      <view wx:if="{{!step1Remark && !step1BracketLength1 && !step1FlangeType && step1Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
+      <button class="btn-edit" bindtap="enterEdit" data-step="1">✏️ 编辑</button>
+    </view>
+
+    <!-- ========== 第1步编辑表单 ========== -->
+    <view wx:if="{{currentStep === 1 && editStep !== 1 || editStep === 1}}" class="step-card">
       <view class="step-title">
         <text>第1步：基础工作</text>
         <text wx:if="{{editStep === 1 && currentStep > 1}}" class="edit-badge">补拍模式</text>
@@ -107,6 +130,10 @@
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
           </view>
+          <view wx:if="{{step1Photos.length < 9}}" class="photo-btn photo-btn-album" data-field="step1Photos" bindtap="choosePhoto">
+            <text class="photo-btn-icon">🖼️</text>
+            <text class="photo-btn-text">相册</text>
+          </view>
         </view>
       </view>
 
@@ -115,8 +142,30 @@
       <button wx:if="{{editStep === 1}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第2步表单 ========== -->
-    <view hidden="{{!(editStep === 2 || currentStep === 2)}}" class="step-card">
+    <!-- ========== 第2步只读卡片 ========== -->
+    <view wx:if="{{viewStep === 2 && editStep !== 2}}" class="step-card done-step-card">
+      <view class="step-title">
+        <text>第2步：放线</text>
+        <text class="done-badge">已完成</text>
+      </view>
+      <view wx:if="{{step2CableMeters}}" class="info-row"><text class="info-label">放线米数</text><text class="info-value">{{step2CableMeters}} m</text></view>
+      <view wx:if="{{step2PowerType}}" class="info-row"><text class="info-label">搭电方式</text><text class="info-value">{{step2PowerType === 'open_meter' ? '开表' : step2PowerType === 'negotiate' ? '协商用电' : '其他'}}</text></view>
+      <view wx:if="{{step2MeterNo}}" class="info-row"><text class="info-label">表号</text><text class="info-value">{{step2MeterNo}}</text></view>
+      <view wx:if="{{step2ContactName}}" class="info-row"><text class="info-label">联系人</text><text class="info-value">{{step2ContactName}}</text></view>
+      <view wx:if="{{step2ContactPhone}}" class="info-row"><text class="info-label">联系方式</text><text class="info-value">{{step2ContactPhone}}</text></view>
+      <view wx:if="{{step2Remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{step2Remark}}</text></view>
+      <view wx:if="{{step2Photos.length > 0}}" class="info-row photo-row">
+        <text class="info-label">照片（{{step2Photos.length}}张）</text>
+        <view class="photo-thumb-list">
+          <image wx:for="{{step2Photos}}" wx:key="index" src="{{item}}" mode="aspectFill" class="photo-thumb" bindtap="previewImage" data-src="{{item}}" />
+        </view>
+      </view>
+      <view wx:if="{{!step2CableMeters && !step2PowerType && !step2Remark && step2Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
+      <button class="btn-edit" bindtap="enterEdit" data-step="2">✏️ 编辑</button>
+    </view>
+
+    <!-- ========== 第2步编辑表单 ========== -->
+    <view wx:if="{{currentStep === 2 && editStep !== 2 || editStep === 2}}" class="step-card">
       <view class="step-title">
         <text>第2步：放线</text>
         <text wx:if="{{editStep === 2 && currentStep > 2}}" class="edit-badge">补拍模式</text>
@@ -169,6 +218,10 @@
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
           </view>
+          <view wx:if="{{step2Photos.length < 9}}" class="photo-btn photo-btn-album" data-field="step2Photos" bindtap="choosePhoto">
+            <text class="photo-btn-icon">🖼️</text>
+            <text class="photo-btn-text">相册</text>
+          </view>
         </view>
       </view>
 
@@ -177,8 +230,28 @@
       <button wx:if="{{editStep === 2}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第3步表单 ========== -->
-    <view hidden="{{!(editStep === 3 || currentStep === 3)}}" class="step-card">
+    <!-- ========== 第3步只读卡片 ========== -->
+    <view wx:if="{{viewStep === 3 && editStep !== 3}}" class="step-card done-step-card">
+      <view class="step-title">
+        <text>第3步：立杆</text>
+        <text class="done-badge">已完成</text>
+      </view>
+      <view class="info-row"><text class="info-label">立杆类型</text><text class="info-value">{{poleTypeLabel}}</text></view>
+      <view wx:if="{{step3PoleCircumference}}" class="info-row"><text class="info-label">抱杆周长</text><text class="info-value">{{step3PoleCircumference}} cm</text></view>
+      <view wx:if="{{step3ArmLength}}" class="info-row"><text class="info-label">支臂长度</text><text class="info-value">{{step3ArmLength}} m</text></view>
+      <view wx:if="{{step3Remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{step3Remark}}</text></view>
+      <view wx:if="{{step3Photos.length > 0}}" class="info-row photo-row">
+        <text class="info-label">照片（{{step3Photos.length}}张）</text>
+        <view class="photo-thumb-list">
+          <image wx:for="{{step3Photos}}" wx:key="index" src="{{item}}" mode="aspectFill" class="photo-thumb" bindtap="previewImage" data-src="{{item}}" />
+        </view>
+      </view>
+      <view wx:if="{{!step3Remark && !step3PoleCircumference && !step3ArmLength && step3Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
+      <button class="btn-edit" bindtap="enterEdit" data-step="3">✏️ 编辑</button>
+    </view>
+
+    <!-- ========== 第3步编辑表单 ========== -->
+    <view wx:if="{{currentStep === 3 && editStep !== 3 || editStep === 3}}" class="step-card">
       <view class="step-title">
         <text>第3步：立杆</text>
         <text wx:if="{{editStep === 3 && currentStep > 3}}" class="edit-badge">补拍模式</text>
@@ -221,6 +294,10 @@
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
           </view>
+          <view wx:if="{{step3Photos.length < 9}}" class="photo-btn photo-btn-album" data-field="step3Photos" bindtap="choosePhoto">
+            <text class="photo-btn-icon">🖼️</text>
+            <text class="photo-btn-text">相册</text>
+          </view>
         </view>
       </view>
 
@@ -229,8 +306,25 @@
       <button wx:if="{{editStep === 3}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
     </view>
 
-    <!-- ========== 第4步表单 ========== -->
-    <view hidden="{{!(editStep === 4 || currentStep === 4)}}" class="step-card">
+    <!-- ========== 第4步只读卡片 ========== -->
+    <view wx:if="{{viewStep === 4 && editStep !== 4}}" class="step-card done-step-card">
+      <view class="step-title">
+        <text>第4步：设备安装调试</text>
+        <text class="done-badge">已完成</text>
+      </view>
+      <view wx:if="{{step4IpAddress}}" class="info-row"><text class="info-label">IP地址</text><text class="info-value">{{step4IpAddress}}</text></view>
+      <view wx:if="{{step4Photos.length > 0}}" class="info-row photo-row">
+        <text class="info-label">照片（{{step4Photos.length}}张）</text>
+        <view class="photo-thumb-list">
+          <image wx:for="{{step4Photos}}" wx:key="index" src="{{item}}" mode="aspectFill" class="photo-thumb" bindtap="previewImage" data-src="{{item}}" />
+        </view>
+      </view>
+      <view wx:if="{{!step4IpAddress && step4Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
+      <button class="btn-edit" bindtap="enterEdit" data-step="4">✏️ 编辑</button>
+    </view>
+
+    <!-- ========== 第4步编辑表单 ========== -->
+    <view wx:if="{{currentStep === 4 && editStep !== 4 || editStep === 4}}" class="step-card">
       <view class="step-title">
         <text>第4步：设备安装调试</text>
         <text wx:if="{{editStep === 4 && currentStep === 0}}" class="edit-badge">补拍模式</text>
@@ -251,6 +345,10 @@
           <view wx:if="{{step4Photos.length < 9}}" class="photo-btn" data-field="step4Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
             <text class="photo-btn-text">拍照</text>
+          </view>
+          <view wx:if="{{step4Photos.length < 9}}" class="photo-btn photo-btn-album" data-field="step4Photos" bindtap="choosePhoto">
+            <text class="photo-btn-icon">🖼️</text>
+            <text class="photo-btn-text">相册</text>
           </view>
         </view>
       </view>
