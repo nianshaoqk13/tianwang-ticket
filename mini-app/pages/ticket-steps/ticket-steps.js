@@ -174,8 +174,8 @@ Page({
         step2Remark: t.step2Remark || '',
         step2Photos: safeParse(t.step2Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
         step3Status: t.step3Status || 'completed',
-        poleType: t.step3Status === 'completed' ? 'completed' : (t.step3Status || 'completed'),
-        poleTypeLabel: t.step3Status === 'skipped' ? '无需立杆' : (t.step3Status === 'baogan' ? '抱杆' : (t.step3Status === 'bigua' ? '壁挂' : '立杆完成')),
+        poleType: t.step3PoleType || 'completed',
+        poleTypeLabel: t.step3PoleType === 'skipped' ? '无需立杆' : (t.step3PoleType === 'baogan' ? '抱杆' : (t.step3PoleType === 'bigua' ? '壁挂' : '立杆完成')),
         step3PoleCircumference: t.step3PoleCircumference || '',
         step3ArmLength: t.step3ArmLength || '',
         step3Remark: t.step3Remark || '',
@@ -589,6 +589,26 @@ Page({
     console.log('[submitStep] final data=', JSON.stringify(data));
     console.log('[submitStep] data keys:', Object.keys(data).join(','));
     console.log('[submitStep] ticketId=', this.data.ticketId);
+
+    // 校验：data 不能为空，关键字段不能全是空值
+    if (!data || Object.keys(data).length === 0) {
+      wx.showToast({ title: '表单数据为空，请返回后重新进入', icon: 'none', duration: 3000 });
+      return;
+    }
+    // 编辑模式（补拍）可以只有照片
+    if (!isEdit) {
+      const hasRemark = data.remark && data.remark.trim();
+      const hasPhotos = data.photos && data.photos.length > 0;
+      const hasAnyField = Object.keys(data).some(k => {
+        if (k === 'photos' || k === 'status' || k === 'remark') return false;
+        return data[k] && String(data[k]).trim();
+      });
+      if (!hasRemark && !hasPhotos && !hasAnyField) {
+        wx.showToast({ title: '请填写必要信息或拍照后再提交', icon: 'none', duration: 3000 });
+        return;
+      }
+    }
+
     this.setData({ submitting: true });
     try {
       await app.request({

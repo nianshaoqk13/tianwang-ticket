@@ -287,3 +287,20 @@
   padding: 24rpx !important;
   line-height: 1.6 !important;
 }
+
+/* 只读展示卡片 */
+.readonly-text {
+  font-size: 28rpx;
+  color: #303133;
+  padding: 16rpx 20rpx;
+  background: #f5f7fa;
+  border-radius: 8rpx;
+  line-height: 1.5;
+}
+.picker-field.readonly {
+  background: #f5f7fa;
+  color: #303133;
+}
+.done-step-card {
+  border-left: 8rpx solid #67c23a;
+}

@@ -214,6 +214,10 @@ model Ticket {
   step3Status       String?          @map("step3_status") // completed/skipped
   step3Photos       String?          @map("step3_photos")
   step3At           DateTime?        @map("step3_at")
+  step3Remark       String?          @map("step3_remark")
+  step3PoleType     String?          @map("step3_pole_type")      // completed/baogan/bigua
+  step3PoleCircumference Float?      @map("step3_pole_circumference")
+  step3ArmLength    Float?           @map("step3_arm_length")
 
   step4Status       String?          @map("step4_status")
   step4IpAddress    String?          @map("step4_ip_address")

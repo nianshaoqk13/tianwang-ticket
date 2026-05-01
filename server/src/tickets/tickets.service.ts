@@ -721,6 +721,10 @@ export class TicketsService {
 
       case 3:
         updateData.step3Status = data.status; // completed 或 skipped
+        updateData.step3Remark = data.remark || '';
+        updateData.step3PoleType = data.poleType || null;
+        updateData.step3PoleCircumference = data.poleCircumference ? parseFloat(data.poleCircumference) : null;
+        updateData.step3ArmLength = data.armLength ? parseFloat(data.armLength) : null;
         if (isEdit && data.photos) {
           const oldPhotos = ticket.step3Photos ? JSON.parse(ticket.step3Photos) : [];
           updateData.step3Photos = JSON.stringify([...oldPhotos, ...data.photos]);
