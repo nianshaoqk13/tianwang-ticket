@@ -151,6 +151,8 @@ export class TicketsService {
   }
 
   async create(data: any, userId: string) {
+    // description 非空兜底（Prisma schema 要求非空）
+    if (!data.description) data.description = '';
     // 检查同设备是否有在途工单（任何类型）
     if (data.deviceId) {
       const activeTicket = await this.prisma.ticket.findFirst({
