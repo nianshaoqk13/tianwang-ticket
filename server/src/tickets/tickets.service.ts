@@ -50,7 +50,9 @@ export class TicketsService {
       this.prisma.user.findUnique({ where: { id: userId }, select: { permissionGroup: true } }),
       this.prisma.user.findUnique({ where: { id: assigneeId }, select: { permissionGroup: true } }),
     ]);
-    return !!(user?.permissionGroup && user.permissionGroup === assignee?.permissionGroup);
+    if (!user?.permissionGroup) return false; // 用户无组，不能操作别人
+    if (!assignee?.permissionGroup) return true; // 指派人无组，有组用户可操作
+    return user.permissionGroup === assignee.permissionGroup; // 同组可操作
   }
 
   async list(query: any, userId: string, userRole: string) {
