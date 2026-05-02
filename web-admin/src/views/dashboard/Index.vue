@@ -327,6 +327,7 @@ const regionData = ref<any[]>([]);
 const agingData = ref<any>({ buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 });
 const projectData = ref<any[]>([]);
 const todaySummary = ref<any>({ created: 0, closed: 0, inProgress: 0, net: 0 });
+const todaySteps = ref<any>({ step1: 0, step2: 0, step3: 0, step4: 0, total: 0 });
 const trendDays = ref(7);
 const currentTime = ref(dayjs().format('HH:mm:ss'));
 
@@ -481,7 +482,7 @@ async function loadTrend() {
 onMounted(async () => {
   loading.value = true;
   try {
-    const [statsRes, recentRes, trendRes, typesRes, techRes, regionsRes, prioritiesRes, agingRes, rankingRes, todayRes, projectRes] = await Promise.all([
+    const [statsRes, recentRes, trendRes, typesRes, techRes, regionsRes, prioritiesRes, agingRes, rankingRes, todayRes, stepsRes, projectRes] = await Promise.all([
       dashboardApi.stats(),
       dashboardApi.recentTickets(10),
       dashboardApi.trend(7),
@@ -492,6 +493,7 @@ onMounted(async () => {
       dashboardApi.aging().catch(() => ({ data: { buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 } })),
       dashboardApi.technicianRanking().catch(() => ({ data: [] })),
       dashboardApi.today().catch(() => ({ data: { created: 0, closed: 0, inProgress: 0, net: 0 } })),
+      dashboardApi.todaySteps().catch(() => ({ data: { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 } })),
       dashboardApi.projectStats().catch(() => ({ data: [] })),
     ]);
     const d = statsRes.data;
@@ -508,6 +510,7 @@ onMounted(async () => {
     projectData.value = projectRes.data || [];
     techRanking.value = rankingRes.data || [];
     todaySummary.value = todayRes.data;
+    todaySteps.value = stepsRes.data || { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 };
   } finally { loading.value = false; }
   timer = setInterval(() => { currentTime.value = dayjs().format('HH:mm:ss'); }, 1000);
 });

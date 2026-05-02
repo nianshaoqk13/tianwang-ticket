@@ -82,6 +82,7 @@ export const dashboardApi = {
   technicianRanking: () => apiGet('/dashboard/technician-ranking'),
   projectStats: () => apiGet('/dashboard/project-stats'),
   today: () => apiGet('/dashboard/today'),
+  todaySteps: () => apiGet('/dashboard/today-steps'),
 };
 
 export const reportApi = {
