@@ -1463,6 +1463,55 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - **Excel 脏数据**：支臂列有"球机""周长42"等非数值，需 safe_float 过滤
 - **工单去重**：用 `ROW_NUMBER() OVER (PARTITION BY name, longitude, latitude)` 按设备名+坐标去重
 
-*最后更新: 2026-05-02 09:44 GMT+8*
-*Git HEAD: 08cec77
-*系统状态: 后端在线，数据看板修复+工单数据核查+测量数据导入已完成*
+## 📋 2026-05-02 Session 工作汇总（09:48-10:23 GMT+8）
+
+**Commits: 81077f7, 2c0a654, 49efc9e, d9edea6, 1a8abe5**
+
+### 做了什么
+
+#### 1. 首页报错修复（today-steps 接口 500）
+- **根因**：raw SQL 用了 `"permissionGroup"`（驼峰），PostgreSQL 列名是 `permission_group`（蛇形）；第二条 SQL 漏了表别名 `t`
+- **修复**：`dashboard.service.ts` 改正列名 + 补 `t` 别名
+
+#### 2. 地图"紫色上面多了灰色"修复
+- **根因**：19台重复设备（YC2025-0001~0019）是空壳（无工单），与有工单的同名设备坐标重叠，灰色标记盖在紫色上面
+- **修复**：删除19台重复设备，所有OFFLINE设备现在都有步骤标记（0台灰色）
+- **额外优化**：后端排序改为步骤标记渲染在上层；`_icon()` 支持 MAINTENANCE+currentStep；步骤标记放大 28×40
+
+#### 3. 地图建设步骤筛选
+- 后端 markers 接口新增 `step` 参数
+- 小程序筛选栏改为横向滚动，新增 🔵基础 🟣放线 🟢立杆 🟡调试 四个筛选按钮
+- Web 管理端 API 同步更新
+
+#### 4. 小程序自动更新机制
+- `app.js` 集成 `wx.getUpdateManager()`，用户重新进入时自动检测新版本并提示更新
+- 以后上传新版本，同事不用删缓存、不用重新扫码，重新进入即可
+
+#### 5. 版本号管理规范化
+- `scripts/upload-miniapp.sh` 自动同步两处版本号：
+  - `mini-app/project.config.json` → 微信上传版本
+  - `mini-app/pages/profile/profile.wxml` → 用户可见版本
+- 版本管理规则写入 MEMORY.md
+
+#### 6. 测试工单清理
+- 删除11条测试工单（标题含"测试"或空标题）
+
+#### 7. 小程序版本
+- v3.1.2 → v3.1.3 → v3.1.4（测试自动更新弹窗）
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/dashboard/dashboard.service.ts | SQL列名修复 |
+| server/src/devices/devices.controller.ts | markers新增step参数 |
+| server/src/devices/devices.service.ts | 步骤筛选+排序优化 |
+| scripts/upload-miniapp.sh | 自动同步profile版本号 |
+| mini-app/app.js | 自动更新检测 |
+| mini-app/pages/map/map.js | 步骤筛选+图标优化 |
+| mini-app/pages/map/map.wxml | 步骤筛选栏 |
+| mini-app/pages/map/map.wxss | 步骤筛选样式 |
+| memory/MEMORY.md | 版本管理规范 |
+
+*最后更新: 2026-05-02 10:23 GMT+8*
+*Git HEAD: 1a8abe5
+*系统状态: 后端在线，首页修复+地图优化+自动更新已上线*
