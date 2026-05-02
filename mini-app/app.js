@@ -1,5 +1,5 @@
 const API_BASE = 'https://yxtx.cxnnn.cn/api';
-const CURRENT_VERSION = '3.1.22';
+const CURRENT_VERSION = '3.1.23';
 
 App({
   globalData: {
@@ -51,6 +51,28 @@ App({
         });
       }
     });
+  },
+
+  onShow() {
+    // 每次回到前台都检查是否有新版本（解决旧版本缓存问题）
+    if (wx.canIUse('getUpdateManager')) {
+      const um = wx.getUpdateManager();
+      um.onCheckForUpdate((res) => {
+        if (res.hasUpdate) {
+          console.log('[Update] onShow: 发现新版本');
+          um.onUpdateReady(() => {
+            wx.showModal({
+              title: '发现新版本',
+              content: '新版本已下载，重启后生效',
+              confirmText: '立即重启',
+              cancelText: '稍后',
+              success: (r) => { if (r.confirm) um.applyUpdate(); },
+            });
+          });
+          um.onUpdateFailed(() => { console.warn('[Update] onShow: 更新下载失败'); });
+        }
+      });
+    }
   },
 
   _checkUpdateNotes(callback) {
