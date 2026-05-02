@@ -7,8 +7,8 @@ export class DashboardService {
   constructor(private prisma: PrismaService) {}
 
   async stats() {
-    const today = dayjs().startOf('day').toDate();
-    const thisMonth = dayjs().startOf('month').toDate();
+    const today = new Date(); today.setUTCHours(0, 0, 0, 0); today.setHours(today.getHours() - 8);
+    const thisMonth = new Date(); thisMonth.setUTCDate(1); thisMonth.setUTCHours(0, 0, 0, 0); thisMonth.setHours(thisMonth.getHours() - 8);
 
     const [
       totalTickets, pendingTickets, assignedTickets, inProgressTickets,
@@ -133,7 +133,7 @@ export class DashboardService {
 
   async trend(days: number = 7) {
     const now = dayjs();
-    const start = now.subtract(days - 1, 'day').startOf('day').toDate();
+    const start = new Date(); start.setUTCDate(start.getUTCDate() - days + 1); start.setUTCHours(0, 0, 0, 0); start.setHours(start.getHours() - 8);
 
     const tickets = await this.prisma.ticket.findMany({
       where: { createdAt: { gte: start } },
@@ -344,7 +344,7 @@ export class DashboardService {
 
   // ========== 新增：今日实时统计 ==========
   async todaySummary() {
-    const today = dayjs().startOf('day').toDate();
+    const today = new Date(); today.setUTCHours(0, 0, 0, 0); today.setHours(today.getHours() - 8);
     const [created, closed, inProgress] = await Promise.all([
       this.prisma.ticket.count({ where: { createdAt: { gte: today } } }),
       this.prisma.ticket.count({ where: { status: 'CLOSED', updatedAt: { gte: today } } }),
@@ -386,45 +386,19 @@ export class DashboardService {
 
   // ========== 今日各步骤完成统计 ==========
   async todayStepStats(permissionGroup?: string) {
-    const today = dayjs().startOf('day').toDate();
-
-    // 查找今日完成各步骤的建设工单
-    const whereBase: any = {
-      type: 'NEW_BUILD',
-      OR: [
-        { step1At: { gte: today } },
-        { step2At: { gte: today } },
-        { step3At: { gte: today } },
-        { step4At: { gte: today } },
-      ],
-    };
-
-    // 如果指定 permissionGroup，只统计同组用户的工单
-    if (permissionGroup) {
-      const groupUsers = await this.prisma.user.findMany({
-        where: { permissionGroup, isActive: true },
-        select: { id: true },
-      });
-      const userIds = groupUsers.map(u => u.id);
-      whereBase.creatorId = { in: userIds };
-    }
-
-    const tickets = await this.prisma.ticket.findMany({
-      where: whereBase,
-      select: {
-        step1At: true, step2At: true, step3At: true, step4At: true,
-        currentStep: true, status: true,
-      },
-    });
-
-    let step1 = 0, step2 = 0, step3 = 0, step4 = 0;
-    tickets.forEach(t => {
-      if (t.step1At && dayjs(t.step1At).isAfter(today)) step1++;
-      if (t.step2At && dayjs(t.step2At).isAfter(today)) step2++;
-      if (t.step3At && dayjs(t.step3At).isAfter(today)) step3++;
-      if (t.step4At && dayjs(t.step4At).isAfter(today)) step4++;
-    });
-
+    // 数据库存的是 timestamp without time zone (GMT+8本地时间)
+    // 用数据库原生日期比较避免 Prisma 时区问题
+    const groupFilter = permissionGroup ? `AND t.creator_id IN (SELECT id FROM users WHERE "permissionGroup" = '${permissionGroup}' AND "isActive" = true)` : '';
+    const rows: any[] = await this.prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(*) FILTER (WHERE step1_at::date = CURRENT_DATE) as step1,
+        COUNT(*) FILTER (WHERE step2_at::date = CURRENT_DATE) as step2,
+        COUNT(*) FILTER (WHERE step3_at::date = CURRENT_DATE) as step3,
+        COUNT(*) FILTER (WHERE step4_at::date = CURRENT_DATE) as step4
+      FROM tickets t WHERE type = 'NEW_BUILD' ${groupFilter}
+    `);
+    const r = rows[0] || {};
+    const step1 = Number(r.step1 || 0), step2 = Number(r.step2 || 0), step3 = Number(r.step3 || 0), step4 = Number(r.step4 || 0);
     return { step1, step2, step3, step4, total: step1 + step2 + step3 + step4 };
   }
 
