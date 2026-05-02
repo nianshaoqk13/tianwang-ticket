@@ -162,7 +162,7 @@ Page({
   async _init() {
     await this._loadCategories();
     this._loadStats();
-    this._loadAllDevices();
+    this._loadMarkers(true);
   },
 
   async _loadStats() {
@@ -221,7 +221,7 @@ Page({
       this._resetHighlight();
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     }
-    this._loadAllDevices();
+    this._loadMarkers(true);
   },
 
   onProjectChange(e) {
@@ -234,7 +234,7 @@ Page({
       this._resetHighlight();
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
     }
-    this._loadAllDevices();
+    this._loadMarkers(true);
   },
 
   _getBounds() {
@@ -268,66 +268,125 @@ Page({
     return (latShift / latRange > BOUNDS_CHANGE_THRESHOLD) || (lngShift / lngRange > BOUNDS_CHANGE_THRESHOLD);
   },
 
-  // ===== 一次性加载全部设备 + 客户端过滤 + joinCluster 原生聚合 =====
-  async _loadAllDevices() {
-    if (this._allDevicesLoading) return;
-    this._allDevicesLoading = true;
-    this.setData({ loading: true });
+  // ===== 服务端聚合 + 请求缓存 =====
+  // ===== 服务端聚合 + 请求缓存 =====
+  async _loadMarkers(forceShowLoading) {
+    const seq = ++this._loadSeq;
 
-    const params = {};
-    if (this.data.filterStatus) params.status = this.data.filterStatus;
+    if (forceShowLoading || this._isFirstLoad) {
+      this.setData({ loading: true });
+    }
+
+    if (this.data.showDevicePanel) {
+      this.setData({ loading: false });
+      return;
+    }
+    this._lastSelectedIdx = -1;
+
+    let bounds = await this._getBounds();
+    if (!bounds) {
+      this._boundsRetryCount = (this._boundsRetryCount || 0) + 1;
+      if (this._boundsRetryCount <= 3) {
+        setTimeout(() => { if (this._loadSeq === seq) this._loadMarkers(forceShowLoading); }, 800);
+        return;
+      }
+      bounds = { swLat: 30.3, swLng: 106.4, neLat: 30.7, neLng: 106.8 };
+    }
+    this._boundsRetryCount = 0;
+
+    // 检查缓存：同区域+同筛选条件不重复请求
+    const zoom = this._currentScale || this.data.scale || 13;
+    const filterKey = (this.data.filterStatus || '') + '|' + (this.data.filterStep || '') + '|' + (this.data.filterProjectId || this.data.filterAreaId || '') + '|' + (this.data.filterBracketEmpty ? '1' : '');
+    const cacheKey = Math.round(bounds.swLat * 100) + ',' + Math.round(bounds.swLng * 100) + ',' + Math.round(bounds.neLat * 100) + ',' + Math.round(bounds.neLng * 100) + '|z' + zoom + '|' + filterKey;
+
+    if (!forceShowLoading && !this._isFirstLoad && this._markerCache && this._markerCache[cacheKey]) {
+      const cached = this._markerCache[cacheKey];
+      this._deviceMarkers = cached.markers;
+      this._rawDevices = cached.rawDevices;
+      this.setData({
+        markers: cached.markers, loading: false,
+        totalCount: cached.total, displayCount: cached.markers.length, truncated: cached.truncated,
+        onlineCount: cached.oc, faultCount: cached.fc, offlineCount: cached.ofc,
+      });
+      return;
+    }
+
+    if (!forceShowLoading && !this._isFirstLoad && !this._boundsChangedEnough(bounds)) {
+      this.setData({ loading: false });
+      return;
+    }
+
+    const params = {
+      swLat: bounds.swLat, swLng: bounds.swLng,
+      neLat: bounds.neLat, neLng: bounds.neLng,
+      zoom: zoom,
+    };
+    if (this.data.filterBracketEmpty) {
+      params.bracketEmpty = 'true';
+    } else if (this.data.filterStep) {
+      params.step = this.data.filterStep;
+    } else if (this.data.filterStatus) {
+      params.status = this.data.filterStatus;
+    }
     if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
     else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
-    if (this.data.filterStep) params.step = this.data.filterStep;
-    if (this.data.filterBracketEmpty) params.bracketEmpty = 'true';
 
     try {
-      const res = await app.request({ url: '/devices/all-markers', data: params });
+      const res = await app.request({url:'/devices/markers', data:params});
+      if (seq !== this._loadSeq) return;
+
       const result = res.data || {};
-      this._allDevices = result.devices || [];
-      console.log('[Map] Loaded', this._allDevices.length, 'devices');
-      this._applyFilters();
-    } catch (e) {
-      console.error('_loadAllDevices error:', e);
-      this.setData({ loading: false });
+      const rawMarkers = result.markers || [];
+      this._rawDevices = rawMarkers.filter(m => !m.isCluster);
+
+      const ms = rawMarkers.map((m, i) => {
+        if (m.isCluster) {
+          const sz = m.count > 50 ? 48 : m.count > 20 ? 40 : 32;
+          const clr = {FAULT:'#f56c6c',OFFLINE:'#909399',MAINTENANCE:'#e6a23c',ONLINE:'#67c23a'}[m.status] || '#1890ff';
+          return {
+            id: i, latitude: m.latitude, longitude: m.longitude,
+            iconPath: '/static/marker-cluster.png', width: sz, height: sz,
+            callout: { content: String(m.count), display:'ALWAYS', fontSize:12, color:'#fff', bgColor:clr, borderRadius:20, padding:4, textAlign:'center' },
+            _cluster:1, _count:m.count, _deviceIds:m.deviceIds,
+          };
+        }
+        const isStep = m.currentStep && m.currentStep >= 1 && m.currentStep <= 4 && (m.status === 'OFFLINE' || m.status === 'MAINTENANCE');
+        return {
+          id: i, deviceId: m.id, latitude: m.latitude, longitude: m.longitude,
+          iconPath: this._icon(m.status, m.currentStep), width: isStep ? 28 : 24, height: isStep ? 40 : 32,
+        };
+      });
+
+      this._deviceMarkers = ms;
+      this._lastFetchedBounds = bounds;
+      this._isFirstLoad = false;
+
+      // 更新统计
+      const dc = this._rawDevices;
+      const oc = dc.filter(d=>d.status==='ONLINE').length;
+      const fc = dc.filter(d=>d.status==='FAULT').length;
+      const ofc = dc.filter(d=>d.status==='OFFLINE').length;
+
+      // 写入缓存
+      if (!this._markerCache) this._markerCache = {};
+      this._markerCache[cacheKey] = { markers: ms, rawDevices: this._rawDevices, total: result.total || rawMarkers.length, truncated: (result.total || 0) > ms.length, oc, fc, ofc };
+      // 缓存最多20条
+      const keys = Object.keys(this._markerCache);
+      if (keys.length > 20) delete this._markerCache[keys[0]];
+
+      this.setData({
+        markers: ms, loading: false,
+        totalCount: result.total || rawMarkers.length,
+        displayCount: ms.length,
+        truncated: (result.total || 0) > ms.length,
+        onlineCount:oc, faultCount:fc, offlineCount:ofc,
+      });
+    } catch(e) {
+      if (seq === this._loadSeq) {
+        this.setData({ loading: false });
+      }
+      console.error('_loadMarkers error:', e);
     }
-    this._allDevicesLoading = false;
-  },
-
-  _applyFilters() {
-    let devices = this._allDevices || [];
-
-    const oc = devices.filter(d => d.status === 'ONLINE').length;
-    const fc = devices.filter(d => d.status === 'FAULT').length;
-    const ofc = devices.filter(d => d.status === 'OFFLINE').length;
-
-    const ms = devices.map((d, i) => {
-      const isStep = d.currentStep && d.currentStep >= 1 && d.currentStep <= 4 && (d.status === 'OFFLINE' || d.status === 'MAINTENANCE');
-      return {
-        id: i,
-        deviceId: d.id,
-        latitude: d.latitude,
-        longitude: d.longitude,
-        iconPath: this._icon(d.status, d.currentStep),
-        width: isStep ? 28 : 24,
-        height: isStep ? 40 : 32,
-        joinCluster: true,
-      };
-    });
-
-    this._deviceMarkers = ms;
-    this._rawDevices = devices;
-    this._lastSelectedIdx = -1;
-    this.setData({
-      markers: ms,
-      loading: false,
-      totalCount: devices.length,
-      displayCount: ms.length,
-      truncated: false,
-      onlineCount: oc,
-      faultCount: fc,
-      offlineCount: ofc,
-    });
   },
 
   _pickPollTimer: null,
@@ -361,6 +420,21 @@ Page({
         neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
       };
     }
+    if (this.data.showDevicePanel) return;
+    if (this._zoomTimer) clearTimeout(this._zoomTimer);
+    this._zoomTimer = setTimeout(() => {
+      const ctx = wx.createMapContext('deviceMap', this);
+      ctx.getScale({
+        success: (r2) => {
+          const oldScale = this._currentScale;
+          this._currentScale = r2.scale || this._currentScale || 13;
+          if (oldScale !== this._currentScale) {
+            this._lastFetchedBounds = null;
+          }
+          this._loadMarkers();
+        },
+      });
+    }, 500);
   },
 
   _icon(status, currentStep) {
@@ -555,7 +629,7 @@ Page({
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
-    this._filterDebounce = setTimeout(() => { this._loadAllDevices(); }, 150);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
   },
 
   onStepFilterChange(e) {
@@ -565,7 +639,7 @@ Page({
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
-    this._filterDebounce = setTimeout(() => { this._loadAllDevices(); }, 150);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
   },
 
   onBracketEmptyFilter() {
@@ -574,14 +648,14 @@ Page({
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
-    this._filterDebounce = setTimeout(() => { this._loadAllDevices(); }, 150);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
   },
 
   _searchTimer: null,
   onSearchInput(e) {
     const kw = (e.detail.value || '').trim();
     this.setData({ searchKeyword: kw });
-    if (!kw) { this.setData({ searchResults:[], showSearchResult:false }); this._lastFetchedBounds=null; this._loadAllDevices(); return; }
+    if (!kw) { this.setData({ searchResults:[], showSearchResult:false }); this._lastFetchedBounds=null; this._loadMarkers(true); return; }
     if (this._searchTimer) clearTimeout(this._searchTimer);
     this._searchTimer = setTimeout(() => {
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
@@ -649,11 +723,12 @@ Page({
     }
   },
 
-  onRefresh() { this._mapCentered=false; this._loadAllDevices(); this._loadColleagues(); },
+  onRefresh() { this._mapCentered=false; this._lastFetchedBounds=null; this._loadMarkers(true); this._loadColleagues(); },
 
   previewPanelPhoto(e) {
     const url = e.currentTarget.dataset.url;
     if (url) wx.previewImage({ current: url, urls: [url] });
   },
 });
+
 
