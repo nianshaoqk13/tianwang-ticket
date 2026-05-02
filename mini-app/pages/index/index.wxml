@@ -113,3 +113,19 @@
     </view>
   </view>
 </view>
+  <view class="section">
+    <view class="section-header">
+      <text class="section-title">🗺️ 设备地图</text>
+    </view>
+    <view class="map-entry" bindtap="goToMapWebView">
+      <view class="map-entry-content">
+        <text class="map-entry-icon">🗺️</text>
+        <view class="map-entry-info">
+          <text class="map-entry-title">WebView 地图</text>
+          <text class="map-entry-desc">独立地图页面，支持设备定位、筛选、搜索</text>
+        </view>
+        <text class="map-entry-arrow">›</text>
+      </view>
+    </view>
+  </view>
+

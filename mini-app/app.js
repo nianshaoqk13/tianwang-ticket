@@ -1,4 +1,4 @@
-const API_BASE = 'https://yxtx.setbug.cn/api';
+const API_BASE = 'https://yxtx.cxnnn.cn/api';
 
 App({
   globalData: {

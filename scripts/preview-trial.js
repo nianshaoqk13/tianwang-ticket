@@ -76,8 +76,8 @@ async function main() {
     console.log('✅ 体验版发布成功！');
     console.log('============================================');
     console.log('  版本:  v' + version);
-    console.log('  二维码: http://yxtx.setbug.cn/uploads/mini-app-trial-' + version + '.png');
-    console.log('  下载包: http://yxtx.setbug.cn/uploads/' + tarFile);
+    console.log('  二维码: http://yxtx.cxnnn.cn/uploads/mini-app-trial-' + version + '.png');
+    console.log('  下载包: http://yxtx.cxnnn.cn/uploads/' + tarFile);
     console.log('');
     console.log('  扫码即可体验，无需打开微信开发者工具');
     console.log('============================================');

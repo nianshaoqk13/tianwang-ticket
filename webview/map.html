@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>设备地图</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:#f5f5f5;overflow:hidden;height:100vh;width:100vw}
+#map{width:100%;height:100vh;position:absolute;top:0;left:0;z-index:1}
+
+/* 搜索栏 */
+.search-bar{position:absolute;top:0;left:0;right:0;z-index:1000;padding:12px;padding-top:max(env(safe-area-inset-top),12px)}
+.search-wrap{display:flex;gap:6px;align-items:center}
+.search-input{flex:1;background:#fff;border-radius:20px;padding:0 14px;height:40px;font-size:14px;border:none;outline:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.search-input::placeholder{color:#bbb}
+.locate-btn{width:36px;height:36px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12);font-size:18px;cursor:pointer;border:none}
+.locate-btn:active{background:#f0f0f0}
+
+/* 搜索结果 */
+.search-results{background:#fff;border-radius:12px;margin-top:6px;max-height:300px;overflow-y:auto;box-shadow:0 2px 10px rgba(0,0,0,.12);display:none}
+.search-results.show{display:block}
+.search-item{display:flex;align-items:center;padding:10px 12px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+.search-item:last-child{border-bottom:none}
+.search-item:active{background:#f5f5f5}
+.search-dot{width:8px;height:8px;border-radius:50%;margin-right:8px;flex-shrink:0}
+.search-info{flex:1;overflow:hidden}
+.search-name{font-size:13px;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.search-loc{font-size:11px;color:#999;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;margin-top:2px}
+
+/* 区域/项目筛选 */
+.filter-top{position:absolute;top:52px;top:max(calc(env(safe-area-inset-top) + 40px),52px);left:0;right:0;z-index:999;display:flex;gap:8px;padding:0 12px}
+.picker-btn{display:flex;align-items:center;gap:4px;padding:6px 10px;background:rgba(255,255,255,.95);border-radius:16px;font-size:12px;color:#666;box-shadow:0 1px 6px rgba(0,0,0,.08);cursor:pointer;border:none;white-space:nowrap}
+.picker-btn.active{background:#1890ff;color:#fff}
+.picker-arrow{font-size:8px;color:#999}
+
+/* 数量提示 */
+.count-hint{position:absolute;top:88px;top:max(calc(env(safe-area-inset-top) + 76px),88px);left:12px;z-index:998;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:3px 8px;border-radius:10px}
+
+/* 设备面板 */
+.device-panel{position:absolute;bottom:0;left:0;right:0;z-index:2000;background:#fff;border-radius:12px 12px 0 0;box-shadow:0 -2px 12px rgba(0,0,0,.12);max-height:50vh;overflow-y:auto;transform:translateY(100%);transition:transform .2s ease-out}
+.device-panel.show{transform:translateY(0)}
+.panel-header{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid #f0f0f0}
+.panel-dot{width:8px;height:8px;border-radius:50%;margin-right:8px;flex-shrink:0}
+.panel-title-wrap{flex:1;overflow:hidden}
+.panel-title{font-size:15px;font-weight:600;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.panel-sub{font-size:12px;color:#999;display:block;margin-top:2px}
+.panel-close{font-size:18px;color:#999;padding:4px 8px;cursor:pointer}
+.panel-body{padding:8px 14px;max-height:30vh;overflow-y:auto}
+.panel-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f8f8f8}
+.panel-row:last-child{border-bottom:none}
+.panel-label{font-size:12px;color:#999;flex-shrink:0;margin-right:8px}
+.panel-value{font-size:12px;color:#1a1a1a;text-align:right;word-break:break-all}
+.panel-value.status{font-weight:600}
+.panel-actions{display:flex;padding:10px 14px;gap:8px;border-top:1px solid #f0f0f0}
+.panel-btn{flex:1;text-align:center;padding:8px 0;border-radius:8px;font-size:13px;background:#f5f6fa;cursor:pointer}
+.panel-btn:active{background:#e8e8e8}
+.panel-btn.primary{background:#1890ff;color:#fff}
+.panel-btn.primary:active{background:#096dd9}
+
+/* 照片 */
+.panel-photos{display:flex;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid #f0f0f0}
+.panel-photo{flex:1;cursor:pointer}
+.panel-photo-label{font-size:11px;color:#8c8c8c;margin-bottom:4px;display:block}
+.panel-photo-img{width:100%;height:80px;border-radius:6px;background:#f5f5f5;object-fit:cover}
+
+/* 底部筛选栏 */
+.filter-bar{position:absolute;bottom:0;left:0;right:0;z-index:1000;display:flex;padding:10px 12px;padding-bottom:max(env(safe-area-inset-bottom),10px);gap:6px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);justify-content:center;flex-wrap:nowrap;overflow-x:auto}
+.filter-scroll{display:flex;gap:6px;flex-shrink:0}
+.filter-item{display:flex;align-items:center;gap:4px;padding:5px 10px;border-radius:16px;font-size:12px;color:#666;background:rgba(255,255,255,.8);box-shadow:0 1px 4px rgba(0,0,0,.06);cursor:pointer;flex-shrink:0;border:none;white-space:nowrap}
+.filter-item:active{opacity:.8}
+.filter-item.active{background:#e6f7ff;color:#1890ff;font-weight:600}
+.filter-item.step1.active{background:rgba(52,152,219,.15);color:#3498db}
+.filter-item.step2.active{background:rgba(155,89,182,.15);color:#9b59b6}
+.filter-item.step3.active{background:rgba(26,188,156,.15);color:#1abc9c}
+.filter-item.step4.active{background:rgba(243,156,18,.15);color:#f39c12}
+.filter-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.filter-divider{width:1px;height:20px;background:rgba(0,0,0,.1);flex-shrink:0;align-self:center}
+
+/* 同事指示器 */
+.colleague-toggle{display:inline-block;margin-left:6px;padding:1px 5px;background:rgba(24,144,255,.1);border-radius:6px;font-size:10px;color:#1890ff;cursor:pointer}
+
+/* Loading */
+.loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:3000;background:rgba(0,0,0,.7);padding:12px 20px;border-radius:8px;color:#fff;font-size:14px}
+
+/* FAB */
+.fab{position:fixed;right:15px;bottom:70px;bottom:max(calc(env(safe-area-inset-bottom) + 60px),70px);display:flex;align-items:center;gap:4px;background:linear-gradient(135deg,#1890ff,#36cfc9);color:#fff;padding:9px 14px;border-radius:20px;box-shadow:0 3px 10px rgba(24,144,255,.4);z-index:1000;font-size:13px;font-weight:500;cursor:pointer;border:none}
+.fab:active{opacity:.85;transform:scale(.96)}
+.fab-icon{font-size:18px;font-weight:bold;line-height:1}
+
+/* 下拉选择弹窗 */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:5000;display:none;align-items:flex-end;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal-sheet{background:#fff;border-radius:12px 12px 0 0;width:100%;max-height:60vh;overflow-y:auto;padding-bottom:max(env(safe-area-inset-bottom),12px)}
+.modal-item{padding:14px 16px;border-bottom:1px solid #f5f5f5;font-size:15px;color:#1a1a1a;cursor:pointer}
+.modal-item:active{background:#f0f0f0}
+.modal-item.selected{color:#1890ff;font-weight:600}
+.modal-cancel{padding:14px;text-align:center;font-size:15px;color:#999;cursor:pointer;border-top:6px solid #f5f5f5}
+
+/* 隐藏 Leaflet 默认控件 */
+.leaflet-control-zoom{display:none}
+.leaflet-control-attribution{font-size:9px!important;opacity:.5}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- 搜索栏 -->
+<div class="search-bar">
+  <div class="search-wrap">
+    <input class="search-input" id="searchInput" placeholder="搜索设备名称、编号">
+    <button class="locate-btn" id="btnLocate">📍</button>
+    <button class="locate-btn" id="btnRefresh">🔄</button>
+  </div>
+  <div class="search-results" id="searchResults"></div>
+</div>
+
+<!-- 区域/项目筛选 -->
+<div class="filter-top">
+  <button class="picker-btn" id="areaPicker"><span id="areaText">全部区域</span><span class="picker-arrow">▼</span></button>
+  <button class="picker-btn" id="projectPicker"><span id="projectText">全部项目</span><span class="picker-arrow">▼</span></button>
+</div>
+
+<!-- 数量提示 -->
+<div class="count-hint" id="countHint">加载中...</div>
+
+<!-- 底部筛选栏 -->
+<div class="filter-bar" id="filterBar">
+  <div class="filter-scroll">
+    <button class="filter-item" data-status="ONLINE"><span class="filter-dot" style="background:#67c23a"></span>在线 <b id="cntOnline">0</b></button>
+    <button class="filter-item" data-status="FAULT"><span class="filter-dot" style="background:#f56c6c"></span>故障 <b id="cntFault">0</b></button>
+    <button class="filter-item" data-status="OFFLINE"><span class="filter-dot" style="background:#909399"></span>待建 <b id="cntOffline">0</b></button>
+    <div class="filter-divider"></div>
+    <button class="filter-item step1" data-step="1"><span class="filter-dot" style="background:#3498db"></span>基础 <b id="cntS1">0</b></button>
+    <button class="filter-item step2" data-step="2"><span class="filter-dot" style="background:#9b59b6"></span>放线 <b id="cntS2">0</b></button>
+    <button class="filter-item step3" data-step="3"><span class="filter-dot" style="background:#1abc9c"></span>立杆 <b id="cntS3">0</b></button>
+    <button class="filter-item step4" data-step="4"><span class="filter-dot" style="background:#f39c12"></span>调试 <b id="cntS4">0</b></button>
+  </div>
+</div>
+
+<!-- 设备面板 -->
+<div class="device-panel" id="devicePanel">
+  <div class="panel-header">
+    <div class="panel-dot" id="panelDot"></div>
+    <div class="panel-title-wrap">
+      <span class="panel-title" id="panelTitle"></span>
+      <span class="panel-sub" id="panelSub"></span>
+    </div>
+    <span class="panel-close" id="panelClose">✕</span>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+  <div class="panel-actions">
+    <div class="panel-btn" id="btnNav">🧭 导航</div>
+    <div class="panel-btn primary" id="btnDetail">📋 详情</div>
+    <div class="panel-btn" id="btnTicket">📝 工单</div>
+  </div>
+</div>
+
+<!-- 新建按钮 -->
+<button class="fab" id="fabCreate"><span class="fab-icon">＋</span>新建</button>
+
+<!-- 下拉选择弹窗 -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<!-- Loading -->
+<div class="loading" id="loadingOverlay" style="display:none">加载中...</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ========== Config ========== */
+const API_BASE = 'https://yxtx.cxnnn.cn/api';
+const TILE_URL = API_BASE + '/tiles/{z}/{x}/{y}';
+const DEFAULT_CENTER = [30.46, 106.63];
+const DEFAULT_ZOOM = 13;
+
+const STATUS_TEXT = {ONLINE:'在线',OFFLINE:'待新建',FAULT:'故障',MAINTENANCE:'维护中',DECOMMISSIONED:'已停用'};
+const STATUS_COLOR = {ONLINE:'#67c23a',OFFLINE:'#909399',FAULT:'#f56c6c',MAINTENANCE:'#e6a23c',DECOMMISSIONED:'#909399'};
+const FIELD_LABELS = {code:'编号',type:'类型',location:'位置',address:'地址',status:'状态',ipAddress:'IP地址',manufacturer:'品牌',model:'型号',powerType:'搭电',cableMeters:'放线(米)',meterNo:'表号',contactName:'联系人',contactPhone:'联系方式',poleInstalled:'立杆',remark:'备注',categoryName:'设备分类',currentStep:'建设进度'};
+const SKIP_FIELDS = new Set(['id','name','longitude','latitude','createdAt','updatedAt','statusColor','statusText','categoryId','category','tickets','_count','_cluster','_devices','referencePhoto','powerPhoto']);
+const TYPE_TEXT = {FAULT_REPAIR:'故障维修',REGULAR_MAINT:'定期维护',EMERGENCY:'紧急抢修',INSPECTION:'巡检',UPGRADE:'升级改造',NEW_BUILD:'新建建设',OTHER:'其他'};
+const POWER_TEXT = {open_meter:'开表',negotiate:'协商用电',other:'其他'};
+
+/* ========== Auth ========== */
+const urlParams = new URLSearchParams(location.search);
+let TOKEN = urlParams.get('token') || localStorage.getItem('tw_token') || '';
+if (TOKEN) localStorage.setItem('tw_token', TOKEN);
+
+function authHeaders(){
+  return TOKEN ? {'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'} : {'Content-Type':'application/json'};
+}
+
+async function api(path, opts){
+  const res = await fetch(API_BASE + path, {headers: authHeaders(), ...opts});
+  if(res.status===401){localStorage.removeItem('tw_token');TOKEN='';alert('登录已过期');return null;}
+  const json = await res.json();
+  if(json.code!==0){console.error('API error:',json);return null;}
+  return json.data;
+}
+
+/* ========== Map Init ========== */
+const map = L.map('map',{
+  center: DEFAULT_CENTER,
+  zoom: DEFAULT_ZOOM,
+  zoomControl: false,
+  attributionControl: true,
+});
+
+L.tileLayer(TILE_URL,{
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap',
+}).addTo(map);
+
+/* ========== Marker Cluster ========== */
+const clusterGroup = L.markerClusterGroup({
+  maxClusterRadius: 40,
+  spiderfyOnMaxZoom: true,
+  showCoverageOnHover: false,
+  iconCreateFunction: function(cluster){
+    const count = cluster.getChildCount();
+    const size = count > 50 ? 48 : count > 20 ? 40 : 32;
+    return L.divIcon({
+      html: '<div style="background:#1890ff;color:#fff;border-radius:50%;width:'+size+'px;height:'+size+'px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.3)">'+count+'</div>',
+      className: '',
+      iconSize: [size, size],
+      iconAnchor: [size/2, size/2],
+    });
+  }
+});
+map.addLayer(clusterGroup);
+
+/* ========== State ========== */
+let rawDevices = [];
+let allCategories = [];
+let filterStatus = '';
+let filterStep = '';
+let filterAreaId = '';
+let filterProjectId = '';
+let areaList = [{id:'',name:'全部区域'}];
+let projectList = [{id:'',name:'全部项目'}];
+let selectedDevice = null;
+let searchTimer = null;
+let colleagueLayer = null;
+let showColleagues = true;
+
+/* ========== Marker Icons ========== */
+function markerIcon(status, currentStep){
+  if(currentStep && currentStep>=1 && currentStep<=4 && (status==='OFFLINE'||status==='MAINTENANCE')){
+    const colors = ['', '#3498db', '#9b59b6', '#1abc9c', '#f39c12'];
+    const labels = ['', '基', '线', '杆', '调'];
+    const c = colors[currentStep];
+    return L.divIcon({
+      html: '<div style="background:'+c+';color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)">'+labels[currentStep]+'</div>',
+      className: '',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+  }
+  const c = STATUS_COLOR[status] || '#909399';
+  const s = (status||'ONLINE').toLowerCase();
+  return L.divIcon({
+    html: '<div style="background:'+c+';width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3)"></div>',
+    className: '',
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+}
+
+/* ========== Load Markers ========== */
+async function loadMarkers(forceLoading){
+  if(forceLoading) showLoading();
+  const b = map.getBounds();
+  const params = new URLSearchParams({
+    swLat: b.getSouth(), swLng: b.getWest(),
+    neLat: b.getNorth(), neLng: b.getEast(),
+    zoom: map.getZoom(),
+  });
+  if(filterStep) params.set('step', filterStep);
+  else if(filterStatus) params.set('status', filterStatus);
+  if(filterProjectId) params.set('categoryId', filterProjectId);
+  else if(filterAreaId) params.set('categoryId', filterAreaId);
+
+  const data = await api('/devices/markers?'+params);
+  hideLoading();
+  if(!data) return;
+
+  const markers = data.markers || [];
+  rawDevices = markers.filter(m => !m.isCluster);
+  clusterGroup.clearLayers();
+
+  markers.forEach((m, i) => {
+    if(m.isCluster){
+      const c = {FAULT:'#f56c6c',OFFLINE:'#909399',MAINTENANCE:'#e6a23c',ONLINE:'#67c23a'}[m.status] || '#1890ff';
+      const sz = m.count > 50 ? 48 : m.count > 20 ? 40 : 32;
+      const marker = L.marker([m.latitude, m.longitude], {
+        icon: L.divIcon({
+          html: '<div style="background:'+c+';color:#fff;border-radius:50%;width:'+sz+'px;height:'+sz+'px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;box-shadow:0 2px 6px rgba(0,0,0,.3)">'+m.count+'</div>',
+          className: '',
+          iconSize: [sz, sz],
+          iconAnchor: [sz/2, sz/2],
+        }),
+      });
+      marker.on('click', function(){
+        map.setView([m.latitude, m.longitude], Math.min(map.getZoom()+2, 20));
+      });
+      clusterGroup.addLayer(marker);
+    } else {
+      const marker = L.marker([m.latitude, m.longitude], {
+        icon: markerIcon(m.status, m.currentStep),
+      });
+      marker._deviceId = m.id;
+      marker._deviceIdx = i;
+      marker.on('click', function(){ openPanel(m); });
+      clusterGroup.addLayer(marker);
+    }
+  });
+
+  const total = data.total || markers.length;
+  const display = markers.length;
+  document.getElementById('countHint').textContent =
+    display < total ? '显示 '+display+'/'+total+'，放大查看更多' : total > 0 ? '共 '+total+' 台设备' : '无设备';
+}
+
+/* ========== Stats ========== */
+async function loadStats(){
+  const d = await api('/devices/stats');
+  if(d){
+    document.getElementById('cntOnline').textContent = d.online || 0;
+    document.getElementById('cntFault').textContent = d.fault || 0;
+    document.getElementById('cntOffline').textContent = d.offline || 0;
+  }
+  const sd = await api('/dashboard/today-steps');
+  if(sd){
+    document.getElementById('cntS1').textContent = sd.totalStep1 || 0;
+    document.getElementById('cntS2').textContent = sd.totalStep2 || 0;
+    document.getElementById('cntS3').textContent = sd.totalStep3 || 0;
+    document.getElementById('cntS4').textContent = sd.totalStep4 || 0;
+  }
+}
+
+/* ========== Categories ========== */
+async function loadCategories(){
+  const regions = await api('/device-categories/regions');
+  if(!regions) return;
+  allCategories = regions;
+  areaList = [{id:'',name:'全部区域'}].concat(regions.map(r=>({id:r.id,name:r.name})));
+  projectList = [{id:'',name:'全部项目'}];
+  regions.forEach(r=>{ if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name}))); });
+  document.getElementById('areaText').textContent = '全部区域';
+  document.getElementById('projectText').textContent = '全部项目';
+}
+
+/* ========== Panel ========== */
+function prefixPhotoUrl(url){
+  if(!url) return '';
+  if(url.startsWith('http')) return url;
+  return API_BASE.replace('/api','') + url;
+}
+
+function buildFields(device){
+  const fields = [];
+  Object.keys(device).forEach(key => {
+    if(SKIP_FIELDS.has(key)) return;
+    let v = device[key];
+    if(v===null||v===undefined||v==='') return;
+    if(key==='status') v = STATUS_TEXT[v]||v;
+    if(key==='poleInstalled') v = v?'已立杆':'未立杆';
+    if(key==='type') v = TYPE_TEXT[v]||v;
+    if(key==='powerType') v = POWER_TEXT[v]||v;
+    if(key==='cableMeters') v = v+'m';
+    if((key==='contactName'||key==='contactPhone')&&device.powerType==='open_meter') return;
+    if(key==='currentStep') v = '第'+v+'步（'+['','基础','放线','立杆','安装调试'][v]+'）';
+    fields.push({key,label:FIELD_LABELS[key]||key,value:String(v),isStatus:key==='status'});
+  });
+  return fields;
+}
+
+function buildStepFields(ticket){
+  const fields = [];
+  const stepNames = ['','基础','放线','立杆','安装调试'];
+  const statusText = {pending:'待完成',completed:'已完成',skipped:'已跳过'};
+  for(let i=1;i<=4;i++){
+    const s = ticket['step'+i+'Status'];
+    if(!s||s==='pending') continue;
+    fields.push({label:'步骤'+i+'('+stepNames[i]+')',value:statusText[s]||s,isStatus:true});
+    if(i===1){
+      if(ticket.step1Remark) fields.push({label:'备注',value:ticket.step1Remark});
+      if(ticket.step1BracketLength1) fields.push({label:'支臂1',value:ticket.step1BracketLength1+'m'});
+      if(ticket.step1BracketLength2) fields.push({label:'支臂2',value:ticket.step1BracketLength2+'m'});
+      if(ticket.step1BracketLength3) fields.push({label:'支臂3',value:ticket.step1BracketLength3+'m'});
+      if(ticket.step1FlangeType) fields.push({label:'法兰',value:ticket.step1FlangeType});
+      if(ticket.step1BoxDirection) fields.push({label:'箱子方向',value:ticket.step1BoxDirection});
+    }
+    if(i===2){
+      if(ticket.step2CableMeters) fields.push({label:'放线',value:ticket.step2CableMeters+'m'});
+      if(ticket.step2PowerType) fields.push({label:'搭电',value:POWER_TEXT[ticket.step2PowerType]||ticket.step2PowerType});
+      if(ticket.step2MeterNo) fields.push({label:'表号',value:ticket.step2MeterNo});
+      if(ticket.step2ContactName) fields.push({label:'联系人',value:ticket.step2ContactName});
+      if(ticket.step2Remark) fields.push({label:'备注',value:ticket.step2Remark});
+    }
+    if(i===4){
+      if(ticket.step4IpAddress) fields.push({label:'IP',value:ticket.step4IpAddress});
+    }
+  }
+  return fields;
+}
+
+async function openPanel(device){
+  selectedDevice = device;
+  const panel = document.getElementById('devicePanel');
+  const body = document.getElementById('panelBody');
+  const dot = document.getElementById('panelDot');
+  const title = document.getElementById('panelTitle');
+  const sub = document.getElementById('panelSub');
+
+  dot.style.background = STATUS_COLOR[device.status]||'#909399';
+  title.textContent = device.name || '';
+  sub.textContent = device.code || '';
+
+  // Build fields
+  let fields = buildFields(device);
+  let stepHtml = '';
+
+  // Try to load full detail
+  try {
+    const full = await api('/devices/'+device.id);
+    if(full){
+      fields = buildFields(full);
+      const nbTicket = (full.tickets||[]).find(t=>t.type==='NEW_BUILD');
+      if(nbTicket){
+        try{
+          const tRes = await api('/tickets/'+nbTicket.id);
+          if(tRes){
+            const sf = buildStepFields(tRes);
+            if(sf.length){
+              stepHtml = '<div style="height:1px;background:#e8e8e8;margin:6px 0"></div>';
+              sf.forEach(f => {
+                stepHtml += '<div class="panel-row"><span class="panel-label">'+f.label+'</span><span class="panel-value'+(f.isStatus?' status':'')+'">'+f.value+'</span></div>';
+              });
+            }
+          }
+        }catch(e){}
+      }
+      // Photos
+      let photoHtml = '';
+      const refPhoto = prefixPhotoUrl(full.referencePhoto);
+      const powPhoto = prefixPhotoUrl(full.powerPhoto);
+      if(refPhoto||powPhoto){
+        photoHtml = '<div class="panel-photos">';
+        if(refPhoto) photoHtml += '<div class="panel-photo" onclick="window._previewPhoto(this.dataset.url)" data-url="'+refPhoto+'"><span class="panel-photo-label">📍 参考位置</span><img class="panel-photo-img" src="'+refPhoto+'" onerror="this.style.display=\'none\'"/></div>';
+        if(powPhoto) photoHtml += '<div class="panel-photo" onclick="window._previewPhoto(this.dataset.url)" data-url="'+powPhoto+'"><span class="panel-photo-label">⚡ 接电位置</span><img class="panel-photo-img" src="'+powPhoto+'" onerror="this.style.display=\'none\'"/></div>';
+        photoHtml += '</div>';
+      }
+      device._refPhoto = refPhoto;
+      device._powPhoto = powPhoto;
+      device._fields = fields;
+      device._stepHtml = stepHtml;
+      device._photoHtml = photoHtml;
+      device._fullData = full;
+    }
+  }catch(e){}
+
+  let html = '';
+  (device._fields||fields).forEach(f => {
+    html += '<div class="panel-row"><span class="panel-label">'+f.label+'</span><span class="panel-value'+(f.isStatus?' status':'')+'"'+(f.isStatus?' style="color:'+(STATUS_COLOR[device.status]||'#999')+'"':'')+'>'+f.value+'</span></div>';
+  });
+  html += (device._stepHtml||stepHtml);
+  html += (device._photoHtml||'');
+  body.innerHTML = html;
+
+  panel.classList.add('show');
+  document.getElementById('filterBar').style.display = 'none';
+
+  // Pan to device
+  if(device.latitude && device.longitude){
+    map.setView([Number(device.latitude), Number(device.longitude)], 17, {animate:true});
+  }
+}
+
+function closePanel(){
+  document.getElementById('devicePanel').classList.remove('show');
+  document.getElementById('filterBar').style.display = '';
+  selectedDevice = null;
+}
+
+window._previewPhoto = function(url){
+  if(!url) return;
+  // Simple fullscreen preview
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:pointer';
+  overlay.onclick = ()=> overlay.remove();
+  const img = document.createElement('img');
+  img.src = url;
+  img.style.cssText = 'max-width:95vw;max-height:95vh;object-fit:contain;border-radius:8px';
+  overlay.appendChild(img);
+  document.body.appendChild(overlay);
+};
+
+/* ========== Colleagues ========== */
+async function loadColleagues(){
+  const list = await api('/users/locations');
+  if(!list||!list.length) return;
+  if(colleagueLayer){map.removeLayer(colleagueLayer);colleagueLayer=null;}
+  if(!showColleagues) return;
+  const circles = list.map(u => L.circle([u.lastLat, u.lastLng], {radius:50, color:'#1890ff', fillColor:'#1890ff', fillOpacity:0.1, weight:2}));
+  colleagueLayer = L.layerGroup(circles).addTo(map);
+  const hint = document.getElementById('countHint');
+  const existing = hint.textContent;
+  if(!existing.includes('同事')){
+    const toggle = document.createElement('span');
+    toggle.className = 'colleague-toggle';
+    toggle.textContent = (showColleagues?'👥':'👤')+' '+list.length+'位同事';
+    toggle.onclick = function(){
+      showColleagues = !showColleagues;
+      toggle.textContent = (showColleagues?'👥':'👤')+' '+list.length+'位同事';
+      if(showColleagues) loadColleagues();
+      else if(colleagueLayer){map.removeLayer(colleagueLayer);colleagueLayer=null;}
+    };
+    hint.appendChild(toggle);
+  }
+}
+
+/* ========== Search ========== */
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+
+searchInput.addEventListener('input', function(){
+  const kw = this.value.trim();
+  if(!kw){searchResults.classList.remove('show');searchResults.innerHTML='';loadMarkers(true);return;}
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async()=>{
+    const data = await api('/devices/search?keyword='+encodeURIComponent(kw));
+    if(!data||!data.length){searchResults.innerHTML='<div style="padding:12px;text-align:center;color:#999">无结果</div>';searchResults.classList.add('show');return;}
+    let html='';
+    data.forEach((d,i)=>{
+      html+='<div class="search-item" data-idx="'+i+'"><div class="search-dot" style="background:'+(STATUS_COLOR[d.status]||'#999')+'"></div><div class="search-info"><span class="search-name">'+(d.code||'')+' '+(d.name||'')+'</span><span class="search-loc">'+(d.location||'')+'</span></div></div>';
+    });
+    searchResults.innerHTML=html;
+    searchResults.classList.add('show');
+    searchResults.querySelectorAll('.search-item').forEach(el=>{
+      el.onclick = function(){
+        const idx = Number(this.dataset.idx);
+        const device = data[idx];
+        searchResults.classList.remove('show');
+        searchInput.value = '';
+        if(!device.latitude||!device.longitude){alert('该设备无坐标');return;}
+        rawDevices=[device];
+        clusterGroup.clearLayers();
+        const marker = L.marker([Number(device.latitude),Number(device.longitude)],{icon:markerIcon(device.status,device.currentStep)});
+        marker.on('click',()=>openPanel(device));
+        clusterGroup.addLayer(marker);
+        openPanel(device);
+      };
+    });
+  },300);
+});
+
+/* ========== Filters ========== */
+document.querySelectorAll('.filter-item[data-status]').forEach(el=>{
+  el.addEventListener('click',function(){
+    const s = this.dataset.status;
+    filterStep = '';
+    document.querySelectorAll('.filter-item[data-step]').forEach(e=>e.classList.remove('active'));
+    if(filterStatus===s){filterStatus='';this.classList.remove('active');}
+    else{
+      document.querySelectorAll('.filter-item[data-status]').forEach(e=>e.classList.remove('active'));
+      filterStatus=s;this.classList.add('active');
+    }
+    loadMarkers(true);
+  });
+});
+
+document.querySelectorAll('.filter-item[data-step]').forEach(el=>{
+  el.addEventListener('click',function(){
+    const s = this.dataset.step;
+    filterStatus = '';
+    document.querySelectorAll('.filter-item[data-status]').forEach(e=>e.classList.remove('active'));
+    if(filterStep===s){filterStep='';this.classList.remove('active');}
+    else{
+      document.querySelectorAll('.filter-item[data-step]').forEach(e=>e.classList.remove('active'));
+      filterStep=s;this.classList.add('active');
+    }
+    loadMarkers(true);
+  });
+});
+
+/* ========== Area/Project Pickers ========== */
+function showModal(items, selectedId, onSelect){
+  const overlay = document.getElementById('modalOverlay');
+  const sheet = document.getElementById('modalSheet');
+  let html='';
+  items.forEach(item=>{
+    html+='<div class="modal-item'+(item.id===selectedId?' selected':'')+'" data-id="'+item.id+'">'+item.name+'</div>';
+  });
+  html+='<div class="modal-cancel">取消</div>';
+  sheet.innerHTML=html;
+  overlay.classList.add('show');
+  sheet.querySelectorAll('.modal-item').forEach(el=>{
+    el.onclick=function(){
+      overlay.classList.remove('show');
+      onSelect(this.dataset.id, this.textContent);
+    };
+  });
+  sheet.querySelector('.modal-cancel').onclick=()=>overlay.classList.remove('show');
+  overlay.onclick=function(e){if(e.target===overlay)overlay.classList.remove('show');};
+}
+
+document.getElementById('areaPicker').onclick=function(){
+  showModal(areaList, filterAreaId, (id, name)=>{
+    filterAreaId = id;
+    document.getElementById('areaText').textContent = name;
+    this.classList.toggle('active', !!id);
+    // Update project list
+    projectList = [{id:'',name:'全部项目'}];
+    if(id){
+      const area = allCategories.find(r=>r.id===id);
+      if(area&&area.children) projectList=projectList.concat(area.children.map(c=>({id:c.id,name:c.name})));
+    } else {
+      allCategories.forEach(r=>{if(r.children) projectList=projectList.concat(r.children.map(c=>({id:c.id,name:c.name})));});
+    }
+    filterProjectId='';
+    document.getElementById('projectText').textContent='全部项目';
+    document.getElementById('projectPicker').classList.remove('active');
+    loadMarkers(true);
+  });
+};
+
+document.getElementById('projectPicker').onclick=function(){
+  showModal(projectList, filterProjectId, (id, name)=>{
+    filterProjectId = id;
+    document.getElementById('projectText').textContent = name;
+    this.classList.toggle('active', !!id);
+    loadMarkers(true);
+  });
+};
+
+/* ========== Panel Actions ========== */
+document.getElementById('panelClose').onclick = closePanel;
+document.getElementById('btnNav').onclick = function(){
+  if(!selectedDevice) return;
+  const d = selectedDevice;
+  window.open('https://uri.amap.com/navigation?to='+d.longitude+','+d.latitude+','+encodeURIComponent(d.name),'_system');
+};
+document.getElementById('btnDetail').onclick = function(){
+  if(!selectedDevice) return;
+  alert('请在小程序中查看设备详情');
+};
+document.getElementById('btnTicket').onclick = function(){
+  if(!selectedDevice) return;
+  alert('请在小程序中处理工单');
+};
+
+/* ========== FAB ========== */
+document.getElementById('fabCreate').onclick = function(){
+  alert('请在小程序中新建设备');
+};
+
+/* ========== Locate ========== */
+document.getElementById('btnLocate').onclick = function(){
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(pos=>{
+      map.setView([pos.coords.latitude,pos.coords.longitude],15);
+    },()=>alert('无法获取位置'));
+  }
+};
+
+document.getElementById('btnRefresh').onclick = function(){ loadMarkers(true); loadColleagues(); };
+
+/* ========== Map Events ========== */
+let reloadTimer = null;
+map.on('moveend', function(){
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(()=>loadMarkers(false), 500);
+});
+
+/* ========== Loading ========== */
+function showLoading(){document.getElementById('loadingOverlay').style.display='';}
+function hideLoading(){document.getElementById('loadingOverlay').style.display='none';}
+
+/* ========== Init ========== */
+(async function(){
+  showLoading();
+  await Promise.all([loadCategories(), loadStats()]);
+  await loadMarkers(false);
+  loadColleagues();
+  setInterval(()=>loadColleagues(), 30000);
+  hideLoading();
+})();
+
+})();
+</script>
+</body>
+</html>

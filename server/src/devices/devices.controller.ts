@@ -41,6 +41,7 @@ export class DevicesController {
     @Query('zoom') zoom: string,
     @Query('status') status?: string, @Query('categoryId') categoryId?: string,
     @Query('step') step?: string,
+    @Query('bracketEmpty') bracketEmpty?: string,
   ) {
     const data = await this.devicesService.getServerMarkers({
       swLat: parseFloat(swLat), swLng: parseFloat(swLng),
@@ -48,6 +49,7 @@ export class DevicesController {
       zoom: parseInt(zoom) || 13,
       status, categoryId,
       step: step ? parseInt(step) : undefined,
+      bracketEmpty: bracketEmpty === 'true',
     });
     return { code: 0, data };
   }

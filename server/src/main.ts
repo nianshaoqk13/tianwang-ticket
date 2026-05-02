@@ -29,7 +29,7 @@ async function bootstrap() {
   // CORS
   app.enableCors({
     origin: [
-      'https://yxtx.setbug.cn',
+      'https://yxtx.cxnnn.cn',
       'http://localhost:8080',
       'http://localhost:5173',
     ],

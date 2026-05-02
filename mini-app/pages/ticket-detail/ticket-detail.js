@@ -49,12 +49,6 @@ Page({
     this.setData({ myId: app.globalData.userInfo?.id || '', userInfo: app.globalData.userInfo || {} });
     this._requestCameraAuth();
     // Load Chinese font for canvas watermark
-    wx.loadFontFace({
-      global: true,
-      family: 'TianWangFont',
-      source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
-      fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
-    });
 
     this.loadSolutions();
     if (options.id) {
@@ -223,7 +217,7 @@ Page({
             ctx.fillRect(0, h - barH, w, barH);
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = fontSize + 'px TianWangFont, sans-serif';
+            ctx.font = fontSize + 'px sans-serif';
             ctx.textBaseline = 'top';
 
             const padding = Math.round(fontSize * 0.8);

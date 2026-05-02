@@ -84,3 +84,45 @@
 .sc-gold { color: #f39c12; }
 .step-name { font-size: 22rpx; color: #8c8c8c; }
 .step-arr { color: #d9d9d9; font-size: 28rpx; }
+
+
+/* WebView 地图入口 */
+.map-entry {
+  padding: 20rpx 0;
+}
+.map-entry-content {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx;
+  background: linear-gradient(135deg, #e6f7ff, #f0f9ff);
+  border-radius: 16rpx;
+  border: 1rpx solid #bae7ff;
+}
+.map-entry-content:active {
+  background: linear-gradient(135deg, #bae7ff, #d6f0ff);
+}
+.map-entry-icon {
+  font-size: 48rpx;
+  flex-shrink: 0;
+}
+.map-entry-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.map-entry-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1a1a2e;
+}
+.map-entry-desc {
+  font-size: 24rpx;
+  color: #8c8c8c;
+  margin-top: 4rpx;
+}
+.map-entry-arrow {
+  font-size: 40rpx;
+  color: #bbb;
+  flex-shrink: 0;
+}

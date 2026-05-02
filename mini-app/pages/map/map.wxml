@@ -95,7 +95,7 @@
           <text class="panel-value" wx:else>{{item.value}}</text>
         </view>
       </block>
-      <!-- 设备照片（图片显示，不是文本链接） -->
+      <!-- 设备照片 -->
       <view wx:if="{{panelRefPhoto || panelPowerPhoto}}" class="panel-photos">
         <view wx:if="{{panelRefPhoto}}" class="panel-photo-item" bindtap="previewPanelPhoto" data-url="{{panelRefPhoto}}">
           <text class="panel-photo-label">📍 参考位置</text>
@@ -148,16 +148,22 @@
         <view class="filter-dot" style="background: #f39c12;"></view>
         <text>调试 {{step4Count}}</text>
       </view>
+      <view class="filter-divider"></view>
+      <!-- 支臂为空筛选 -->
+      <view class="filter-item step-item {{filterBracketEmpty ? 'active-bracket' : ''}}" bindtap="onBracketEmptyFilter">
+        <view class="filter-dot" style="background: #e74c3c;"></view>
+        <text>无支臂 {{bracketEmptyCount}}</text>
+      </view>
     </scroll-view>
   </view>
 
-  <!-- 新建设备按钮（非选点模式） -->
+  <!-- 新建设备按钮 -->
   <view class="fab-create" wx:if="{{!pickingLocation}}" bindtap="onStartPick">
     <text class="fab-icon">＋</text>
     <text class="fab-label">新建</text>
   </view>
 
-  <!-- 选点模式：固定图钉 + 坐标 + 确认/取消 -->
+  <!-- 选点模式 -->
   <view wx:if="{{pickingLocation}}" class="pick-pin">📍</view>
   <view wx:if="{{pickingLocation}}" class="pick-bar">
     <view class="pick-info">

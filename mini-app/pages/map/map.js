@@ -32,6 +32,10 @@ Page({
     colleagueCircles: [],
     colleagueCount: 0,
     showColleagues: true,
+    filterBracketEmpty: false,
+    bracketEmptyCount: 0,
+    myLatitude: null,
+    myLongitude: null,
   },
 
   onShow() {
@@ -57,8 +61,7 @@ Page({
       totalCount:0, displayCount:0, truncated:false, pickingLocation:false, pickLat:'', pickLng:'',
     });
     this._init();
-    this._uploadMyLocation();
-    this._locationTimer = setInterval(() => this._uploadMyLocation(), 60000);
+    this._onLoadLocation();
     this._loadColleagues();
     this._colleagueTimer = setInterval(() => this._loadColleagues(), 30000);
   },
@@ -72,6 +75,81 @@ Page({
   onHide() {
     if (this._locationTimer) clearInterval(this._locationTimer);
     if (this._colleagueTimer) clearInterval(this._colleagueTimer);
+  },
+
+  // ========== 位置授权 + 实时跟踪 ==========
+  _onLoadLocation() {
+    wx.authorize({
+      scope: 'scope.userLocation',
+      success: () => {
+        this._startLocationTracking();
+      },
+      fail: () => {
+        wx.showModal({
+          title: '需要位置权限',
+          content: '请在设置中允许获取位置',
+          success: (res) => {
+            if (res.confirm) wx.openSetting();
+          }
+        });
+      }
+    });
+  },
+
+  _startLocationTracking() {
+    // 先立即获取一次
+    this._fetchAndCacheLocation();
+    // 每10秒更新一次位置
+    this._locationTimer = setInterval(() => {
+      this._fetchAndCacheLocation();
+    }, 10000);
+  },
+
+  _fetchAndCacheLocation() {
+    wx.getLocation({
+      type: 'gcj02',
+      success: (r) => {
+        this.setData({
+          myLatitude: r.latitude,
+          myLongitude: r.longitude,
+        });
+        // 同时上报位置
+        app.request({
+          url: '/users/location',
+          method: 'POST',
+          data: { latitude: r.latitude, longitude: r.longitude }
+        }).catch(() => {});
+      },
+      fail: () => {},
+    });
+  },
+
+  onLocate() {
+    // 用已缓存的位置居中地图
+    if (this.data.myLatitude && this.data.myLongitude) {
+      this.setData({
+        latitude: this.data.myLatitude,
+        longitude: this.data.myLongitude,
+        scale: 15,
+      });
+    } else {
+      // 没有缓存则直接获取
+      wx.getLocation({
+        type: 'gcj02',
+        success: (r) => {
+          this.setData({
+            latitude: r.latitude,
+            longitude: r.longitude,
+            scale: 15,
+            myLatitude: r.latitude,
+            myLongitude: r.longitude,
+          });
+        },
+        fail: () => {
+          wx.showToast({ title: '无法获取位置', icon: 'none' });
+        },
+      });
+    }
   },
 
   async _init() {
@@ -91,6 +169,12 @@ Page({
       const stepRes = await app.request({url:'/dashboard/today-steps'});
       const sd = stepRes.data || {};
       this.setData({ step1Count:sd.totalStep1||0, step2Count:sd.totalStep2||0, step3Count:sd.totalStep3||0, step4Count:sd.totalStep4||0 });
+    } catch(e) {}
+    // 加载支臂为空统计
+    try {
+      const bracketRes = await app.request({url:'/devices/markers', data:{swLat:0,swLng:0,neLat:90,neLng:180,zoom:1,bracketEmpty:'true'}});
+      const bd = bracketRes.data || {};
+      this.setData({ bracketEmptyCount: bd.total || 0 });
     } catch(e) {}
   },
 
@@ -126,7 +210,6 @@ Page({
     wx.setStorageSync('map_filter', { areaIndex:idx, projectIndex:0, filterAreaId:areaId, filterProjectId:'' });
     this._lastFetchedBounds = null;
     this._mapCentered = false;
-    // Close panel if open before filter change
     if (this.data.showDevicePanel) {
       this._resetHighlight();
       this.setData({ showDevicePanel:false, selectedDevice:null, deviceFields:[], panelRefPhoto:'', panelPowerPhoto:'' });
@@ -185,7 +268,6 @@ Page({
       this.setData({ loading: true });
     }
 
-    // Panel is open — user is viewing a device, skip reload entirely
     if (this.data.showDevicePanel) {
       this.setData({ loading: false });
       return;
@@ -214,7 +296,9 @@ Page({
       neLat: bounds.neLat, neLng: bounds.neLng,
       zoom: zoom,
     };
-    if (this.data.filterStep) {
+    if (this.data.filterBracketEmpty) {
+      params.bracketEmpty = 'true';
+    } else if (this.data.filterStep) {
       params.step = this.data.filterStep;
     } else if (this.data.filterStatus) {
       params.status = this.data.filterStatus;
@@ -290,20 +374,17 @@ Page({
     if (this._pickPollTimer) { clearInterval(this._pickPollTimer); this._pickPollTimer = null; }
   },
   onRegionChange(e) {
-    // 选点模式：拖动中轮询中心坐标
     if (this.data.pickingLocation) {
       if (e.type === 'begin') this._startPickPoll();
       else if (e.type === 'end') { this._stopPickPoll(); this._startPickPoll(); }
     }
     if (e.type !== 'end') return;
-    // Update bounds from event if available (faster than getRegion call)
     if (e.region && e.region.swlocation && e.region.nelocation) {
       this._visibleBounds = {
         swLat: e.region.swlocation.latitude, swLng: e.region.swlocation.longitude,
         neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
       };
     }
-    // Skip reload while device panel is open (map is just animating to selected device)
     if (this.data.showDevicePanel) return;
     if (this._zoomTimer) clearTimeout(this._zoomTimer);
     this._zoomTimer = setTimeout(() => {
@@ -322,7 +403,6 @@ Page({
   },
 
   _icon(status, currentStep) {
-    // 有建设步骤的设备（OFFLINE或MAINTENANCE）统一用步骤标记
     if (currentStep && currentStep >= 1 && currentStep <= 4 && (status === 'OFFLINE' || status === 'MAINTENANCE')) {
       const key = 'step' + currentStep;
       if (!ICON_CACHE[key]) ICON_CACHE[key] = '/static/marker-' + key + '.png';
@@ -374,7 +454,6 @@ Page({
       full.statusText = STATUS_TEXT[full.status] || full.status;
       full.statusColor = STATUS_COLOR[full.status] || '#909399';
 
-      // 如果有建设工单，获取步骤详情
       let stepFields = [];
       const nbTicket = (full.tickets || []).find(t => t.type === 'NEW_BUILD');
       if (nbTicket) {
@@ -511,7 +590,7 @@ Page({
   onFilterChange(e) {
     const status = e.currentTarget.dataset.status;
     const newStatus = this.data.filterStatus === status ? '' : status;
-    this.setData({ filterStatus: newStatus });
+    this.setData({ filterStatus: newStatus, filterBracketEmpty: false });
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
@@ -521,7 +600,16 @@ Page({
   onStepFilterChange(e) {
     const step = e.currentTarget.dataset.step;
     const newStep = this.data.filterStep === step ? '' : step;
-    this.setData({ filterStep: newStep, filterStatus: '' });
+    this.setData({ filterStep: newStep, filterStatus: '', filterBracketEmpty: false });
+    this._mapCentered = false;
+    this._lastFetchedBounds = null;
+    if (this._filterDebounce) clearTimeout(this._filterDebounce);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
+  },
+
+  onBracketEmptyFilter() {
+    const newVal = !this.data.filterBracketEmpty;
+    this.setData({ filterBracketEmpty: newVal, filterStatus: '', filterStep: '' });
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);
@@ -573,25 +661,6 @@ Page({
     }
   },
   onNavigate() { const d=this.data.selectedDevice; if(d&&d.latitude) wx.openLocation({latitude:Number(d.latitude),longitude:Number(d.longitude),name:d.name,scale:18}); },
-
-  onLocate() {
-    wx.getLocation({ type:'gcj02',
-      success: r => { this.setData({latitude:r.latitude,longitude:r.longitude,scale:15}); },
-      fail: () => { wx.showToast({title:'无法获取位置',icon:'none'}); },
-    });
-  },
-
-  _uploadMyLocation() {
-    try {
-      wx.getLocation({
-        type: 'gcj02',
-        success: (r) => {
-          app.request({ url: '/users/location', method: 'POST', data: { latitude: r.latitude, longitude: r.longitude } }).catch((err)=>{ console.error('onSearchInput error:', err); });
-        },
-        fail: () => {},
-      });
-    } catch(e) { console.error('Error:', e); }
-  },
 
   async _loadColleagues() {
     try {

@@ -43,13 +43,6 @@ Page({
   onLoad() {
     this._requestCameraAuth();
     // Load Chinese font for canvas watermark
-    wx.loadFontFace({
-      global: true,
-      family: 'TianWangFont',
-      source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
-      success: () => { console.log('[WM] Font loaded OK'); },
-      fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
-    });
     this._loadLocationInfo();
     this._loadUsers();
   },
@@ -99,25 +92,37 @@ Page({
     this._loadingLocation = true;
     const userInfo = app.globalData.userInfo || {};
     const baseInfo = { deviceName: '', userName: userInfo.realName || '' };
-    wx.getLocation({
-      type: 'gcj02',
-      success: (loc) => {
-        baseInfo.latitude = loc.latitude;
-        baseInfo.longitude = loc.longitude;
-        wx.request({
-          url: app.globalData.API_BASE + '/location/reverse-geocode',
-          data: { longitude: loc.longitude, latitude: loc.latitude },
-          success: (res) => {
-            if (res.data && res.data.code === 0 && res.data.data) {
-              baseInfo.locationName = res.data.data.address || '';
-            }
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
-          fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
-        });
+
+    const doLocation = () => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: (loc) => {
+          baseInfo.latitude = loc.latitude;
+          baseInfo.longitude = loc.longitude;
+          wx.request({
+            url: app.globalData.API_BASE + '/location/reverse-geocode',
+            data: { longitude: loc.longitude, latitude: loc.latitude },
+            success: (res) => {
+              if (res.data && res.data.code === 0 && res.data.data) {
+                baseInfo.locationName = res.data.data.address || '';
+              }
+              this._cachedWmInfo = baseInfo;
+              this._loadingLocation = false;
+            },
+            fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
+          });
+        },
+        fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
+      });
+    };
+
+    wx.authorize({
+      scope: 'scope.userLocation',
+      success: () => { doLocation(); },
+      fail: () => {
+        this._cachedWmInfo = baseInfo;
+        this._loadingLocation = false;
       },
-      fail: () => { this._cachedWmInfo = baseInfo; this._loadingLocation = false; },
     });
   },
 
@@ -246,7 +251,7 @@ Page({
             const fontSize = Math.max(Math.round(w * 0.028), 14);
             const barH = Math.round(fontSize * (lines.length + 1) * 1.4 + 20);
             ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, h - barH, w, barH);
-            ctx.fillStyle = '#fff'; ctx.font = fontSize + 'px TianWangFont, sans-serif'; ctx.textBaseline = 'top';
+            ctx.fillStyle = '#fff'; ctx.font = fontSize + 'px sans-serif'; ctx.textBaseline = 'top';
             const padding = Math.round(fontSize * 0.8);
             let y = h - barH + Math.round(fontSize * 0.6);
             for (const line of lines) { ctx.fillText(line, padding, y); y += Math.round(fontSize * 1.4); }

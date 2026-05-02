@@ -2,6 +2,7 @@
   "pages": [
     "pages/login/login",
     "pages/privacy/privacy",
+    "pages/webview/webview",
     "pages/index/index",
     "pages/ticket-steps/ticket-steps",
     "pages/ticket-list/ticket-list",

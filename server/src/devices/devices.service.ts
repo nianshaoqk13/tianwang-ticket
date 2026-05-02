@@ -650,8 +650,9 @@ export class DevicesService {
   async getServerMarkers(opts: {
     swLat: number; swLng: number; neLat: number; neLng: number;
     zoom: number; status?: string; categoryId?: string; step?: number;
+    bracketEmpty?: boolean;
   }) {
-    const { swLat, swLng, neLat, neLng, zoom, status, categoryId, step } = opts;
+    const { swLat, swLng, neLat, neLng, zoom, status, categoryId, step, bracketEmpty } = opts;
 
     // 1. 查出视口内所有设备（带缓冲区）
     const latPad = (neLat - swLat) * 0.15;
@@ -684,6 +685,20 @@ export class DevicesService {
           type: 'NEW_BUILD',
           status: { notIn: ['CLOSED', 'COMPLETED'] },
           currentStep: step,
+        },
+      };
+    }
+
+    // 支臂1为空筛选：显示建设工单中支臂1长度为0或为空的设备
+    if (bracketEmpty) {
+      where.tickets = {
+        some: {
+          type: 'NEW_BUILD',
+          status: { notIn: ['CLOSED', 'COMPLETED'] },
+          OR: [
+            { step1BracketLength1: null },
+            { step1BracketLength1: 0 },
+          ],
         },
       };
     }

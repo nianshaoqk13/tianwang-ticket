@@ -1534,3 +1534,101 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 *最后更新: 2026-05-02 10:38 GMT+8*
 *Git HEAD: 1a8abe5
 *系统状态: 后端在线，首页修复+地图优化+自动更新已上线*
+---
+
+## 2026-05-02 域名切换 + WebView测试
+
+### 域名迁移
+- 旧域名 yxtx.setbug.cn 被微信封禁（违规营销/投诉）
+- 新域名 yxtx.cxnnn.cn，DNS 已指向 119.91.254.218
+- SSL 证书：Let's Encrypt，有效期到 2026-07-31，自动续期
+- Nginx 配置已更新，server_name + ssl_certificate 全部替换
+
+### 小程序变更
+- app.js API_BASE 改为 https://yxtx.cxnnn.cn/api
+- 首页新增 WebView 测试入口（pages/webview/webview）
+- v3.2.1 体验版已上传
+
+### 腾讯域名认证
+- 验证文件 kGwtGObPvk.txt 放在 web-admin/dist/ 根目录
+- 内容：6eb227ae607a86f21e72cc13640322ae
+
+### 经验教训
+- 微信会封禁域名，被投诉后 weixin110.qq.com 拦截
+- certbot webroot 要和 nginx 的 acme-challenge root 一致（/var/www/html）
+- 先改 nginx 引用新证书路径会导致 nginx -t 失败，要先用旧证书顶着
+- 小程序体验版最多 999 用户，180 天过期，内部用足够
+- 小程序备案需要先完成认证（企业主体 300元/年）
+- web-view 组件必须企业认证，个人号用不了
+- upload-miniapp.sh 输出的二维码 URL 是硬编码旧域名，实际文件在新域名下可访问
+
+## 待办事项（2026-05-02）
+- [ ] 水印乱码：Canvas 中文渲染问题，TianWangFont 不生效，部分设备显示乱码
+- [ ] 地图获取位置失败：wx.getLocation 返回失败，需排查授权
+- [ ] server/src/main.ts 中 setbug.cn 引用更新
+- [ ] upload-miniapp.sh 二维码 URL 硬编码旧域名
+- [ ] 小程序认证+备案（如需正式发布/web-view）
+
+
+## 待办事项（2026-05-02）
+- [ ] 水印乱码：Canvas 中文渲染问题，TianWangFont 不生效，部分设备显示乱码
+- [ ] 地图获取位置失败：wx.getLocation 返回失败，需排查授权
+- [ ] server/src/main.ts 中 setbug.cn 引用更新
+- [ ] upload-miniapp.sh 二维码 URL 硬编码旧域名
+
+
+## 待办事项（2026-05-02）
+- [ ] 水印乱码：Canvas 中文渲染问题，TianWangFont 不生效，部分设备显示乱码
+- [ ] 地图获取位置失败：wx.getLocation 返回失败，需排查授权
+- [ ] server/src/main.ts 中 setbug.cn 引用更新
+- [ ] upload-miniapp.sh 二维码 URL 硬编码旧域名
+
+## 📋 2026-05-02 Session 2 工作汇总（11:47-12:00 GMT+8）
+
+**修复待办事项 4 项 + 新增功能 1 项**
+
+### 做了什么
+
+#### 1. 水印中文乱码修复 ✅
+- 删除三个页面的 `wx.loadFontFace` 自定义字体加载
+- Canvas ctx.font 从 `TianWangFont, sans-serif` 改为 `sans-serif`
+- 涉及文件：ticket-steps.js, ticket-detail.js, ticket-create.js
+- 原因：`wx.loadFontFace` 的 `local()` 在部分设备失败，回退字体不支持中文
+
+#### 2. 地图定位失败修复 ✅
+- 添加 `wx.authorize({scope: 'scope.userLocation'})` 授权检查
+- 授权失败弹窗引导用户去设置页开启
+- 实时位置跟踪：每10秒获取一次位置，存 myLatitude/myLongitude
+- 📍 按钮改为用缓存位置居中（不再每次调 getLocation）
+
+#### 3. 域名更新 ✅
+- server/src/main.ts CORS 白名单：setbug.cn → cxnnn.cn
+- scripts/preview-trial.js 二维码/下载包 URL：2处更新
+- 后端 tsc 编译通过，PM2 已重启
+
+#### 4. 支臂1筛选功能 ✅（新增）
+- 后端 markers API 新增 `bracketEmpty` 参数
+- 筛选条件：step1BracketLength1 = null 或 0
+- 小程序地图筛选栏新增「🔴 无支臂」按钮
+- 涉及文件：devices.controller.ts, devices.service.ts, map.js, map.wxml, map.wxss
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/src/main.ts | CORS 域名更新 |
+| server/src/devices/devices.controller.ts | bracketEmpty 参数 |
+| server/src/devices/devices.service.ts | 支臂空值筛选逻辑 |
+| scripts/preview-trial.js | 域名 URL 更新 |
+| mini-app/pages/ticket-steps/ticket-steps.js | 去掉自定义字体 |
+| mini-app/pages/ticket-detail/ticket-detail.js | 去掉自定义字体 |
+| mini-app/pages/ticket-create/ticket-create.js | 去掉自定义字体 |
+| mini-app/pages/map/map.js | 授权+实时位置+支臂筛选 |
+| mini-app/pages/map/map.wxml | 支臂筛选按钮 |
+| mini-app/pages/map/map.wxss | 支臂筛选样式 |
+
+### 待办状态
+- [x] 水印乱码
+- [x] 地图获取位置失败
+- [x] main.ts setbug.cn 引用
+- [x] upload-miniapp.sh 二维码 URL（实际在 preview-trial.js）
+- [ ] 小程序认证+备案（需企业主体）

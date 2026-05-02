@@ -235,6 +235,7 @@
 .step-item.active-step2 { background: rgba(155,89,182,0.15); color: #9b59b6; font-weight: 600; }
 .step-item.active-step3 { background: rgba(26,188,156,0.15); color: #1abc9c; font-weight: 600; }
 .step-item.active-step4 { background: rgba(243,156,18,0.15); color: #f39c12; font-weight: 600; }
+.step-item.active-bracket { background: rgba(231,76,60,0.15); color: #e74c3c; font-weight: 600; }
 
 .filter-dot {
   width: 14rpx;
@@ -345,3 +346,13 @@
 .pick-confirm:active { opacity: 0.85; }
 
 .pf-divider { height: 1rpx; background: #e8e8e8; margin: 12rpx 0; }
+
+/* 无支臂筛选 */
+.active-bracket {
+  background: rgba(231, 76, 60, 0.15) !important;
+  border-color: #e74c3c !important;
+}
+.active-bracket text {
+  color: #e74c3c !important;
+  font-weight: 600;
+}

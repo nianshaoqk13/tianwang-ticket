@@ -55,12 +55,6 @@ Page({
   onLoad(options) {
     this._requestCameraAuth();
     // Load Chinese font for canvas watermark
-    wx.loadFontFace({
-      global: true,
-      family: 'TianWangFont',
-      source: 'local("PingFang SC"), local("Noto Sans CJK SC"), local("Source Han Sans CN"), local("Microsoft YaHei"), local("SimHei")',
-      fail: (e) => { console.warn('[WM] Font fail:', JSON.stringify(e)); },
-    });
 
     if (options.id) {
       this.setData({ ticketId: options.id });
@@ -117,28 +111,38 @@ Page({
       userName: userInfo.realName || '',
     };
 
-    wx.getLocation({
-      type: 'gcj02',
-      success: (loc) => {
-        baseInfo.latitude = loc.latitude;
-        baseInfo.longitude = loc.longitude;
-        // 反向地理编码
-        wx.request({
-          url: app.globalData.API_BASE + '/location/reverse-geocode',
-          data: { longitude: loc.longitude, latitude: loc.latitude },
-          success: (res) => {
-            if (res.data && res.data.code === 0 && res.data.data) {
-              baseInfo.locationName = res.data.data.address || '';
-            }
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
-          fail: () => {
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
-        });
-      },
+    const doLocation = () => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: (loc) => {
+          baseInfo.latitude = loc.latitude;
+          baseInfo.longitude = loc.longitude;
+          wx.request({
+            url: app.globalData.API_BASE + '/location/reverse-geocode',
+            data: { longitude: loc.longitude, latitude: loc.latitude },
+            success: (res) => {
+              if (res.data && res.data.code === 0 && res.data.data) {
+                baseInfo.locationName = res.data.data.address || '';
+              }
+              this._cachedWmInfo = baseInfo;
+              this._loadingLocation = false;
+            },
+            fail: () => {
+              this._cachedWmInfo = baseInfo;
+              this._loadingLocation = false;
+            },
+          });
+        },
+        fail: () => {
+          this._cachedWmInfo = baseInfo;
+          this._loadingLocation = false;
+        },
+      });
+    };
+
+    wx.authorize({
+      scope: 'scope.userLocation',
+      success: () => { doLocation(); },
       fail: () => {
         this._cachedWmInfo = baseInfo;
         this._loadingLocation = false;
@@ -253,7 +257,7 @@ Page({
 
             // 白色文字
             ctx.fillStyle = '#ffffff';
-            ctx.font = fontSize + 'px TianWangFont, sans-serif';
+            ctx.font = fontSize + 'px sans-serif';
             ctx.textBaseline = 'top';
 
             const padding = Math.round(fontSize * 0.8);

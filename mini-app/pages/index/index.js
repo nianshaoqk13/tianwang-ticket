@@ -116,6 +116,15 @@ Page({
     wx.navigateTo({ url: '/pages/device-list/device-list' });
   },
 
+  goToWebView() {
+    wx.navigateTo({ url: "/pages/webview/webview?url=" + encodeURIComponent("https://yxtx.cxnnn.cn") });
+  },
+
+  goToMapWebView() {
+    const token = app.globalData.token || wx.getStorageSync('token') || '';
+    const mapUrl = 'https://yxtx.cxnnn.cn/webview/map.html?token=' + encodeURIComponent(token);
+    wx.navigateTo({ url: '/pages/webview/webview?url=' + encodeURIComponent(mapUrl) });
+  },
   onPullDownRefresh() {
     this.loadData().then(() => wx.stopPullDownRefresh());
   },
