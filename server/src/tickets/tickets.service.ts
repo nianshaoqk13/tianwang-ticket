@@ -272,7 +272,7 @@ export class TicketsService {
 
   async start(id: string, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
-    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能开始处理');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员（组长/组员）才能开始处理');
 
     // 建设工单：开始处理后进入步骤流程，但不改变状态（保持ASSIGNED）
     // 普通工单：进入IN_PROGRESS
@@ -293,7 +293,7 @@ export class TicketsService {
   async complete(id: string, data: any, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
-    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能提交完成');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员（组长/组员）才能提交完成');
     if (ticket.type === 'NEW_BUILD') throw new Error('建设工单请通过步骤流程完成');
     if (!['IN_PROGRESS', 'ASSIGNED'].includes(ticket.status)) throw new Error('工单状态不允许提交完成');
 
@@ -688,7 +688,7 @@ export class TicketsService {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
-    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能操作');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员（组长/组员）才能操作');
     // 支持编辑历史步骤（step < currentStep）或完成当前步骤（step === currentStep）
     const isEdit = step < ticket.currentStep;
     if (step > ticket.currentStep) throw new Error(`当前应操作第${ticket.currentStep}步`);
@@ -845,7 +845,7 @@ export class TicketsService {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
-    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能操作');
+    if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员（组长/组员）才能操作');
     if (step < 2 || step > 4) throw new Error('步骤范围 2-4');
     if (step > ticket.currentStep && ticket.currentStep !== 0) throw new Error('不能删除未开始的步骤');
 

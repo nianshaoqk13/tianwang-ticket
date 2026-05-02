@@ -23,6 +23,9 @@ App({
       this.globalData.userInfo = userInfo;
     }
 
+    // 版本变更时强制清除数据缓存（保留 token/userInfo/lastSeenVersion）
+    this._clearStaleCache();
+
     // 版本更新日志：先显示更新内容，完成后再启动自动更新检测
     this._checkUpdateNotes(() => {
       // 自动更新检测：微信后台静默下载新版本（在更新日志弹窗关闭后启动）
@@ -72,6 +75,25 @@ App({
           um.onUpdateFailed(() => { console.warn('[Update] onShow: 更新下载失败'); });
         }
       });
+    }
+  },
+
+  _clearStaleCache() {
+    try {
+      const lastVersion = wx.getStorageSync('_appVersion');
+      if (lastVersion && lastVersion !== CURRENT_VERSION) {
+        console.log('[Cache] 版本变更 ' + lastVersion + ' → ' + CURRENT_VERSION + '，清除数据缓存');
+        // 清除所有 pending_complete_ 缓存（拍照暂存）
+        const info = wx.getStorageInfoSync();
+        for (const key of (info.keys || [])) {
+          if (key.startsWith('pending_complete_') || key.startsWith('ticket_cache_') || key.startsWith('map_cache')) {
+            wx.removeStorageSync(key);
+          }
+        }
+      }
+      wx.setStorageSync('_appVersion', CURRENT_VERSION);
+    } catch (e) {
+      console.error('[Cache] 清除缓存失败:', e);
     }
   },
 
