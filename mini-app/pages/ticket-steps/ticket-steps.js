@@ -467,7 +467,36 @@ Page({
     this.loadTicket();
   },
 
-  // ========== 上传照片 ==========
+  
+
+  // ========== 重置（删除）已保存的步骤 ==========
+  resetStep(e) {
+    const step = Number(e.currentTarget.dataset.step);
+    const stepNames = { 1: '基础', 2: '放线', 3: '立杆', 4: '安装调试' };
+    wx.showModal({
+      title: '确认删除',
+      content: '删除第' + step + '步（' + stepNames[step] + '）及后续所有步骤的数据？此操作不可撤销。',
+      confirmColor: '#e74c3c',
+      success: (res) => {
+        if (!res.confirm) return;
+        wx.showLoading({ title: '删除中...' });
+        app.request({
+          url: '/tickets/' + this.data.ticketId + '/step/' + step + '/reset',
+          method: 'POST',
+        }).then((r) => {
+          wx.hideLoading();
+          wx.showToast({ title: '已删除', icon: 'success' });
+          this.setData({ viewStep: 0, editStep: 0 });
+          this.loadTicket();
+        }).catch((err) => {
+          wx.hideLoading();
+          wx.showToast({ title: err.message || '删除失败', icon: 'none' });
+        });
+      },
+    });
+  },
+
+// ========== 上传照片 ==========
   uploadPhotos(filePaths) {
     return new Promise((resolve, reject) => {
       if (!filePaths || filePaths.length === 0) { resolve([]); return; }

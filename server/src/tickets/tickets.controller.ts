@@ -271,6 +271,22 @@ export class TicketsController {
     }
   }
 
+
+  @Post(':id/step/:step/reset')
+  @ApiOperation({ summary: '重置建设工单步骤（删除该步及后续数据，回退到该步）' })
+  async resetStep(
+    @Param('id') id: string,
+    @Param('step') step: string,
+    @Request() req: any,
+  ) {
+    try {
+      const data = await this.ticketsService.resetStep(id, Number(step), req.user.userId);
+      return { code: 0, data, message: `第${step}步已重置` };
+    } catch (e) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
   @Delete(':id')
   @ApiOperation({ summary: '删除工单（仅admin/zhangjun）' })
   async delete(@Param('id') id: string, @Request() req: any) {
