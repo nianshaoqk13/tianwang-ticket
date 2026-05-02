@@ -23,6 +23,12 @@ else
     VERSION="$1"
 fi
 
+# 同步更新个人中心页面的版本号显示
+PROFILE_WXML="$MINI_APP/pages/profile/profile.wxml"
+if [ -f "$PROFILE_WXML" ]; then
+    sed -i "s/v[0-9]*\.[0-9]*\.[0-9]*/v${VERSION}/" "$PROFILE_WXML"
+fi
+
 DESC="${2:-自动发布体验版 v${VERSION}}"
 
 echo "============================================"

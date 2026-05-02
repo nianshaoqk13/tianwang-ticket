@@ -186,6 +186,34 @@ cd /opt/tianwang-ticket && git log --oneline -10
 
 ---
 
+## 🏷️ 小程序版本管理规则（必须遵守）
+
+**每次上传小程序，版本号必须同步更新两处：**
+
+| 位置 | 文件 | 说明 |
+|------|------|------|
+| 微信上传版本 | `mini-app/project.config.json` → `"version"` | 微信后台识别的版本号 |
+| 用户可见版本 | `mini-app/pages/profile/profile.wxml` → `月馨科技 vX.Y.Z` | 个人中心页面显示 |
+
+**上传脚本已自动同步这两处**，直接用即可：
+
+```bash
+# 不传版本号 → 自动 patch +1（3.1.1 → 3.1.2）
+bash scripts/upload-miniapp.sh
+
+# 指定版本号
+bash scripts/upload-miniapp.sh 3.2.0 "新增xxx功能"
+```
+
+**版本号规范：** `主版本.次版本.补丁`
+- 补丁 +1：bug 修复、小改动（3.1.1 → 3.1.2）
+- 次版本 +1：新功能（3.1.x → 3.2.0）
+- 主版本 +1：大改版（3.x.x → 4.0.0）
+
+**自动更新机制：** `app.js` 已集成 `wx.getUpdateManager()`，用户重新进入小程序时自动检测新版本并提示更新，无需删缓存。
+
+---
+
 ## ⚡ 常用命令速查
 
 ```bash
