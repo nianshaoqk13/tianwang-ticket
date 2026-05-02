@@ -150,6 +150,49 @@ Page({
     });
   },
 
+
+  // 静默加载工单数据（不显示loading）
+  async _reloadTicketSilent() {
+    try {
+      const res = await app.request({ url: '/tickets/' + this.data.ticketId });
+      const t = res.data;
+      const safeParse = (v) => {
+        if (!v) return [];
+        if (Array.isArray(v)) return v;
+        try { const p = JSON.parse(v); return Array.isArray(p) ? p : []; } catch(e) { return []; }
+      };
+      this.setData({
+        ticket: t,
+        currentStep: t.currentStep || 1,
+        step1Status: t.step1Status || 'completed',
+        step1Remark: t.step1Remark || '',
+        step1Photos: safeParse(t.step1Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
+        step1BracketLength1: t.step1BracketLength1 ? String(t.step1BracketLength1) : '',
+        step1BracketLength2: t.step1BracketLength2 ? String(t.step1BracketLength2) : '',
+        step1BracketLength3: t.step1BracketLength3 ? String(t.step1BracketLength3) : '',
+        step1FlangeType: t.step1FlangeType || '',
+        step1BoxDirection: t.step1BoxDirection || '',
+        step2Status: t.step2Status || '',
+        step2CableMeters: t.step2CableMeters ? String(t.step2CableMeters) : '',
+        step2PowerType: t.step2PowerType || '',
+        step2MeterNo: t.step2MeterNo || '',
+        step2ContactName: t.step2ContactName || '',
+        step2ContactPhone: t.step2ContactPhone || '',
+        step2Remark: t.step2Remark || '',
+        step2Photos: safeParse(t.step2Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
+        step3Status: t.step3Status || 'completed',
+        poleType: t.step3PoleType || 'completed',
+        poleTypeLabel: t.step3PoleType === 'skipped' ? '无需立杆' : (t.step3PoleType === 'baogan' ? '抱杆' : (t.step3PoleType === 'bigua' ? '壁挂' : '立杆完成')),
+        step3PoleCircumference: t.step3PoleCircumference || '',
+        step3ArmLength: t.step3ArmLength || '',
+        step3Remark: t.step3Remark || '',
+        step3Photos: safeParse(t.step3Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
+        step4IpAddress: t.step4IpAddress || '',
+        step4Photos: safeParse(t.step4Photos).map(p => p.startsWith('http') ? p : (app.globalData.API_BASE.replace('/api','') + p)),
+      });
+    } catch(e) { console.error('_reloadTicketSilent error:', e); }
+  },
+
   async loadTicket() {
     this.setData({ loading: true });
     try {
@@ -484,12 +527,14 @@ Page({
         app.request({
           url: '/tickets/' + this.data.ticketId + '/step/' + step + '/reset',
           method: 'POST',
-        }).then((r) => {
+        }).then(async (r) => {
           wx.hideLoading();
           wx.showToast({ title: '已返回上一步', icon: 'success' });
           const prevStep = step - 1;
-          this.setData({ viewStep: 0, editStep: prevStep >= 1 ? prevStep : 0 });
-          this.loadTicket();
+          // 先加载最新数据，再设置编辑模式
+          this.setData({ viewStep: 0, editStep: 0 });
+          await this._reloadTicketSilent();
+          this.setData({ editStep: prevStep >= 1 ? prevStep : 0 });
         }).catch((err) => {
           wx.hideLoading();
           wx.showToast({ title: err.message || '删除失败', icon: 'none' });

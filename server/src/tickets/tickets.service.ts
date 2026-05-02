@@ -831,61 +831,46 @@ export class TicketsService {
     if (!ticket) throw new Error('工单不存在');
     if (ticket.type !== 'NEW_BUILD') throw new Error('仅建设工单支持步骤流程');
     if (!(await this.canOperateTicket(userId, ticket.assigneeId))) throw new Error('只有被指派人或同组成员才能操作');
-    if (step < 1 || step > 4) throw new Error('步骤范围 1-4');
+    if (step < 2 || step > 4) throw new Error('步骤范围 2-4');
     if (step > ticket.currentStep && ticket.currentStep !== 0) throw new Error('不能删除未开始的步骤');
 
+    const prevStep = step - 1;
     const updateData: any = {};
+    updateData.currentStep = prevStep;
 
     // 清除该步骤的数据
-    switch (step) {
-      case 1:
-        updateData.step1Status = 'pending';
-        updateData.step1Remark = null;
-        updateData.step1BracketLength1 = null;
-        updateData.step1BracketLength2 = null;
-        updateData.step1BracketLength3 = null;
-        updateData.step1FlangeType = null;
-        updateData.step1BoxDirection = null;
-        updateData.step1Photos = null;
-        updateData.step1At = null;
-        break;
-      case 2:
-        updateData.step2Status = null;
-        updateData.step2CableMeters = null;
-        updateData.step2PowerType = null;
-        updateData.step2MeterNo = null;
-        updateData.step2ContactName = null;
-        updateData.step2ContactPhone = null;
-        updateData.step2Remark = null;
-        updateData.step2Photos = null;
-        updateData.step2At = null;
-        break;
-      case 3:
-        updateData.step3Status = null;
-        updateData.step3PoleType = null;
-        updateData.step3PoleCircumference = null;
-        updateData.step3ArmLength = null;
-        updateData.step3Remark = null;
-        updateData.step3Photos = null;
-        updateData.step3At = null;
-        if (ticket.deviceId) {
-          await this.prisma.device.update({ where: { id: ticket.deviceId }, data: { poleInstalled: false } });
-        }
-        break;
-      case 4:
-        updateData.step4Status = null;
-        updateData.step4IpAddress = null;
-        updateData.step4Photos = null;
-        updateData.step4At = null;
-        updateData.status = 'IN_PROGRESS';
-        updateData.closedAt = null;
-        updateData.completedAt = null;
-        break;
+    if (step === 2) {
+      updateData.step2Status = null;
+      updateData.step2CableMeters = null;
+      updateData.step2PowerType = null;
+      updateData.step2MeterNo = null;
+      updateData.step2ContactName = null;
+      updateData.step2ContactPhone = null;
+      updateData.step2Remark = null;
+      updateData.step2Photos = null;
+      updateData.step2At = null;
+    } else if (step === 3) {
+      updateData.step3Status = null;
+      updateData.step3PoleType = null;
+      updateData.step3PoleCircumference = null;
+      updateData.step3ArmLength = null;
+      updateData.step3Remark = null;
+      updateData.step3Photos = null;
+      updateData.step3At = null;
+      if (ticket.deviceId) {
+        await this.prisma.device.update({ where: { id: ticket.deviceId }, data: { poleInstalled: false } });
+      }
+    } else if (step === 4) {
+      updateData.step4Status = null;
+      updateData.step4IpAddress = null;
+      updateData.step4Photos = null;
+      updateData.step4At = null;
+      updateData.status = 'IN_PROGRESS';
+      updateData.closedAt = null;
+      updateData.completedAt = null;
     }
 
-    // 回退到上一步（将其设为 pending 让表单显示）
-    const prevStep = step - 1;
-    updateData.currentStep = prevStep >= 1 ? prevStep : 1;
+    // 设置上一步为 pending（可编辑）
     if (prevStep === 1) updateData.step1Status = 'pending';
     if (prevStep === 2) updateData.step2Status = 'pending';
     if (prevStep === 3) updateData.step3Status = 'pending';
