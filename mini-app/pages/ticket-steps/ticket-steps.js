@@ -582,7 +582,6 @@ Page({
   // ========== 提交各步骤 ==========
   async submitStep(e) {
     const step = Number(e.currentTarget.dataset.step);
-    wx.showToast({ title: 'step=' + step + ' edit=' + this.data.editStep + ' cur=' + this.data.currentStep + ' sub=' + this.data.submitting, icon: 'none', duration: 3000 });
     console.log('[submitStep] step=' + step + ' editStep=' + this.data.editStep + ' currentStep=' + this.data.currentStep + ' submitting=' + this.data.submitting);
     let data = {};
     const isEdit = !!this.data.editStep;
@@ -701,10 +700,8 @@ Page({
       wx.showToast({ title: '请填写信息或拍照后再保存', icon: 'none', duration: 2000 });
       return;
     }
-    console.log('[submitStep] data=', JSON.stringify(data).substring(0,200));
     this.setData({ submitting: true });
     try {
-      console.log('[submitStep] sending request...');
       await app.request({
         url: '/tickets/' + this.data.ticketId + '/step/' + step,
         method: 'POST',
