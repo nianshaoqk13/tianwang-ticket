@@ -1,5 +1,5 @@
 const API_BASE = 'https://yxtx.cxnnn.cn/api';
-const CURRENT_VERSION = '3.1.17';
+const CURRENT_VERSION = '3.1.18';
 
 App({
   globalData: {

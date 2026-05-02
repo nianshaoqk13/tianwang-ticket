@@ -63,7 +63,7 @@
       </view>
       <view wx:if="{{!step1Remark && !step1BracketLength1 && !step1FlangeType && step1Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="1">✏️ 编辑</button>
-      <button wx:if="currentStep === 2" class="btn-return" bindtap="resetStep" data-step="1">↩️ 返回上一步</button>
+      
     </view>
 
     <!-- ===== 第1步编辑表单 ===== -->
