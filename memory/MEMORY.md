@@ -1685,3 +1685,58 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 *Git HEAD: 7391f3e
 *系统状态: 后端在线，工单导出+更新弹窗+地图防抖已上线*
 
+
+
+## 📋 2026-05-02 Session 4 工作汇总（21:42-22:28 GMT+8）
+
+**Commits: 6d96012, 9a1f892**
+
+### 做了什么
+
+#### 1. 权限组清理
+- 删除 3 个垃圾/重复权限组（tech-shared、符浩dup、林鹏dup），7→4 个
+- 清理用户对已删权限组的引用
+- 去掉 `getTeams()` 中自动创建权限组的逻辑（这是产生垃圾的根因）
+
+#### 2. 员工分组独立功能（新概念）
+**数据库：**
+- 新建 `teams` 表（id, name, leader_id）
+- User 表新增 `team_id` 字段
+
+**后端：**
+- `canOperateTicket()` 改用 teamId：组长可操作组员工单，组员可操作组员工单
+- `list()` 改用 teamId：技术员看自己+组长的工单
+- 新增 5 个 API：POST/PUT/DELETE teams、PUT members、DELETE member
+
+**前端：**
+- Teams.vue 完全重写：创建分组必须指定组长，成员管理独立
+- 用户列表新增「所属分组」列+编辑时可选分组
+- API 对接新的团队接口
+
+#### 3. 小程序缓存修复
+- app.js: 版本变更时自动清除 pending_complete_/ticket_cache_/map_cache 等缓存
+- ticket-detail: onShow 自动刷新工单数据
+- ticket-list: onShow 自动刷新列表
+- 错误信息更新为"组长/组员"
+
+#### 4. 小程序 v3.2.0 上传
+- 二维码：http://yxtx.cxnnn.cn/uploads/mini-app-trial-3.2.0.png
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| server/prisma/schema.prisma | 新增 Team model + User.teamId |
+| server/src/users/users.service.ts | Team CRUD + list/detail select 加 teamId |
+| server/src/users/users.controller.ts | Team CRUD 端点 |
+| server/src/tickets/tickets.service.ts | canOperateTicket 改用 teamId + list 可见性 |
+| web-admin/src/api/index.ts | Team API 方法更新 |
+| web-admin/src/views/users/Teams.vue | 完全重写 |
+| web-admin/src/views/users/List.vue | 新增分组列+选择器 |
+| mini-app/app.js | _clearStaleCache 版本缓存清理 |
+| mini-app/pages/ticket-detail/ticket-detail.js | onShow 自动刷新 |
+| mini-app/pages/ticket-list/ticket-list.js | onShow 自动刷新 |
+
+*最后更新: 2026-05-02 22:28 GMT+8
+*Git HEAD: 9a1f892
+*系统状态: 后端在线，员工分组+缓存清理已上线
+*小程序版本: v3.2.0
