@@ -171,6 +171,7 @@ Page({
         step1BracketLength3: t.step1BracketLength3 ? String(t.step1BracketLength3) : '',
         step1FlangeType: t.step1FlangeType || '',
         step1BoxDirection: t.step1BoxDirection || '',
+        step2Status: t.step2Status || '',
         step2CableMeters: t.step2CableMeters ? String(t.step2CableMeters) : '',
         step2PowerType: t.step2PowerType || '',
         step2MeterNo: t.step2MeterNo || '',
@@ -479,14 +480,15 @@ Page({
       confirmColor: '#e74c3c',
       success: (res) => {
         if (!res.confirm) return;
-        wx.showLoading({ title: '删除中...' });
+        wx.showLoading({ title: '返回中...' });
         app.request({
           url: '/tickets/' + this.data.ticketId + '/step/' + step + '/reset',
           method: 'POST',
         }).then((r) => {
           wx.hideLoading();
-          wx.showToast({ title: '已删除', icon: 'success' });
-          this.setData({ viewStep: 0, editStep: 0 });
+          wx.showToast({ title: '已返回上一步', icon: 'success' });
+          const prevStep = step - 1;
+          this.setData({ viewStep: 0, editStep: prevStep >= 1 ? prevStep : 0 });
           this.loadTicket();
         }).catch((err) => {
           wx.hideLoading();
