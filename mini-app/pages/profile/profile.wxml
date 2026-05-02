@@ -109,7 +109,7 @@
 
   <!-- 版本信息 -->
   <view class="version-info">
-    <text class="text-muted text-sm">月馨科技 v3.1.12</text>
+    <text class="text-muted text-sm">月馨科技 v3.1.13</text>
   </view>
 </view>
 

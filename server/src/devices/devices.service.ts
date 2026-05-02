@@ -797,6 +797,53 @@ export class DevicesService {
     return { markers: limited, total: items.length, displayed: limited.length, clustered: true };
   }
 
+  async allMarkers(opts: { status?: string; categoryId?: string; step?: number; bracketEmpty?: boolean }) {
+    const where: any = {};
+    if (opts.status) {
+      where.status = opts.status;
+    }
+    if (opts.categoryId) {
+      const children = await this.prisma.deviceCategory.findMany({
+        where: { parentId: opts.categoryId },
+        select: { id: true },
+      });
+      if (children.length > 0) {
+        where.categoryId = { in: [opts.categoryId, ...children.map(c => c.id)] };
+      } else {
+        where.categoryId = opts.categoryId;
+      }
+    }
+    const devices = await this.prisma.device.findMany({
+      where,
+      select: {
+        id: true, name: true, code: true, status: true, type: true,
+        latitude: true, longitude: true, location: true,
+        ipAddress: true, manufacturer: true, model: true,
+        tickets: {
+          where: { type: 'NEW_BUILD', status: { notIn: ['CLOSED', 'COMPLETED'] } },
+          select: { currentStep: true },
+          take: 1,
+        },
+      },
+    });
+
+    let items = devices.map((d: any) => {
+      const step = d.tickets?.[0]?.currentStep || null;
+      delete d.tickets;
+      return { ...d, latitude: Number(d.latitude), longitude: Number(d.longitude), currentStep: step };
+    }).filter(d => d.latitude && d.longitude);
+
+    // Client-side filters
+    if (opts.step) {
+      items = items.filter(d => d.currentStep === opts.step && (d.status === 'OFFLINE' || d.status === 'MAINTENANCE'));
+    }
+    if (opts.bracketEmpty) {
+      // bracketEmpty needs ticket data - skip for now, filter client-side
+    }
+
+    return { devices: items, total: items.length };
+  }
+
 
 
   async stepCounts() {

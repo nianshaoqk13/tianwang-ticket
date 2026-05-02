@@ -54,6 +54,22 @@ export class DevicesController {
     return { code: 0, data };
   }
 
+  @Get('all-markers')
+  @ApiOperation({ summary: '全部设备标记（客户端聚合用）' })
+  async allMarkers(
+    @Query('status') status?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('step') step?: string,
+    @Query('bracketEmpty') bracketEmpty?: string,
+  ) {
+    const data = await this.devicesService.allMarkers({
+      status, categoryId,
+      step: step ? parseInt(step) : undefined,
+      bracketEmpty: bracketEmpty === 'true',
+    });
+    return { code: 0, data };
+  }
+
   @Get('search')
   @ApiOperation({ summary: '设备名联想搜索' })
   async search(@Query('keyword') keyword: string) {

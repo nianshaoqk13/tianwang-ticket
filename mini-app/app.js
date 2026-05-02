@@ -21,19 +21,17 @@ App({
       this.globalData.userInfo = userInfo;
     }
 
-    // 版本更新日志：第一次打开新版本时显示更新内容
-    this._checkUpdateNotes();
-
-    // 自动更新检测：微信后台静默下载新版本
-    if (wx.canIUse('getUpdateManager')) {
-      const updateManager = wx.getUpdateManager();
-      updateManager.onCheckForUpdate((res) => {
-        if (res.hasUpdate) {
-          console.log('[Update] 发现新版本');
-        }
-      });
-      updateManager.onUpdateReady(() => {
-        setTimeout(() => {
+    // 版本更新日志：先显示更新内容，完成后再启动自动更新检测
+    this._checkUpdateNotes(() => {
+      // 自动更新检测：微信后台静默下载新版本（在更新日志弹窗关闭后启动）
+      if (wx.canIUse('getUpdateManager')) {
+        const updateManager = wx.getUpdateManager();
+        updateManager.onCheckForUpdate((res) => {
+          if (res.hasUpdate) {
+            console.log('[Update] 发现新版本');
+          }
+        });
+        updateManager.onUpdateReady(() => {
           wx.showModal({
             title: '发现新版本',
             content: '新版本已下载，重启后生效',
@@ -45,32 +43,40 @@ App({
               }
             },
           });
-        }, 1500);
-      });
-      updateManager.onUpdateFailed(() => {
-        console.warn('[Update] 更新下载失败，下次进入会重试');
-      });
-    }
+        });
+        updateManager.onUpdateFailed(() => {
+          console.warn('[Update] 更新下载失败，下次进入会重试');
+        });
+      }
+    });
   },
 
-  _checkUpdateNotes() {
+  _checkUpdateNotes(callback) {
     try {
-      const versions = Object.keys(this.updateNotes).sort();
-      const currentVersion = versions[versions.length - 1];
+      const versions = Object.keys(this.updateNotes).sort((a,b) => {
+        const pa = a.split('.').map(Number); const pb = b.split('.').map(Number);
+        return (pa[0]-pb[0])||(pa[1]-pb[1])||(pa[2]-pb[2]);
+      });
+      const latestVersion = versions[versions.length - 1];
       const lastSeen = wx.getStorageSync('lastSeenVersion');
-      if (lastSeen !== currentVersion && this.updateNotes[currentVersion]) {
-        setTimeout(() => {
-          wx.showModal({
-            title: '🆕 v' + currentVersion + ' 更新内容',
-            content: this.updateNotes[currentVersion],
-            showCancel: false,
-            confirmText: '知道了',
-          });
-          wx.setStorageSync('lastSeenVersion', currentVersion);
-        }, 800);
+      console.log('[UpdateNotes] latest:', latestVersion, 'lastSeen:', lastSeen);
+      if (lastSeen !== latestVersion && this.updateNotes[latestVersion]) {
+        wx.showModal({
+          title: '🆕 v' + latestVersion + ' 更新内容',
+          content: this.updateNotes[latestVersion],
+          showCancel: false,
+          confirmText: '知道了',
+          success: () => {
+            wx.setStorageSync('lastSeenVersion', latestVersion);
+            if (callback) callback();
+          }
+        });
+      } else {
+        if (callback) callback();
       }
     } catch (e) {
       console.error('[UpdateNotes] error:', e);
+      if (callback) callback();
     }
   },
 
