@@ -26,6 +26,8 @@ Page({
     areaList: [{id:'',name:'全部区域'}], projectList: [{id:'',name:'全部项目'}],
     areaIndex:0, projectIndex:0, filterAreaId:'', filterProjectId:'',
     totalCount:0, displayCount:0, truncated:false, pickingLocation:false, pickLat:'', pickLng:'',
+    step1Count:0, step2Count:0, step3Count:0, step4Count:0,
+    filterStep:'',
     statusBarHeight: 44,
     colleagueCircles: [],
     colleagueCount: 0,
@@ -84,6 +86,12 @@ Page({
       const d = res.data || {};
       this.setData({ onlineCount:d.online||0, faultCount:d.fault||0, offlineCount:d.offline||0, totalCount:d.total||0 });
     } catch(e){ console.error('_loadStats error:', e); }
+    // 加载建设步骤统计
+    try {
+      const stepRes = await app.request({url:'/dashboard/today-steps'});
+      const sd = stepRes.data || {};
+      this.setData({ step1Count:sd.totalStep1||0, step2Count:sd.totalStep2||0, step3Count:sd.totalStep3||0, step4Count:sd.totalStep4||0 });
+    } catch(e) {}
   },
 
   async _loadCategories() {
@@ -206,7 +214,11 @@ Page({
       neLat: bounds.neLat, neLng: bounds.neLng,
       zoom: zoom,
     };
-    if (this.data.filterStatus) params.status = this.data.filterStatus;
+    if (this.data.filterStep) {
+      params.step = this.data.filterStep;
+    } else if (this.data.filterStatus) {
+      params.status = this.data.filterStatus;
+    }
     if (this.data.filterProjectId) params.categoryId = this.data.filterProjectId;
     else if (this.data.filterAreaId) params.categoryId = this.data.filterAreaId;
 
@@ -229,9 +241,10 @@ Page({
             _cluster:1, _count:m.count, _deviceIds:m.deviceIds,
           };
         }
+        const isStep = m.currentStep && m.currentStep >= 1 && m.currentStep <= 4 && (m.status === 'OFFLINE' || m.status === 'MAINTENANCE');
         return {
           id: i, deviceId: m.id, latitude: m.latitude, longitude: m.longitude,
-          iconPath: this._icon(m.status, m.currentStep), width: 24, height: 32,
+          iconPath: this._icon(m.status, m.currentStep), width: isStep ? 28 : 24, height: isStep ? 40 : 32,
         };
       });
 
@@ -309,7 +322,8 @@ Page({
   },
 
   _icon(status, currentStep) {
-    if (status === 'OFFLINE' && currentStep && currentStep >= 1 && currentStep <= 4) {
+    // 有建设步骤的设备（OFFLINE或MAINTENANCE）统一用步骤标记
+    if (currentStep && currentStep >= 1 && currentStep <= 4 && (status === 'OFFLINE' || status === 'MAINTENANCE')) {
       const key = 'step' + currentStep;
       if (!ICON_CACHE[key]) ICON_CACHE[key] = '/static/marker-' + key + '.png';
       return ICON_CACHE[key];
@@ -498,6 +512,16 @@ Page({
     const status = e.currentTarget.dataset.status;
     const newStatus = this.data.filterStatus === status ? '' : status;
     this.setData({ filterStatus: newStatus });
+    this._mapCentered = false;
+    this._lastFetchedBounds = null;
+    if (this._filterDebounce) clearTimeout(this._filterDebounce);
+    this._filterDebounce = setTimeout(() => { this._loadMarkers(true); }, 150);
+  },
+
+  onStepFilterChange(e) {
+    const step = e.currentTarget.dataset.step;
+    const newStep = this.data.filterStep === step ? '' : step;
+    this.setData({ filterStep: newStep, filterStatus: '' });
     this._mapCentered = false;
     this._lastFetchedBounds = null;
     if (this._filterDebounce) clearTimeout(this._filterDebounce);

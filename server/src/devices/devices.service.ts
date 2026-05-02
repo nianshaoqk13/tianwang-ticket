@@ -649,9 +649,9 @@ export class DevicesService {
   // ========== 服务端聚合+裁剪（小程序地图专用） ==========
   async getServerMarkers(opts: {
     swLat: number; swLng: number; neLat: number; neLng: number;
-    zoom: number; status?: string; categoryId?: string;
+    zoom: number; status?: string; categoryId?: string; step?: number;
   }) {
-    const { swLat, swLng, neLat, neLng, zoom, status, categoryId } = opts;
+    const { swLat, swLng, neLat, neLng, zoom, status, categoryId, step } = opts;
 
     // 1. 查出视口内所有设备（带缓冲区）
     const latPad = (neLat - swLat) * 0.15;
@@ -675,6 +675,17 @@ export class DevicesService {
       } else {
         where.categoryId = categoryId;
       }
+    }
+
+    // 建设步骤筛选：只显示有对应步骤工单的设备
+    if (step && step >= 1 && step <= 4) {
+      where.tickets = {
+        some: {
+          type: 'NEW_BUILD',
+          status: { notIn: ['CLOSED', 'COMPLETED'] },
+          currentStep: step,
+        },
+      };
     }
 
     const devices = await this.prisma.device.findMany({
@@ -758,7 +769,13 @@ export class DevicesService {
     // 4. 硬限制 200 个（按优先级：故障 > 离线 > 在线）
     markers.sort((a, b) => {
       const pri: Record<string, number> = { FAULT: 0, OFFLINE: 1, MAINTENANCE: 2, ONLINE: 3 };
-      return (pri[a.status] ?? 9) - (pri[b.status] ?? 9);
+      const pa = pri[a.status] ?? 9;
+      const pb = pri[b.status] ?? 9;
+      if (pa !== pb) return pa - pb;
+      // 同优先级内：有建设步骤的排在后面（渲染在上层）
+      const stepA = a.currentStep || 0;
+      const stepB = b.currentStep || 0;
+      return stepA - stepB;
     });
     const limited = markers.slice(0, 200);
 

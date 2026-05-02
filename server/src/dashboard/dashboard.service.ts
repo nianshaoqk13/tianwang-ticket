@@ -388,7 +388,7 @@ export class DashboardService {
   async todayStepStats(permissionGroup?: string) {
     // 数据库存的是 timestamp without time zone (GMT+8本地时间)
     // 用数据库原生日期比较避免 Prisma 时区问题
-    const groupFilter = permissionGroup ? `AND t.creator_id IN (SELECT id FROM users WHERE "permissionGroup" = '${permissionGroup}' AND "isActive" = true)` : '';
+    const groupFilter = permissionGroup ? `AND t.creator_id IN (SELECT id FROM users WHERE "permission_group" = '${permissionGroup}' AND "is_active" = true)` : '';
     const rows: any[] = await this.prisma.$queryRawUnsafe(`
       SELECT
         COUNT(*) FILTER (WHERE step1_at::date = CURRENT_DATE) as step1,
@@ -407,7 +407,7 @@ export class DashboardService {
         COUNT(*) FILTER (WHERE step2_at IS NOT NULL) as step2,
         COUNT(*) FILTER (WHERE step3_at IS NOT NULL) as step3,
         COUNT(*) FILTER (WHERE step4_at IS NOT NULL) as step4
-      FROM tickets WHERE type = 'NEW_BUILD' ${groupFilter}
+      FROM tickets t WHERE type = 'NEW_BUILD' ${groupFilter}
     `);
     const tr = totalRows[0] || {};
     const totalStep1 = Number(tr.step1 || 0), totalStep2 = Number(tr.step2 || 0), totalStep3 = Number(tr.step3 || 0), totalStep4 = Number(tr.step4 || 0);

@@ -114,20 +114,41 @@
     </view>
   </view>
 
-  <!-- 状态筛选栏 — 设备面板打开时隐藏 -->
+  <!-- 筛选栏 — 设备面板打开时隐藏 -->
   <view class="filter-bar" wx:if="{{!showDevicePanel}}">
-    <view class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="ONLINE">
-      <view class="filter-dot" style="background: #67c23a;"></view>
-      <text>在线 {{onlineCount}}</text>
-    </view>
-    <view class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}" bindtap="onFilterChange" data-status="FAULT">
-      <view class="filter-dot" style="background: #f56c6c;"></view>
-      <text>故障 {{faultCount}}</text>
-    </view>
-    <view class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="OFFLINE">
-      <view class="filter-dot" style="background: #909399;"></view>
-      <text>待新建 {{offlineCount}}</text>
-    </view>
+    <scroll-view scroll-x class="filter-scroll">
+      <!-- 状态筛选 -->
+      <view class="filter-item {{filterStatus === 'ONLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="ONLINE">
+        <view class="filter-dot" style="background: #67c23a;"></view>
+        <text>在线 {{onlineCount}}</text>
+      </view>
+      <view class="filter-item {{filterStatus === 'FAULT' ? 'active' : ''}}" bindtap="onFilterChange" data-status="FAULT">
+        <view class="filter-dot" style="background: #f56c6c;"></view>
+        <text>故障 {{faultCount}}</text>
+      </view>
+      <view class="filter-item {{filterStatus === 'OFFLINE' ? 'active' : ''}}" bindtap="onFilterChange" data-status="OFFLINE">
+        <view class="filter-dot" style="background: #909399;"></view>
+        <text>待建 {{offlineCount}}</text>
+      </view>
+      <view class="filter-divider"></view>
+      <!-- 建设步骤筛选 -->
+      <view class="filter-item step-item {{filterStep === '1' ? 'active-step1' : ''}}" bindtap="onStepFilterChange" data-step="1">
+        <view class="filter-dot" style="background: #3498db;"></view>
+        <text>基础 {{step1Count}}</text>
+      </view>
+      <view class="filter-item step-item {{filterStep === '2' ? 'active-step2' : ''}}" bindtap="onStepFilterChange" data-step="2">
+        <view class="filter-dot" style="background: #9b59b6;"></view>
+        <text>放线 {{step2Count}}</text>
+      </view>
+      <view class="filter-item step-item {{filterStep === '3' ? 'active-step3' : ''}}" bindtap="onStepFilterChange" data-step="3">
+        <view class="filter-dot" style="background: #1abc9c;"></view>
+        <text>立杆 {{step3Count}}</text>
+      </view>
+      <view class="filter-item step-item {{filterStep === '4' ? 'active-step4' : ''}}" bindtap="onStepFilterChange" data-step="4">
+        <view class="filter-dot" style="background: #f39c12;"></view>
+        <text>调试 {{step4Count}}</text>
+      </view>
+    </scroll-view>
   </view>
 
   <!-- 新建设备按钮（非选点模式） -->

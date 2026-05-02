@@ -40,12 +40,14 @@ export class DevicesController {
     @Query('neLat') neLat: string, @Query('neLng') neLng: string,
     @Query('zoom') zoom: string,
     @Query('status') status?: string, @Query('categoryId') categoryId?: string,
+    @Query('step') step?: string,
   ) {
     const data = await this.devicesService.getServerMarkers({
       swLat: parseFloat(swLat), swLng: parseFloat(swLng),
       neLat: parseFloat(neLat), neLng: parseFloat(neLng),
       zoom: parseInt(zoom) || 13,
       status, categoryId,
+      step: step ? parseInt(step) : undefined,
     });
     return { code: 0, data };
   }
