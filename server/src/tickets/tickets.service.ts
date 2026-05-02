@@ -43,18 +43,27 @@ export class TicketsService {
   }
 
 
-  // 检查用户是否是工单指派人或同权限组成员
+  // 检查用户是否可以操作工单（本人/组长/同组成员）
   private async canOperateTicket(userId: string, assigneeId: string | null): Promise<boolean> {
     if (!assigneeId) return true; // 未指派的工单谁都能操作
     if (userId === assigneeId) return true; // 指派人自己
-    // 检查是否同权限组
-    const [user, assignee] = await Promise.all([
-      this.prisma.user.findUnique({ where: { id: userId }, select: { permissionGroup: true } }),
-      this.prisma.user.findUnique({ where: { id: assigneeId }, select: { permissionGroup: true } }),
-    ]);
-    if (!user?.permissionGroup) return false; // 用户无组，不能操作别人
-    if (!assignee?.permissionGroup) return true; // 指派人无组，有组用户可操作
-    return user.permissionGroup === assignee.permissionGroup; // 同组可操作
+
+    // 检查用户是否是组长（组长可以操作组员的工单）
+    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { teamId: true } });
+    if (user?.teamId) {
+      const team = await this.prisma.team.findUnique({ where: { id: user.teamId }, select: { leaderId: true } });
+      if (team) {
+        // 用户是组长 → 可以操作任何组员的工单
+        if (team.leaderId === userId) {
+          const assignee = await this.prisma.user.findUnique({ where: { id: assigneeId }, select: { teamId: true } });
+          if (assignee?.teamId === user.teamId) return true;
+        }
+        // 用户是组员 → 只能操作组长的工单
+        if (assigneeId === team.leaderId) return true;
+      }
+    }
+
+    return false;
   }
 
   async list(query: any, userId: string, userRole: string) {
@@ -62,23 +71,29 @@ export class TicketsService {
     const where: any = {};
 
     if (userRole === 'TECHNICIAN') {
-      // 技术员：看自己创建的 + 指派给自己的 + 未指派的 + 同权限组成员的工单
+      // 技术员：看自己的 + 组长的 + 未指派的工单
       const orConditions: any[] = [
         { creatorId: userId },
         { assigneeId: userId },
         { assigneeId: null },  // 未指派的工单所有技术员都能看到
       ];
-      // 查找同权限组的其他用户，共享工单
-      const currentUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { permissionGroup: true } });
-      if (currentUser?.permissionGroup) {
-        const groupMembers = await this.prisma.user.findMany({
-          where: { permissionGroup: currentUser.permissionGroup, id: { not: userId }, isActive: true },
-          select: { id: true },
-        });
-        if (groupMembers.length > 0) {
-          const memberIds = groupMembers.map(u => u.id);
-          orConditions.push({ assigneeId: { in: memberIds } });
-          orConditions.push({ creatorId: { in: memberIds } });
+      // 查找组长，共享组长的工单
+      const currentUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { teamId: true } });
+      if (currentUser?.teamId) {
+        const team = await this.prisma.team.findUnique({ where: { id: currentUser.teamId }, select: { leaderId: true, members: { select: { id: true } } } });
+        if (team) {
+          // 如果用户是组长，可以看到所有组员的工单
+          if (team.leaderId === userId) {
+            const memberIds = team.members.filter(m => m.id !== userId).map(m => m.id);
+            if (memberIds.length > 0) {
+              orConditions.push({ assigneeId: { in: memberIds } });
+              orConditions.push({ creatorId: { in: memberIds } });
+            }
+          } else {
+            // 如果用户是组员，只能看组长的工单
+            orConditions.push({ assigneeId: team.leaderId });
+            orConditions.push({ creatorId: team.leaderId });
+          }
         }
       }
       where.OR = orConditions;

@@ -65,9 +65,11 @@ export const userApi = {
   delete: (id: string) => apiDelete(`/users/${id}`),
   technicians: () => apiGet('/users/technicians'),
   getTeams: () => apiGet('/users/teams'),
-  createTeam: (data: any) => apiPost('/permissions/groups', data),
-  deleteTeam: (id: string) => apiDelete('/permissions/groups/' + id),
-  updateTeams: (data: any) => apiPut('/users/teams', data),
+  createTeam: (data: any) => apiPost('/users/teams', data),
+  updateTeam: (id: string, data: any) => apiPut('/users/teams/' + id, data),
+  deleteTeam: (id: string) => apiDelete('/users/teams/' + id),
+  setTeamMembers: (id: string, userIds: string[]) => apiPut('/users/teams/' + id + '/members', { userIds }),
+  removeTeamMember: (userId: string) => apiDelete('/users/teams/members/' + userId),
 };
 
 export const dashboardApi = {

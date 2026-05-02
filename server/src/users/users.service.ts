@@ -27,7 +27,7 @@ export class UsersService {
         orderBy: { createdAt: 'desc' },
         select: {
           id: true, username: true, realName: true, role: true, phone: true,
-          department: true, avatar: true, isActive: true, permissionGroup: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
+          department: true, avatar: true, isActive: true, permissionGroup: true, teamId: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
         },
       }),
       this.prisma.user.count({ where }),
@@ -49,12 +49,12 @@ export class UsersService {
       where: { id },
       select: {
         id: true, username: true, realName: true, role: true, phone: true,
-        department: true, avatar: true, isActive: true, permissionGroup: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
+        department: true, avatar: true, isActive: true, permissionGroup: true, teamId: true, managedCategoryIds: true, canConfirmLink: true, createdAt: true,
       },
     });
   }
 
-  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string; permissionGroup?: string; managedCategoryIds?: string; canConfirmLink?: boolean }) {
+  async create(data: { username: string; password: string; realName: string; role?: string; phone?: string; department?: string; permissionGroup?: string; teamId?: string; managedCategoryIds?: string; canConfirmLink?: boolean }) {
     const exists = await this.prisma.user.findUnique({ where: { username: data.username } });
     if (exists) throw new Error('用户名已存在');
 
@@ -68,6 +68,7 @@ export class UsersService {
         phone: data.phone || null,
         department: data.department || null,
         permissionGroup: data.permissionGroup || null,
+        teamId: data.teamId || null,
         managedCategoryIds: data.managedCategoryIds || null,
       canConfirmLink: data.canConfirmLink || false,
       },
@@ -75,7 +76,7 @@ export class UsersService {
     });
   }
 
-  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null; managedCategoryIds?: string | null; password?: string; canConfirmLink?: boolean }) {
+  async update(id: string, data: { realName?: string; role?: string; phone?: string; department?: string; isActive?: boolean; permissionGroup?: string | null; teamId?: string | null; managedCategoryIds?: string | null; password?: string; canConfirmLink?: boolean }) {
     const updateData: any = {};
     if (data.realName !== undefined) updateData.realName = data.realName;
     if (data.role !== undefined) updateData.role = data.role;
@@ -83,6 +84,7 @@ export class UsersService {
     if (data.department !== undefined) updateData.department = data.department;
     if (data.isActive !== undefined) updateData.isActive = data.isActive;
     if (data.permissionGroup !== undefined) updateData.permissionGroup = data.permissionGroup;
+    if (data.teamId !== undefined) updateData.teamId = data.teamId;
     if (data.managedCategoryIds !== undefined) updateData.managedCategoryIds = data.managedCategoryIds;
     if (data.canConfirmLink !== undefined) updateData.canConfirmLink = data.canConfirmLink;
     if (data.password) updateData.password = await bcrypt.hash(data.password, 10);
@@ -152,81 +154,87 @@ export class UsersService {
     });
   }
 
-  async getTeams() {
-    // Get all permission groups from system_configs
-    const config = await this.prisma.systemConfig.findUnique({ where: { key: 'permissionGroups' } });
-    const groups: any[] = config ? JSON.parse(config.value) : [];
+  // ========== 员工分组（Team）CRUD ==========
 
-    // Get all active technicians with their permissionGroup
-    const users = await this.prisma.user.findMany({
-      where: { isActive: true, role: 'TECHNICIAN' },
-      select: { id: true, username: true, realName: true, phone: true, permissionGroup: true, avatar: true },
+  async getTeams() {
+    const teams = await this.prisma.team.findMany({
+      include: {
+        leader: { select: { id: true, username: true, realName: true, phone: true } },
+        members: { select: { id: true, username: true, realName: true, phone: true, permissionGroup: true }, orderBy: { realName: 'asc' } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    // 未分组的技术员
+    const assignedUserIds = teams.flatMap(t => t.members.map(m => m.id));
+    const ungrouped = await this.prisma.user.findMany({
+      where: { isActive: true, role: 'TECHNICIAN', teamId: null },
+      select: { id: true, username: true, realName: true, phone: true, permissionGroup: true },
       orderBy: { realName: 'asc' },
     });
 
-    // Group users by permissionGroup
-    const teamMap: Record<string, any[]> = {};
-    const ungrouped: any[] = [];
-
-    for (const user of users) {
-      if (user.permissionGroup) {
-        if (!teamMap[user.permissionGroup]) teamMap[user.permissionGroup] = [];
-        teamMap[user.permissionGroup].push(user);
-      } else {
-        ungrouped.push(user);
-      }
-    }
-
-    // Collect all groupIds that have members but are not in the config
-    const knownIds = new Set(groups.map((g: any) => g.id));
-    const orphanIds = Object.keys(teamMap).filter(id => !knownIds.has(id));
-
-    // Auto-create missing groups in the config
-    if (orphanIds.length > 0) {
-      for (const orphanId of orphanIds) {
-        groups.push({
-          id: orphanId,
-          name: orphanId,
-          description: '自动创建',
-          permissions: { dashboard: true, tickets: true },
-          createdAt: new Date().toISOString(),
-        });
-      }
-      await this.prisma.systemConfig.upsert({
-        where: { key: 'permissionGroups' },
-        update: { value: JSON.stringify(groups) },
-        create: { key: 'permissionGroups', value: JSON.stringify(groups), description: '自定义权限组' },
-      });
-    }
-
-    // Build teams array (only groups that have members)
-    const teams = groups
-      .filter((g: any) => teamMap[g.id] && teamMap[g.id].length > 0)
-      .map((g: any) => ({
-        id: g.id,
-        name: g.name,
-        description: g.description || '',
-        members: teamMap[g.id] || [],
-      }));
-
-    // Add ungrouped as a virtual team
-    teams.push({
-      id: '__ungrouped__',
-      name: '未分组',
-      description: '未分配到任何分组的技术员',
-      members: ungrouped,
-    });
-
-    return { teams, totalUsers: users.length };
+    return {
+      teams: [...teams.map(t => ({
+        id: t.id,
+        name: t.name,
+        leader: t.leader,
+        members: t.members,
+        createdAt: t.createdAt,
+      })), {
+        id: '__ungrouped__',
+        name: '未分组',
+        leader: null,
+        members: ungrouped,
+      }],
+      totalUsers: assignedUserIds.length + ungrouped.length,
+    };
   }
 
-  async updateTeamAssignments(assignments: { userId: string; groupId: string | null }[]) {
-    for (const a of assignments) {
-      await this.prisma.user.update({
-        where: { id: a.userId },
-        data: { permissionGroup: a.groupId || null },
-      });
+  async createTeam(data: { name: string; leaderId: string }) {
+    // 验证 leader 是技术员
+    const leader = await this.prisma.user.findUnique({ where: { id: data.leaderId } });
+    if (!leader || leader.role !== 'TECHNICIAN') throw new Error('组长必须是技术员');
+    return this.prisma.team.create({
+      data: { name: data.name, leaderId: data.leaderId },
+      include: {
+        leader: { select: { id: true, username: true, realName: true, phone: true } },
+        members: { select: { id: true, username: true, realName: true, phone: true } },
+      },
+    });
+  }
+
+  async updateTeam(id: string, data: { name?: string; leaderId?: string }) {
+    if (data.leaderId) {
+      const leader = await this.prisma.user.findUnique({ where: { id: data.leaderId } });
+      if (!leader || leader.role !== 'TECHNICIAN') throw new Error('组长必须是技术员');
     }
+    return this.prisma.team.update({
+      where: { id },
+      data,
+      include: {
+        leader: { select: { id: true, username: true, realName: true, phone: true } },
+        members: { select: { id: true, username: true, realName: true, phone: true } },
+      },
+    });
+  }
+
+  async deleteTeam(id: string) {
+    // 先把组员的 teamId 清空
+    await this.prisma.user.updateMany({ where: { teamId: id }, data: { teamId: null } });
+    return this.prisma.team.delete({ where: { id } });
+  }
+
+  async updateTeamMembers(teamId: string, userIds: string[]) {
+    // 先清空这些用户之前的 teamId
+    await this.prisma.user.updateMany({ where: { id: { in: userIds } }, data: { teamId: null } });
+    // 再设置新的 teamId
+    for (const uid of userIds) {
+      await this.prisma.user.update({ where: { id: uid }, data: { teamId } });
+    }
+  }
+
+  async removeTeamMember(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { teamId: null } });
   }
 
 }

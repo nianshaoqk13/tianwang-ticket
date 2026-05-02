@@ -2,7 +2,7 @@
   <div class="teams-page">
     <div class="teams-header">
       <h2>👥 员工分组管理</h2>
-      <p class="subtitle">同组员工可以互相查看和操作工单</p>
+      <p class="subtitle">每组一个组长，组员可以查看和操作组长的工单</p>
     </div>
 
     <div class="teams-layout">
@@ -26,7 +26,10 @@
               <span class="group-name">{{ group.name }}</span>
               <el-tag size="small" type="info">{{ group.members.length }}人</el-tag>
             </div>
-            <div class="group-desc" v-if="group.description">{{ group.description }}</div>
+            <div class="group-leader" v-if="group.leader">
+              组长：{{ group.leader.realName || group.leader.username }}
+            </div>
+            <div class="group-desc" v-if="group.id === '__ungrouped__'">未分配到任何分组的技术员</div>
           </div>
         </div>
       </div>
@@ -37,16 +40,14 @@
           <div class="main-header">
             <div>
               <h3>{{ selectedGroup.name }}</h3>
-              <p v-if="selectedGroup.description">{{ selectedGroup.description }}</p>
+              <p v-if="selectedGroup.leader" style="color: #409eff; font-size: 14px">
+                组长：{{ selectedGroup.leader.realName || selectedGroup.leader.username }}
+                <span v-if="selectedGroup.leader.phone" style="color: #909399; margin-left: 8px">{{ selectedGroup.leader.phone }}</span>
+              </p>
             </div>
-            <div class="header-actions">
-              <el-button
-                v-if="selectedGroup.id !== '__ungrouped__'"
-                type="danger"
-                size="small"
-                plain
-                @click="deleteGroup(selectedGroup)"
-              >删除分组</el-button>
+            <div class="header-actions" v-if="selectedGroup.id !== '__ungrouped__'">
+              <el-button type="primary" size="small" plain @click="showEditGroup(selectedGroup)">编辑</el-button>
+              <el-button type="danger" size="small" plain @click="deleteGroup(selectedGroup)">删除分组</el-button>
             </div>
           </div>
 
@@ -64,11 +65,14 @@
             </div>
             <div class="member-list">
               <div v-for="member in selectedGroup.members" :key="member.id" class="member-card">
-                <div class="member-avatar">
+                <div class="member-avatar" :class="{ 'is-leader': selectedGroup.leader?.id === member.id }">
                   {{ (member.realName || member.username || '?').charAt(0) }}
                 </div>
                 <div class="member-info">
-                  <span class="member-name">{{ member.realName || member.username }}</span>
+                  <span class="member-name">
+                    {{ member.realName || member.username }}
+                    <el-tag v-if="selectedGroup.leader?.id === member.id" size="small" type="warning" effect="dark" style="margin-left: 4px">组长</el-tag>
+                  </span>
                   <span class="member-phone">{{ member.phone || '' }}</span>
                 </div>
                 <el-button
@@ -87,19 +91,26 @@
       </div>
     </div>
 
-    <!-- 新建分组弹窗 -->
-    <el-dialog v-model="createVisible" title="新建分组" width="400px">
-      <el-form :model="createForm" label-width="80px">
+    <!-- 新建/编辑分组弹窗 -->
+    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑分组' : '新建分组'" width="450px">
+      <el-form :model="groupForm" label-width="80px">
         <el-form-item label="分组名称" required>
-          <el-input v-model="createForm.name" placeholder="如：城北片区组" />
+          <el-input v-model="groupForm.name" placeholder="如：城北片区组" />
         </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="createForm.description" type="textarea" :rows="2" placeholder="可选" />
+        <el-form-item label="组长" required>
+          <el-select v-model="groupForm.leaderId" filterable placeholder="选择组长" style="width: 100%">
+            <el-option
+              v-for="u in allTechnicians"
+              :key="u.id"
+              :label="(u.realName || u.username) + (u.phone ? ' (' + u.phone + ')' : '')"
+              :value="u.id"
+            />
+          </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="createVisible = false">取消</el-button>
-        <el-button type="primary" @click="createGroup" :loading="creating">创建</el-button>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveGroup" :loading="saving">{{ isEdit ? '保存' : '创建' }}</el-button>
       </template>
     </el-dialog>
 
@@ -129,32 +140,36 @@ import { userApi } from '@/api/index'
 
 const teams = ref([])
 const selectedGroup = ref(null)
-const totalUsers = ref(0)
+const allTechnicians = ref([])
 
-// Create dialog
-const createVisible = ref(false)
-const creating = ref(false)
-const createForm = ref({ name: '', description: '' })
+// Dialog state
+const dialogVisible = ref(false)
+const isEdit = ref(false)
+const saving = ref(false)
+const groupForm = ref({ name: '', leaderId: '' })
+let editGroupId = null
 
 // Add member dialog
 const addMemberVisible = ref(false)
 const adding = ref(false)
 const selectedUserIds = ref([])
-const allUsers = ref([])
 
 const availableUsers = computed(() => {
-  return allUsers.value.map(u => ({
-    id: u.id,
-    displayName: `${u.realName || u.username}${u.phone ? ' (' + u.phone + ')' : ''}`,
-  }))
+  // 只显示未分组的技术员 + 当前组的成员（排除已选的）
+  const currentMemberIds = new Set(selectedGroup.value?.members?.map(m => m.id) || [])
+  return allTechnicians.value
+    .filter(u => !currentMemberIds.has(u.id) && (!u.teamId || u.teamId === selectedGroup.value?.id))
+    .map(u => ({
+      id: u.id,
+      displayName: `${u.realName || u.username}${u.phone ? ' (' + u.phone + ')' : ''}`,
+    }))
 })
 
 async function loadTeams() {
   try {
     const res = await userApi.getTeams()
     teams.value = res.data.teams
-    totalUsers.value = res.data.totalUsers
-    // Keep selected group if still exists
+    // 保持选中状态
     if (selectedGroup.value) {
       const found = teams.value.find(g => g.id === selectedGroup.value.id)
       if (found) selectedGroup.value = found
@@ -164,34 +179,64 @@ async function loadTeams() {
   }
 }
 
+async function loadTechnicians() {
+  try {
+    const res = await userApi.list({ pageSize: 999, role: 'TECHNICIAN' })
+    allTechnicians.value = res.data.list.filter(u => u.isActive)
+  } catch (e) {
+    console.error('加载技术员失败', e)
+  }
+}
+
 function selectGroup(group) {
   selectedGroup.value = group
 }
 
 function showCreateDialog() {
-  createForm.value = { name: '', description: '' }
-  createVisible.value = true
+  isEdit.value = false
+  editGroupId = null
+  groupForm.value = { name: '', leaderId: '' }
+  dialogVisible.value = true
 }
 
-async function createGroup() {
-  if (!createForm.value.name.trim()) {
+function showEditGroup(group) {
+  isEdit.value = true
+  editGroupId = group.id
+  groupForm.value = { name: group.name, leaderId: group.leader?.id || '' }
+  dialogVisible.value = true
+}
+
+async function saveGroup() {
+  if (!groupForm.value.name.trim()) {
     ElMessage.warning('请输入分组名称')
     return
   }
-  creating.value = true
+  if (!groupForm.value.leaderId) {
+    ElMessage.warning('请选择组长')
+    return
+  }
+  saving.value = true
   try {
-    await userApi.createTeam({
-      name: createForm.value.name.trim(),
-      description: createForm.value.description.trim(),
-      permissions: { dashboard: true, tickets: true },
-    })
-    ElMessage.success('分组创建成功')
-    createVisible.value = false
+    if (isEdit.value) {
+      await userApi.updateTeam(editGroupId, {
+        name: groupForm.value.name.trim(),
+        leaderId: groupForm.value.leaderId,
+      })
+      ElMessage.success('分组已更新')
+    } else {
+      await userApi.createTeam({
+        name: groupForm.value.name.trim(),
+        leaderId: groupForm.value.leaderId,
+      })
+      ElMessage.success('分组已创建')
+    }
+    dialogVisible.value = false
     await loadTeams()
+    await loadTechnicians()
   } catch (e) {
-    ElMessage.error(e.response?.data?.message || '创建失败')
+    ElMessage.error(e.response?.data?.message || '操作失败')
   } finally {
-    creating.value = false
+    saving.value = false
   }
 }
 
@@ -206,20 +251,13 @@ async function deleteGroup(group) {
     ElMessage.success('分组已删除')
     selectedGroup.value = null
     await loadTeams()
+    await loadTechnicians()
   } catch (e) {
     if (e !== 'cancel') ElMessage.error(e.response?.data?.message || '删除失败')
   }
 }
 
-async function showAddMember() {
-  // Load all users for transfer
-  try {
-    const res = await userApi.list({ pageSize: 999 })
-    allUsers.value = res.data.list.filter(u => u.isActive && u.role === 'TECHNICIAN')
-  } catch (e) {
-    ElMessage.error('加载用户列表失败')
-    return
-  }
+function showAddMember() {
   selectedUserIds.value = []
   addMemberVisible.value = true
 }
@@ -231,14 +269,11 @@ async function addMembers() {
   }
   adding.value = true
   try {
-    const assignments = selectedUserIds.value.map(userId => ({
-      userId,
-      groupId: selectedGroup.value.id,
-    }))
-    await userApi.updateTeams({ assignments })
+    await userApi.setTeamMembers(selectedGroup.value.id, selectedUserIds.value)
     ElMessage.success(`已添加 ${selectedUserIds.value.length} 名成员`)
     addMemberVisible.value = false
     await loadTeams()
+    await loadTechnicians()
   } catch (e) {
     ElMessage.error(e.response?.data?.message || '添加失败')
   } finally {
@@ -253,168 +288,60 @@ async function removeMember(member) {
       '移出确认',
       { type: 'warning' }
     )
-    await userApi.updateTeams({ assignments: [{ userId: member.id, groupId: null }] })
+    await userApi.removeTeamMember(member.id)
     ElMessage.success('已移出')
     await loadTeams()
+    await loadTechnicians()
   } catch (e) {
     if (e !== 'cancel') ElMessage.error(e.response?.data?.message || '操作失败')
   }
 }
 
-onMounted(() => {
-  loadTeams()
+onMounted(async () => {
+  await Promise.all([loadTeams(), loadTechnicians()])
 })
 </script>
 
 <style scoped>
-.teams-page {
-  padding: 24px;
-  background: #f5f7fa;
-  min-height: 100%;
-}
-.teams-header {
-  margin-bottom: 20px;
-}
-.teams-header h2 {
-  margin: 0 0 4px 0;
-  font-size: 20px;
-  color: #303133;
-}
-.teams-header .subtitle {
-  margin: 0;
-  color: #909399;
-  font-size: 13px;
-}
-.teams-layout {
-  display: flex;
-  gap: 16px;
-  height: calc(100vh - 180px);
-}
-.teams-sidebar {
-  width: 280px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.sidebar-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
-  font-weight: 600;
-  color: #303133;
-}
-.group-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px;
-}
+.teams-page { padding: 0; }
+.teams-header { margin-bottom: 16px; }
+.teams-header h2 { margin: 0 0 4px 0; font-size: 20px; }
+.teams-header .subtitle { color: #909399; font-size: 14px; margin: 0; }
+
+.teams-layout { display: flex; gap: 16px; min-height: calc(100vh - 200px); }
+
+.teams-sidebar { width: 280px; flex-shrink: 0; }
+.sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 600; }
+.group-list { display: flex; flex-direction: column; gap: 8px; }
 .group-item {
-  padding: 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-  margin-bottom: 4px;
+  padding: 12px 16px; border-radius: 8px; cursor: pointer;
+  background: #fff; border: 1px solid #e4e7ed; transition: all 0.2s;
 }
-.group-item:hover {
-  background: #f0f5ff;
-}
-.group-item.active {
-  background: #e6f4ff;
-  border: 1px solid #91caff;
-}
-.group-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.group-name {
-  font-weight: 500;
-  color: #303133;
-}
-.group-desc {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 4px;
-}
-.teams-main {
-  flex: 1;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-  padding: 20px;
-  overflow-y: auto;
-}
-.main-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #f0f0f0;
-}
-.main-header h3 {
-  margin: 0 0 4px 0;
-  font-size: 18px;
-}
-.main-header p {
-  margin: 0;
-  color: #909399;
-  font-size: 13px;
-}
-.section-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  font-weight: 600;
-  color: #303133;
-}
-.member-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-}
+.group-item:hover { border-color: #409eff; }
+.group-item.active { border-color: #409eff; background: #ecf5ff; }
+.group-info { display: flex; justify-content: space-between; align-items: center; }
+.group-name { font-weight: 600; font-size: 14px; }
+.group-leader { color: #409eff; font-size: 12px; margin-top: 4px; }
+.group-desc { color: #909399; font-size: 12px; margin-top: 4px; }
+
+.teams-main { flex: 1; background: #fff; border-radius: 8px; border: 1px solid #e4e7ed; padding: 20px; }
+.main-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #f0f0f0; }
+.main-header h3 { margin: 0 0 4px 0; font-size: 18px; }
+.header-actions { display: flex; gap: 8px; }
+
+.section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 600; }
+.member-list { display: flex; flex-direction: column; gap: 8px; }
 .member-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: #fafafa;
-  border-radius: 8px;
-  transition: all 0.2s;
-}
-.member-card:hover {
-  background: #f0f5ff;
+  display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+  border-radius: 8px; background: #fafafa; border: 1px solid #f0f0f0;
 }
 .member-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #1890ff, #36cfc9);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-  font-size: 16px;
-  flex-shrink: 0;
+  width: 36px; height: 36px; border-radius: 50%; background: #e4e7ed;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600; font-size: 14px; color: #606266; flex-shrink: 0;
 }
-.member-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.member-name {
-  font-weight: 500;
-  color: #303133;
-}
-.member-phone {
-  font-size: 12px;
-  color: #909399;
-}
+.member-avatar.is-leader { background: #409eff; color: #fff; }
+.member-info { flex: 1; }
+.member-name { font-weight: 600; font-size: 14px; display: flex; align-items: center; }
+.member-phone { color: #909399; font-size: 12px; }
 </style>

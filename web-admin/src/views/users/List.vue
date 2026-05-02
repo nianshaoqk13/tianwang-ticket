@@ -48,6 +48,12 @@
             <span v-else style="color: #c0c4cc; font-size: 12px">默认</span>
           </template>
         </el-table-column>
+        <el-table-column label="所属分组" width="120">
+          <template #default="{ row }">
+            <el-tag v-if="row.teamId && getTeamName(row.teamId)" size="small" type="primary" effect="plain">{{ getTeamName(row.teamId) }}</el-tag>
+            <span v-else style="color: #c0c4cc; font-size: 12px">未分组</span>
+          </template>
+        </el-table-column>
         <el-table-column label="角色" prop="role" width="100">
           <template #default="{ row }">
             <el-tag v-if="row.permissionGroup && getGroupName(row.permissionGroup)" size="small" type="warning" effect="plain">{{ getGroupName(row.permissionGroup) }}</el-tag>
@@ -160,6 +166,14 @@
           </el-col>
         </el-row>
 
+        <!-- 所属分组 -->
+        <el-form-item label="所属分组">
+          <el-select v-model="form.teamId" clearable placeholder="不加入任何分组" style="width: 100%">
+            <el-option v-for="t in teamsList" :key="t.id" :label="t.name + (t.leader ? ' (组长: ' + (t.leader.realName || t.leader.username) + ')' : '')" :value="t.id" />
+          </el-select>
+          <div style="font-size: 12px; color: #909399; margin-top: 4px">分组决定工单共享范围：组员可查看和操作组长的工单</div>
+        </el-form-item>
+
         <!-- 管理区域/项目 -->
         <el-form-item label="管理区域">
           <el-select v-model="form.managedCategoryIds" multiple clearable collapse-tags collapse-tags-tooltip placeholder="不选则管理全部区域" style="width: 100%">
@@ -203,6 +217,7 @@ const formRef = ref();
 const permGroups = ref<any[]>([]);
 const allCategories = ref<any[]>([]);
 const allChildCategories = ref<any[]>([]);
+const teamsList = ref<any[]>([]);
 let editId = '';
 
 const filters = reactive({ role: '', isActive: undefined as boolean | undefined, keyword: '' });
@@ -212,6 +227,7 @@ const form = reactive({
   role: 'TECHNICIAN', department: '',
   managedCategoryIds: [] as string[],
   canConfirmLink: false,
+  teamId: '' as string,
 });
 
 const rules = {
@@ -223,6 +239,7 @@ const rules = {
 
 const roleType = (r: string) => ({ ADMIN: 'danger', MANAGER: 'warning', TECHNICIAN: 'success', VIEWER: 'info' }[r] || '');
 const getGroupName = (id: string) => { const g = permGroups.value.find((g: any) => g.id === id); return g ? g.name : ''; };
+const getTeamName = (id: string) => { const t = teamsList.value.find((t: any) => t.id === id); return t ? t.name : ''; };
 const roleText = (r: string) => ({ ADMIN: '管理员', MANAGER: '主管', TECHNICIAN: '技术员', VIEWER: '查看者' }[r] || r);
 
 function getCategoryName(id: string) {
@@ -234,6 +251,13 @@ function getCategoryName(id: string) {
 }
 
 function onRoleChange() { /* unified role selector, no-op */ }
+
+async function loadTeams() {
+  try {
+    const res = await userApi.getTeams();
+    teamsList.value = (res.data.teams || []).filter((t: any) => t.id !== '__ungrouped__');
+  } catch (e) { /* ignore */ }
+}
 
 async function loadData() {
   loading.value = true;
@@ -270,6 +294,7 @@ function showEdit(row: any) {
     phone: row.phone || '', role: row.permissionGroup ? 'group:' + row.permissionGroup : row.role, department: row.department || '',
     managedCategoryIds: catIds,
     canConfirmLink: row.canConfirmLink || false,
+    teamId: row.teamId || '',
   });
   modalVisible.value = true;
 }
@@ -298,6 +323,7 @@ async function handleSave() {
       data.permissionGroup = actualGroup;
       data.managedCategoryIds = managedCategoryIdsStr;
       data.canConfirmLink = form.canConfirmLink || false;
+      data.teamId = form.teamId || null;
       await userApi.update(editId, data);
       ElMessage.success('更新成功');
     } else {
@@ -307,6 +333,7 @@ async function handleSave() {
       data.permissionGroup = actualGroup;
       data.managedCategoryIds = managedCategoryIdsStr;
       data.canConfirmLink = form.canConfirmLink || false;
+      data.teamId = form.teamId || null;
       await userApi.create(data);
       ElMessage.success('创建成功');
     }

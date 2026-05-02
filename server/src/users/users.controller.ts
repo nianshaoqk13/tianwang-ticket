@@ -49,12 +49,52 @@ export class UsersController {
     return { code: 0, data };
   }
 
-  @Put('teams')
-  @ApiOperation({ summary: '批量更新员工分组' })
-  async updateTeams(@Body() body: { assignments: { userId: string; groupId: string | null }[] }, @Request() req: any) {
+  @Post('teams')
+  @ApiOperation({ summary: '创建员工分组' })
+  async createTeam(@Body() body: { name: string; leaderId: string }, @Request() req: any) {
     if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
-    await this.usersService.updateTeamAssignments(body.assignments);
-    return { code: 0, message: '分组已更新' };
+    try {
+      const data = await this.usersService.createTeam(body);
+      return { code: 0, data, message: '分组已创建' };
+    } catch (e: any) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Put('teams/:id')
+  @ApiOperation({ summary: '更新员工分组' })
+  async updateTeam(@Param('id') id: string, @Body() body: { name?: string; leaderId?: string }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    try {
+      const data = await this.usersService.updateTeam(id, body);
+      return { code: 0, data, message: '分组已更新' };
+    } catch (e: any) {
+      throw new HttpException(e.message, HttpStatus.BAD_REQUEST);
+    }
+  }
+
+  @Delete('teams/:id')
+  @ApiOperation({ summary: '删除员工分组' })
+  async deleteTeam(@Param('id') id: string, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    await this.usersService.deleteTeam(id);
+    return { code: 0, message: '分组已删除' };
+  }
+
+  @Put('teams/:id/members')
+  @ApiOperation({ summary: '设置分组成员' })
+  async updateTeamMembers(@Param('id') id: string, @Body() body: { userIds: string[] }, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    await this.usersService.updateTeamMembers(id, body.userIds);
+    return { code: 0, message: '成员已更新' };
+  }
+
+  @Delete('teams/members/:userId')
+  @ApiOperation({ summary: '移出分组成员' })
+  async removeTeamMember(@Param('userId') userId: string, @Request() req: any) {
+    if (!['ADMIN', 'MANAGER'].includes(req.user.role)) throw new HttpException('权限不足', HttpStatus.FORBIDDEN);
+    await this.usersService.removeTeamMember(userId);
+    return { code: 0, message: '已移出' };
   }
 
   @Get(':id')
