@@ -475,7 +475,7 @@ Page({
     const stepNames = { 1: '基础', 2: '放线', 3: '立杆', 4: '安装调试' };
     wx.showModal({
       title: '确认删除',
-      content: '删除第' + step + '步（' + stepNames[step] + '）及后续所有步骤的数据？此操作不可撤销。',
+      content: '返回第' + (step-1) + '步？第' + step + '步（' + stepNames[step] + '）的数据将被清除。',
       confirmColor: '#e74c3c',
       success: (res) => {
         if (!res.confirm) return;

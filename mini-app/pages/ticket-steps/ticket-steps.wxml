@@ -63,7 +63,7 @@
       </view>
       <view wx:if="{{!step1Remark && !step1BracketLength1 && !step1FlangeType && step1Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="1">✏️ 编辑</button>
-      <button class="btn-delete" bindtap="resetStep" data-step="1">🗑️ 删除</button>
+      <button wx:if="currentStep === 2" class="btn-return" bindtap="resetStep" data-step="1">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第1步编辑表单 ===== -->
@@ -180,7 +180,7 @@
       </view>
       <view wx:if="{{!step2CableMeters && !step2PowerType && !step2Remark && step2Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="2">✏️ 编辑</button>
-      <button class="btn-delete" bindtap="resetStep" data-step="2">🗑️ 删除</button>
+      <button wx:if="currentStep === 3" class="btn-return" bindtap="resetStep" data-step="2">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第2步编辑表单 ===== -->
@@ -267,7 +267,7 @@
       </view>
       <view wx:if="{{!step3Remark && !step3PoleCircumference && !step3ArmLength && step3Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="3">✏️ 编辑</button>
-      <button class="btn-delete" bindtap="resetStep" data-step="3">🗑️ 删除</button>
+      <button wx:if="currentStep === 4" class="btn-return" bindtap="resetStep" data-step="3">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第3步编辑表单 ===== -->
@@ -341,7 +341,7 @@
       </view>
       <view wx:if="{{!step4IpAddress && step4Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="4">✏️ 编辑</button>
-      <button class="btn-delete" bindtap="resetStep" data-step="4">🗑️ 删除</button>
+      <button wx:if="currentStep === 0" class="btn-return" bindtap="resetStep" data-step="4">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第4步编辑表单 ===== -->

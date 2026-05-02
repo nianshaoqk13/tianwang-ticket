@@ -836,7 +836,7 @@ export class TicketsService {
 
     const updateData: any = {};
 
-    // 只清除该步骤的数据
+    // 清除该步骤的数据
     switch (step) {
       case 1:
         updateData.step1Status = 'pending';
@@ -877,19 +877,19 @@ export class TicketsService {
         updateData.step4IpAddress = null;
         updateData.step4Photos = null;
         updateData.step4At = null;
-        // 回退时清除关闭状态
         updateData.status = 'IN_PROGRESS';
         updateData.closedAt = null;
         updateData.completedAt = null;
         break;
     }
 
-    // 回退到上一步
+    // 回退到上一步（将其设为 pending 让表单显示）
     const prevStep = step - 1;
     updateData.currentStep = prevStep >= 1 ? prevStep : 1;
-    if (prevStep >= 1) {
-      // 上一步保持已完成状态，不动
-    }
+    if (prevStep === 1) updateData.step1Status = 'pending';
+    if (prevStep === 2) updateData.step2Status = 'pending';
+    if (prevStep === 3) updateData.step3Status = 'pending';
+    if (prevStep === 4) updateData.step4Status = 'pending';
 
     const updated = await this.prisma.ticket.update({ where: { id }, data: updateData });
 
