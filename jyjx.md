@@ -517,3 +517,29 @@ function today() {
 }
 ```
 **教训：** 在 GMT+8 服务器上处理日期，永远不要用 `toISOString()` 取日期部分。用 `getFullYear/getMonth/getDate` 取本地日期
+
+### 坑 35：window.open 不带 Authorization header（2026-05-02 新增）
+**症状：** 前端点"导出"按钮没反应，浏览器控制台无报错
+**根因：** `window.open('/api/xxx/export')` 打开新标签页，不会带 HTTP 请求头中的 Authorization。后端 JwtAuthGuard 拦截返回 401，但浏览器显示空白页
+**修复：** 改用 `fetch()` + blob 下载模式：fetch(url, {headers: {Authorization}}) → response.blob() → createObjectURL → <a>.click()
+
+### 坑 36：微信小程序 localStorage 跨版本持久化（2026-05-02 新增）
+**症状：** 更新日志弹窗只在第一次打开时显示，之后再也不弹
+**根因：** 体验版"重新进入"不清除 wx.setStorageSync 的数据。旧代码从 updateNotes 对象的 key 排序取最新版本号做判断，但 key 排序是字典序（'3.1.12' < '3.1.7'），且 lastSeenVersion 被旧版本设过后不会被清除
+**修复：** 在 app.js 顶部定义 `CURRENT_VERSION = 'x.y.z'` 常量，直接与 lastSeenVersion 比较。上传脚本自动同步此常量
+
+### 坑 37：Object.keys().sort() 是字典序不是自然序（2026-05-02 新增）
+**症状：** 版本号排序结果异常：['3.1.12', '3.1.7'] 而不是 ['3.1.7', '3.1.12']
+**根因：** JavaScript 的 `sort()` 默认按 UTF-16 码点排序，是字典序。'1' (0x31) < '7' (0x37)，所以 '3.1.12' 排在 '3.1.7' 前面
+**修复：** 自定义比较函数 `(a,b) => { const pa=a.split('.').map(Number); const pb=b.split('.').map(Number); return (pa[0]-pb[0])||(pa[1]-pb[1])||(pa[2]-pb[2]); }` 或直接不用排序，用实际版本号做比较
+
+### 坑 38：微信小程序地图拖动时不要 setData 更新 markers（2026-05-02 新增）
+**症状：** 地图拖动时 markers 一晃一晃的，有时候一下跑很远，感觉 markers 在"追"地图
+**根因：** 每次 `bindregionchange` end 事件触发后立即 `setData({ markers: newMarkers })`，导致 markers 被销毁重建，位置跳变
+**修复：** 拖动开始（begin + causedBy=gesture）设 `_isDragging=true`，拖动中不 setData，停止 800ms 后才刷新 markers
+
+### 坑 39：微信小程序 joinCluster 不适合大量 marker（2026-05-02 新增）
+**症状：** 1800+ 个 marker 设置 `joinCluster: true` 后，地图反而更卡更乱
+**根因：** joinCluster 让微信原生渲染层处理聚合，但 1800+ 个 marker 的初始化和聚合计算本身就很大，原生层不一定比服务端聚合更高效
+**修复：** 改回服务端聚合（zoom 自适应网格），服务端最多返回 200 个 marker（已聚合），前端加请求缓存+拖动防抖
+

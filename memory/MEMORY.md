@@ -1632,3 +1632,56 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - [x] main.ts setbug.cn 引用
 - [x] upload-miniapp.sh 二维码 URL（实际在 preview-trial.js）
 - [ ] 小程序认证+备案（需企业主体）
+
+## 📋 2026-05-02 Session 3 工作汇总（19:39-20:31 GMT+8）
+
+**Commits: f8fa2e4, 26ab195, 41f95c3, a0c96c5, v3.1.16**
+
+### 做了什么
+
+#### 1. 工单导出修复 ✅
+- **根因**：`window.open('/api/reports/tickets/export')` 打开新标签页不带 JWT token，后端 JwtAuthGuard 返回 401
+- **修复**：`api/index.ts` reportApi 新增 `exportTickets()` + `exportEmployees()` 方法，用 `fetch()` + Authorization header + blob 下载
+- `tickets/List.vue` 的 `handleExport()` 改为调用 `reportApi.exportTickets(params)`
+
+#### 2. 更新日志弹窗修复 ✅（多轮迭代）
+- **旧逻辑**：`_checkUpdateNotes()` 从 `updateNotes` 对象的 key 排序取最新版本号，与 `lastSeenVersion` 比较
+- **问题1**：key 排序用 `sort()` 是字典序，`'3.1.12' < '3.1.7'`（因为 '1' < '7'）
+- **问题2**：`lastSeenVersion` 在 localStorage 持久化，旧版本设过的值会导致新版本不弹
+- **问题3**：`getUpdateManager().onUpdateReady()` 弹窗抢占，用户点重启后 `lastSeenVersion` 已被设为当前值
+- **最终修复**：新增 `CURRENT_VERSION` 常量（写死在 app.js 顶部），直接与 `lastSeenVersion` 比较。不再依赖 updateNotes 的 key
+- `upload-miniapp.sh` 自动同步 `CURRENT_VERSION` 常量
+
+#### 3. 地图性能优化 ✅（多轮迭代，最终方案）
+- **尝试1：joinCluster 原生聚合** — 一次性加载全部1836台设备 + `joinCluster: true`。效果差，视觉更乱，拖动更卡
+- **最终方案：服务端聚合 + 请求缓存 + 拖动防抖**
+  - 保持 `/devices/markers` 服务端聚合（zoom>=14不聚合，zoom 12-13 聚合~1km，最多200个marker）
+  - 请求缓存：同区域+同缩放+同筛选条件不重复请求（最多缓存20条）
+  - 拖动防抖：`onRegionChange begin` 标记 `_isDragging=true`，拖动中**不更新markers**，停止800ms后才刷新
+  - 效果：拖动时markers跟随地图（原生渲染层），停稳后平滑刷新
+
+#### 4. 新增后端接口
+- `GET /devices/all-markers` — 返回全部设备精简数据（id/name/code/status/经纬度/currentStep），虽然后来没用上joinCluster，但接口保留备用
+
+### 涉及文件
+| 文件 | 改动 |
+|------|------|
+| web-admin/src/api/index.ts | reportApi 新增 exportTickets/exportEmployees |
+| web-admin/src/views/tickets/List.vue | handleExport 改用 reportApi |
+| server/src/devices/devices.controller.ts | 新增 all-markers 端点 |
+| server/src/devices/devices.service.ts | 新增 allMarkers 方法 |
+| mini-app/app.js | CURRENT_VERSION 常量 + _checkUpdateNotes 重写 |
+| mini-app/pages/map/map.js | 服务端聚合+缓存+拖动防抖 |
+| scripts/upload-miniapp.sh | 自动同步 CURRENT_VERSION |
+
+### 关键经验教训
+1. **`window.open()` 不带 Authorization header** — 任何需要认证的下载都不能用 window.open，必须 fetch + blob
+2. **微信小程序 localStorage 持久化** — 体验版重新进入不清除 storage，用版本号做判断时必须用实际版本号，不能从配置对象的 key 推断
+3. **小程序对象 key 排序** — `Object.keys({}).sort()` 是字典序不是自然序，`'3.1.12' < '3.1.7'`
+4. **地图 marker 更新** — 拖动时不要 setData 替换 markers，会导致视觉跳动。应拖动中保持静止，停稳后再刷新
+5. **joinCluster 不适合大量 marker** — 1800+ 个 marker 用 joinCluster 反而更卡，服务端聚合+裁剪才是正解
+6. **地图性能核心瓶颈是 setData** — 不是渲染，是每次 setData 替换整个 markers 数组的开销
+
+*Git HEAD: v3.1.16*
+*系统状态: 后端在线，工单导出+更新弹窗+地图防抖已上线*
+
