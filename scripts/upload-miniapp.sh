@@ -29,6 +29,12 @@ if [ -f "$PROFILE_WXML" ]; then
     sed -i "s/v[0-9]*\.[0-9]*\.[0-9]*/v${VERSION}/" "$PROFILE_WXML"
 fi
 
+# 同步更新 app.js 中的 CURRENT_VERSION 常量
+APP_JS="$MINI_APP/app.js"
+if [ -f "$APP_JS" ]; then
+    sed -i "s/CURRENT_VERSION = '[0-9]*\.[0-9]*\.[0-9]*'/CURRENT_VERSION = '${VERSION}'/" "$APP_JS"
+fi
+
 DESC="${2:-自动发布体验版 v${VERSION}}"
 
 echo "============================================"

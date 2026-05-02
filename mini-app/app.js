@@ -1,4 +1,5 @@
 const API_BASE = 'https://yxtx.cxnnn.cn/api';
+const CURRENT_VERSION = '3.1.13';
 
 App({
   globalData: {
@@ -11,6 +12,7 @@ App({
   updateNotes: {
     '3.1.7': '🔧 修复与优化\n\n• 地图页面：修复紫色标记叠灰色问题\n• 地图筛选：新增建设步骤筛选（基础/放线/立杆/调试）\n• 首页：修复 today-steps 接口报错\n• 自动更新：重新进入即可获取最新版本',
     '3.1.12': '🆕 v3.1.12 更新内容\n\n• 工单导出：修复导出功能无法使用的问题\n• 域名切换：系统已迁移到新域名 cxnnn.cn\n• 自动更新：每次更新自动提示更新内容',
+    '3.1.13': '🚀 v3.1.13 性能优化\n\n• 地图全面重写：一次性加载+原生聚合，拖动不再卡顿\n• 更新日志：修复弹窗不显示的问题\n• 工单导出：修复导出功能无法使用',
   },
 
   onLaunch() {
@@ -53,21 +55,17 @@ App({
 
   _checkUpdateNotes(callback) {
     try {
-      const versions = Object.keys(this.updateNotes).sort((a,b) => {
-        const pa = a.split('.').map(Number); const pb = b.split('.').map(Number);
-        return (pa[0]-pb[0])||(pa[1]-pb[1])||(pa[2]-pb[2]);
-      });
-      const latestVersion = versions[versions.length - 1];
       const lastSeen = wx.getStorageSync('lastSeenVersion');
-      console.log('[UpdateNotes] latest:', latestVersion, 'lastSeen:', lastSeen);
-      if (lastSeen !== latestVersion && this.updateNotes[latestVersion]) {
+      console.log('[UpdateNotes] current:', CURRENT_VERSION, 'lastSeen:', lastSeen);
+      if (lastSeen !== CURRENT_VERSION) {
+        const note = this.updateNotes[CURRENT_VERSION] || '本次更新包含性能优化和bug修复。';
         wx.showModal({
-          title: '🆕 v' + latestVersion + ' 更新内容',
-          content: this.updateNotes[latestVersion],
+          title: '🆕 v' + CURRENT_VERSION + ' 更新内容',
+          content: note,
           showCancel: false,
           confirmText: '知道了',
           success: () => {
-            wx.setStorageSync('lastSeenVersion', latestVersion);
+            wx.setStorageSync('lastSeenVersion', CURRENT_VERSION);
             if (callback) callback();
           }
         });
