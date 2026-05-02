@@ -399,7 +399,23 @@ export class DashboardService {
     `);
     const r = rows[0] || {};
     const step1 = Number(r.step1 || 0), step2 = Number(r.step2 || 0), step3 = Number(r.step3 || 0), step4 = Number(r.step4 || 0);
-    return { step1, step2, step3, step4, total: step1 + step2 + step3 + step4 };
+
+    // 总合计
+    const totalRows: any[] = await this.prisma.$queryRawUnsafe(`
+      SELECT
+        COUNT(*) FILTER (WHERE step1_at IS NOT NULL) as step1,
+        COUNT(*) FILTER (WHERE step2_at IS NOT NULL) as step2,
+        COUNT(*) FILTER (WHERE step3_at IS NOT NULL) as step3,
+        COUNT(*) FILTER (WHERE step4_at IS NOT NULL) as step4
+      FROM tickets WHERE type = 'NEW_BUILD' ${groupFilter}
+    `);
+    const tr = totalRows[0] || {};
+    const totalStep1 = Number(tr.step1 || 0), totalStep2 = Number(tr.step2 || 0), totalStep3 = Number(tr.step3 || 0), totalStep4 = Number(tr.step4 || 0);
+
+    return {
+      step1, step2, step3, step4, total: step1 + step2 + step3 + step4,
+      totalStep1, totalStep2, totalStep3, totalStep4, grandTotal: totalStep1 + totalStep2 + totalStep3 + totalStep4,
+    };
   }
 
 }

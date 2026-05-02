@@ -38,13 +38,16 @@
       </div>
     </div>
 
-    <!-- 今日建设进度 -->
-    <div class="steps-bar" v-if="todaySteps.total > 0">
-      <span class="steps-title">🏗️ 今日建设进度</span>
+    <!-- 建设进度 -->
+    <div class="steps-bar">
+      <div class="steps-header">
+        <span class="steps-title">🏗️ 建设进度</span>
+        <span class="steps-sub">今日 / 累计</span>
+      </div>
       <div class="steps-items">
         <div class="step-chip" v-for="(s, i) in stepsList" :key="i">
           <span class="step-dot" :style="{ background: s.color }"></span>
-          {{ s.label }} <b>{{ s.count }}</b>
+          {{ s.label }} <b>{{ s.today }}</b> <span class="step-total">/ {{ s.total }}</span>
         </div>
       </div>
     </div>
@@ -221,7 +224,7 @@ const agingData = ref<any>({ buckets: [], avgHours: 0, overdueCount: 0, totalAct
 const projectData = ref<any[]>([]);
 const projectRates = ref<any[]>([]);
 const todaySummary = ref<any>({ created: 0, closed: 0, inProgress: 0, net: 0 });
-const todaySteps = ref<any>({ step1: 0, step2: 0, step3: 0, step4: 0, total: 0 });
+const todaySteps = ref<any>({ step1: 0, step2: 0, step3: 0, step4: 0, total: 0, totalStep1: 0, totalStep2: 0, totalStep3: 0, totalStep4: 0, grandTotal: 0 });
 const trendDays = ref(7);
 const currentTime = ref(dayjs().format('HH:mm:ss'));
 let timer: any = null;
@@ -246,10 +249,10 @@ const pct = (t: any, k: string) => t.total === 0 ? '0%' : Math.round((k === 'ass
 const rateColor = (r: number) => r >= 90 ? '#52c41a' : r >= 70 ? '#faad14' : '#ff4d4f';
 
 const stepsList = computed(() => [
-  { label: '基础', count: todaySteps.value.step1, color: '#1890ff' },
-  { label: '放线', count: todaySteps.value.step2, color: '#722ed1' },
-  { label: '立杆', count: todaySteps.value.step3, color: '#13c2c2' },
-  { label: '安装调试', count: todaySteps.value.step4, color: '#faad14' },
+  { label: '基础', today: todaySteps.value.step1, total: todaySteps.value.totalStep1 || 0, color: '#1890ff' },
+  { label: '放线', today: todaySteps.value.step2, total: todaySteps.value.totalStep2 || 0, color: '#722ed1' },
+  { label: '立杆', today: todaySteps.value.step3, total: todaySteps.value.totalStep3 || 0, color: '#13c2c2' },
+  { label: '安装调试', today: todaySteps.value.step4, total: todaySteps.value.totalStep4 || 0, color: '#faad14' },
 ]);
 
 const statCards = computed(() => [
@@ -327,7 +330,7 @@ onMounted(async () => {
       dashboardApi.technicianStats().catch(() => ({ data: [] })), dashboardApi.regions().catch(() => ({ data: [] })),
       dashboardApi.priorities().catch(() => ({ data: [] })), dashboardApi.aging().catch(() => ({ data: { buckets: [], avgHours: 0, overdueCount: 0, totalActive: 0 } })),
       dashboardApi.technicianRanking().catch(() => ({ data: [] })), dashboardApi.today().catch(() => ({ data: { created: 0, closed: 0, inProgress: 0, net: 0 } })),
-      dashboardApi.todaySteps().catch(() => ({ data: { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 } })),
+      dashboardApi.todaySteps().catch(() => ({ data: { step1: 0, step2: 0, step3: 0, step4: 0, total: 0, totalStep1: 0, totalStep2: 0, totalStep3: 0, totalStep4: 0, grandTotal: 0 } })),
       dashboardApi.projectStats().catch(() => ({ data: [] })),
     ]);
     const d = sr.data;
@@ -335,7 +338,7 @@ onMounted(async () => {
     recentTickets.value = rr.data; trendData.value = tr.data; typeData.value = tyR.data;
     regionData.value = regR.data || []; priorityData.value = priR.data || d.priorityDistribution || [];
     agingData.value = ageR.data; projectData.value = projR.data || []; techRanking.value = rankR.data || [];
-    todaySummary.value = todayR.data; todaySteps.value = stepsR.data || { step1: 0, step2: 0, step3: 0, step4: 0, total: 0 };
+    todaySummary.value = todayR.data; todaySteps.value = stepsR.data || { step1: 0, step2: 0, step3: 0, step4: 0, total: 0, totalStep1: 0, totalStep2: 0, totalStep3: 0, totalStep4: 0, grandTotal: 0 };
   } finally { loading.value = false; }
   timer = setInterval(() => { currentTime.value = dayjs().format('HH:mm:ss'); }, 1000);
 });
@@ -374,6 +377,9 @@ onUnmounted(() => { if (timer) clearInterval(timer); });
 .step-chip { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #595959; background: #fff; padding: 4px 12px; border-radius: 6px; border: 1px solid #f0f0f0; }
 .step-dot { width: 8px; height: 8px; border-radius: 50%; }
 .step-chip b { color: #1a1a2e; }
+.step-total { color: #bfbfbf; font-size: 12px; margin-left: 2px; }
+.steps-header { display: flex; align-items: baseline; gap: 10px; }
+.steps-sub { font-size: 11px; color: #bfbfbf; }
 
 /* Stats grid */
 .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
