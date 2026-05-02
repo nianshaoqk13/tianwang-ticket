@@ -88,6 +88,8 @@ export const dashboardApi = {
 export const reportApi = {
   tickets: (params?: any) => apiGet('/reports/tickets', params),
   employees: (params?: any) => apiGet('/reports/employees', params),
+  exportTickets: (params?: any) => { const q = new URLSearchParams(params || {}).toString(); fetch('/api/reports/tickets/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='工单报表.csv';a.click();URL.revokeObjectURL(u);}}); },
+  exportEmployees: (params?: any) => { const q = new URLSearchParams(params || {}).toString(); fetch('/api/reports/employees/export' + (q ? '?' + q : ''), { headers: { 'Authorization': 'Bearer ' + localStorage.getItem('token') } }).then(r => { if (r.status===401) { window.location.href='/login'; return; } return r.blob(); }).then(b => { if(b){const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='员工报表.csv';a.click();URL.revokeObjectURL(u);}}); },
 };
 
 export const logApi = {

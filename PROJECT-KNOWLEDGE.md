@@ -238,3 +238,39 @@ export const xxxApi = {
 - 查看日志: `pm2 logs tianwang-api`
 - 重启服务: `pm2 restart tianwang-api`
 - 数据库查看: `cd /opt/tianwang-ticket/server && npx prisma studio`
+
+
+## 小程序发布流程（重要！）
+
+**永远使用 `upload-miniapp.sh`，不要用 `deploy-miniapp.sh`！**
+
+- `scripts/upload-miniapp.sh` — **正确**：直接上传到微信小程序平台，用户刷新后台即可看到新版本
+- `scripts/deploy-miniapp.sh` — **仅打包**：只生成 tar.gz 下载包，需要手动导入
+
+### 上传命令
+```bash
+cd /opt/tianwang-ticket && bash scripts/upload-miniapp.sh [版本号] [描述]
+```
+- 不传版本号：自动从 project.config.json 读取并在末位 +1
+- 示例: `bash scripts/upload-miniapp.sh 1.3.2 "修复拍照水印"`
+
+### 上传流程
+1. 自动递增版本号（project.config.json）
+2. 清理 CRLF
+3. WXML 标签平衡检查 + JS 语法检查
+4. 用 `miniprogram-ci` 上传代码到微信平台
+5. 生成体验版二维码
+
+### 关键配置
+- AppID: `wx7dfb1f347ecbb518`
+- 私钥: `/opt/tianwang-ticket/certs/private.wx7dfb1f347ecbb518.key`
+- miniprogram-ci: 全局安装在 `/usr/local/bin/miniprogram-ci`
+
+### 体验版二维码
+- 上传后自动生成: `http://yxtx.cxnnn.cn/uploads/mini-app-trial-{版本号}.png`
+- 最新二维码: `http://yxtx.cxnnn.cn/uploads/mini-app-trial-latest.png`
+
+### 提交审核
+```bash
+node /opt/tianwang-ticket/scripts/submit-review.js [版本号] [描述]
+```

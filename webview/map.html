@@ -688,11 +688,22 @@ function hideLoading(){document.getElementById('loadingOverlay').style.display='
 /* ========== Init ========== */
 (async function(){
   showLoading();
-  await Promise.all([loadCategories(), loadStats()]);
-  await loadMarkers(false);
-  loadColleagues();
-  setInterval(()=>loadColleagues(), 30000);
+  try {
+    await Promise.all([loadCategories(), loadStats()]);
+    await loadMarkers(false);
+    loadColleagues();
+    setInterval(()=>loadColleagues(), 30000);
+  } catch(e) {
+    console.error('[Map] Init error:', e);
+  }
   hideLoading();
+
+  // If no token, show hint
+  if (!TOKEN) {
+    const hint = document.getElementById('countHint');
+    hint.textContent = '⚠️ 未登录，请从小程序首页重新打开';
+    hint.style.display = '';
+  }
 })();
 
 })();

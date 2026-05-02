@@ -84,6 +84,19 @@
         <text class="step-name">调试</text>
       </view>
     </view>
+    <!-- 各人员完成明细 -->
+    <view wx:if="{{userSteps.length > 0}}" class="user-steps-list">
+      <view class="user-step-row" wx:for="{{userSteps}}" wx:key="userName">
+        <text class="user-step-name">{{item.userName}}</text>
+        <view class="user-step-nums">
+          <text wx:if="{{item.step1 > 0}}" class="usn blue">{{item.step1}}基础</text>
+          <text wx:if="{{item.step2 > 0}}" class="usn purple">{{item.step2}}放线</text>
+          <text wx:if="{{item.step3 > 0}}" class="usn teal">{{item.step3}}立杆</text>
+          <text wx:if="{{item.step4 > 0}}" class="usn gold">{{item.step4}}调试</text>
+          <text class="usn total">共{{item.total}}项</text>
+        </view>
+      </view>
+    </view>
   </view>
 
   <view class="section">

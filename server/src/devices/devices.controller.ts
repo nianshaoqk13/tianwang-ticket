@@ -75,6 +75,13 @@ export class DevicesController {
     return { code: 0, data: { csv, filename: '新建设备导入模板.csv' } };
   }
 
+  @Get('step-counts')
+  @ApiOperation({ summary: '各建设步骤设备数量（轻量）' })
+  async stepCounts() {
+    const data = await this.devicesService.stepCounts();
+    return { code: 0, data };
+  }
+
   @Get(':id')
   @ApiOperation({ summary: '设备详情' })
   async detail(@Param('id') id: string) {
@@ -183,4 +190,5 @@ export class DevicesController {
     const data = await this.devicesService.getTicketHistory(id);
     return { code: 0, data };
   }
+
 }

@@ -120,7 +120,14 @@ Page({
           data: { latitude: r.latitude, longitude: r.longitude }
         }).catch(() => {});
       },
-      fail: () => {},
+      fail: (err) => {
+        console.warn('[Map] getLocation failed:', err);
+        if (this._locationFailCount === undefined) this._locationFailCount = 0;
+        this._locationFailCount++;
+        if (this._locationFailCount === 1) {
+          wx.showToast({ title: '无法获取位置，请检查定位权限', icon: 'none', duration: 3000 });
+        }
+      },
     });
   },
 
@@ -164,11 +171,11 @@ Page({
       const d = res.data || {};
       this.setData({ onlineCount:d.online||0, faultCount:d.fault||0, offlineCount:d.offline||0, totalCount:d.total||0 });
     } catch(e){ console.error('_loadStats error:', e); }
-    // 加载建设步骤统计
+    // 加载建设步骤设备数（当前在该步骤的设备）
     try {
-      const stepRes = await app.request({url:'/dashboard/today-steps'});
+      const stepRes = await app.request({url:'/devices/step-counts'});
       const sd = stepRes.data || {};
-      this.setData({ step1Count:sd.totalStep1||0, step2Count:sd.totalStep2||0, step3Count:sd.totalStep3||0, step4Count:sd.totalStep4||0 });
+      this.setData({ step1Count:sd.step1||0, step2Count:sd.step2||0, step3Count:sd.step3||0, step4Count:sd.step4||0 });
     } catch(e) {}
     // 加载支臂为空统计
     try {

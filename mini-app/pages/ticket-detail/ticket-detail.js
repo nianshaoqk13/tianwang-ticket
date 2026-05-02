@@ -101,27 +101,38 @@ Page({
       userName: userInfo.realName || '',
     };
 
-    wx.getLocation({
-      type: 'gcj02',
-      success: (loc) => {
-        baseInfo.latitude = loc.latitude;
-        baseInfo.longitude = loc.longitude;
-        wx.request({
-          url: app.globalData.API_BASE + '/location/reverse-geocode',
-          data: { longitude: loc.longitude, latitude: loc.latitude },
-          success: (res) => {
-            if (res.data && res.data.code === 0 && res.data.data) {
-              baseInfo.locationName = res.data.data.address || '';
-            }
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
-          fail: () => {
-            this._cachedWmInfo = baseInfo;
-            this._loadingLocation = false;
-          },
-        });
-      },
+    const doLocation = () => {
+      wx.getLocation({
+        type: 'gcj02',
+        success: (loc) => {
+          baseInfo.latitude = loc.latitude;
+          baseInfo.longitude = loc.longitude;
+          wx.request({
+            url: app.globalData.API_BASE + '/location/reverse-geocode',
+            data: { longitude: loc.longitude, latitude: loc.latitude },
+            success: (res) => {
+              if (res.data && res.data.code === 0 && res.data.data) {
+                baseInfo.locationName = res.data.data.address || '';
+              }
+              this._cachedWmInfo = baseInfo;
+              this._loadingLocation = false;
+            },
+            fail: () => {
+              this._cachedWmInfo = baseInfo;
+              this._loadingLocation = false;
+            },
+          });
+        },
+        fail: () => {
+          this._cachedWmInfo = baseInfo;
+          this._loadingLocation = false;
+        },
+      });
+    };
+
+    wx.authorize({
+      scope: 'scope.userLocation',
+      success: () => { doLocation(); },
       fail: () => {
         this._cachedWmInfo = baseInfo;
         this._loadingLocation = false;

@@ -347,7 +347,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
-import { ticketApi, userApi, categoryApi } from '@/api';
+import { ticketApi, userApi, categoryApi, reportApi } from '@/api';
 import { useUserStore } from '@/stores/user';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import dayjs from 'dayjs';
@@ -511,10 +511,9 @@ function handleExport() {
   if (filters.type) params.type = filters.type;
   if (filters.priority) params.priority = filters.priority;
   if (filters.keyword) params.keyword = filters.keyword;
-    if (filters.categoryId) params.categoryId = filters.categoryId;
+  if (filters.categoryId) params.categoryId = filters.categoryId;
   if (filters.dateRange) { params.startDate = filters.dateRange[0]; params.endDate = filters.dateRange[1]; }
-  const q = new URLSearchParams(params).toString();
-  window.open('/api/reports/tickets/export?' + q, '_blank');
+  reportApi.exportTickets(params);
 }
 
 function handleAction(cmd: string, row: any) {

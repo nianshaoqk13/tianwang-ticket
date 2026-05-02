@@ -797,4 +797,25 @@ export class DevicesService {
     return { markers: limited, total: items.length, displayed: limited.length, clustered: true };
   }
 
+
+
+  async stepCounts() {
+    // 统计当前在各建设步骤的设备数（通过在途建设工单的 currentStep）
+    const rows: any[] = await this.prisma.$queryRawUnsafe(`
+      SELECT t."currentStep" as step, COUNT(DISTINCT t.device_id) as count
+      FROM tickets t
+      WHERE t.type = 'NEW_BUILD'
+        AND t.status NOT IN ('CLOSED', 'COMPLETED')
+        AND t."currentStep" >= 1 AND t."currentStep" <= 4
+        AND t.device_id IS NOT NULL
+      GROUP BY t."currentStep"
+    `);
+    const result = { step1: 0, step2: 0, step3: 0, step4: 0 };
+    for (const r of rows) {
+      const s = Number(r.step);
+      if (s >= 1 && s <= 4) result['step' + s] = Number(r.count);
+    }
+    return result;
+  }
+
 }

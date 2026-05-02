@@ -95,4 +95,12 @@ export class DashboardController {
     return { code: 0, data };
   }
 
+
+  @Get('today-user-steps')
+  @ApiOperation({ summary: '今日各人员步骤完成统计' })
+  async todayUserStepStats() {
+    const data = await this.dashboardService.todayUserStepStats();
+    return { code: 0, data };
+  }
+
 }

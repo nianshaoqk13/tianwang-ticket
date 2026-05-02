@@ -418,4 +418,40 @@ export class DashboardService {
     };
   }
 
+
+
+  // ========== 今日各人员步骤完成统计 ==========
+  async todayUserStepStats() {
+    const rows: any[] = await this.prisma.$queryRawUnsafe(`
+      SELECT
+        u.real_name as "userName",
+        COUNT(*) FILTER (WHERE t.step1_at::date = CURRENT_DATE) as step1,
+        COUNT(*) FILTER (WHERE t.step2_at::date = CURRENT_DATE) as step2,
+        COUNT(*) FILTER (WHERE t.step3_at::date = CURRENT_DATE) as step3,
+        COUNT(*) FILTER (WHERE t.step4_at::date = CURRENT_DATE) as step4
+      FROM tickets t
+      JOIN users u ON u.id = t.creator_id
+      WHERE t.type = 'NEW_BUILD'
+        AND (
+          t.step1_at::date = CURRENT_DATE OR
+          t.step2_at::date = CURRENT_DATE OR
+          t.step3_at::date = CURRENT_DATE OR
+          t.step4_at::date = CURRENT_DATE
+        )
+      GROUP BY u.id, u.real_name
+      ORDER BY (COUNT(*) FILTER (WHERE t.step1_at::date = CURRENT_DATE) +
+                COUNT(*) FILTER (WHERE t.step2_at::date = CURRENT_DATE) +
+                COUNT(*) FILTER (WHERE t.step3_at::date = CURRENT_DATE) +
+                COUNT(*) FILTER (WHERE t.step4_at::date = CURRENT_DATE)) DESC
+    `);
+    return rows.map(r => ({
+      userName: r.userName,
+      step1: Number(r.step1 || 0),
+      step2: Number(r.step2 || 0),
+      step3: Number(r.step3 || 0),
+      step4: Number(r.step4 || 0),
+      total: Number(r.step1 || 0) + Number(r.step2 || 0) + Number(r.step3 || 0) + Number(r.step4 || 0),
+    }));
+  }
+
 }

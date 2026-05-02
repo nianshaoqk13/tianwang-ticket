@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../common/prisma.service';
 import { EventsGateway } from '../common/events.gateway';
+import { NotifyService } from '../common/notify.service';
 import * as dayjs from 'dayjs';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class TicketsService {
   constructor(
     private prisma: PrismaService,
     private events: EventsGateway,
+    private notify: NotifyService,
   ) {}
 
   private genTicketNo() {
@@ -195,6 +197,9 @@ export class TicketsService {
 
     this.events.emitToAll('ticket:created', { ticketNo: ticket.ticketNo, title: ticket.title });
 
+    // 企业微信通知（异步，不阻塞主流程）
+    this.notify.notifyTicketCreated(ticket).catch(e => this.logger.error('notify error:', e));
+
     // 保存照片附件
     if (data.photos && Array.isArray(data.photos) && data.photos.length > 0) {
       for (const url of data.photos) {
@@ -305,6 +310,16 @@ export class TicketsService {
     // 同步设备状态（工单完成后设备恢复在线）
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
 
+    // 企业微信通知（完成也视为关闭）
+    if (newStatus === 'CLOSED') {
+      const fullTicket = await this.prisma.ticket.findUnique({
+        where: { id },
+        include: { assignee: { select: { realName: true } }, device: { select: { name: true, code: true } } },
+      });
+      const completedByUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { realName: true } });
+      if (fullTicket) this.notify.notifyTicketClosed(fullTicket, completedByUser?.realName).catch(e => this.logger.error('notify error:', e));
+    }
+
     return updated;
   }
 
@@ -321,6 +336,14 @@ export class TicketsService {
     });
 
     await this.prisma.operationLog.create({ data: { ticketId: id, userId, action: 'close', oldValue: old.status, newValue: 'CLOSED', remark: remark || '管理员手动关闭' } });
+
+    // 企业微信通知
+    const closedByUser = await this.prisma.user.findUnique({ where: { id: userId }, select: { realName: true } });
+    const fullTicket = await this.prisma.ticket.findUnique({
+      where: { id },
+      include: { assignee: { select: { realName: true } }, device: { select: { name: true, code: true } } },
+    });
+    if (fullTicket) this.notify.notifyTicketClosed(fullTicket, closedByUser?.realName).catch(e => this.logger.error('notify error:', e));
 
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
     return ticket;

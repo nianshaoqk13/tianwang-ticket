@@ -126,3 +126,41 @@
   color: #bbb;
   flex-shrink: 0;
 }
+
+/* 人员步骤明细 */
+.user-steps-list {
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #e8e8e8;
+}
+.user-step-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10rpx 0;
+}
+.user-step-row:last-child { border-bottom: none; }
+.user-step-name {
+  font-size: 26rpx;
+  color: #1a1a2e;
+  font-weight: 500;
+  flex-shrink: 0;
+  margin-right: 16rpx;
+}
+.user-step-nums {
+  display: flex;
+  gap: 12rpx;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.usn {
+  font-size: 22rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 8rpx;
+  font-weight: 500;
+}
+.usn.blue { background: rgba(52,152,219,.12); color: #3498db; }
+.usn.purple { background: rgba(155,89,182,.12); color: #9b59b6; }
+.usn.teal { background: rgba(26,188,156,.12); color: #1abc9c; }
+.usn.gold { background: rgba(243,156,18,.12); color: #f39c12; }
+.usn.total { background: #f5f6fa; color: #666; }
