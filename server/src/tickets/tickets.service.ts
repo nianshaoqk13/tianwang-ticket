@@ -825,7 +825,7 @@ export class TicketsService {
 
 
 
-  // ========== 重置建设工单步骤（删除某步数据，回退到该步） ==========
+  // ========== 重置建设工单步骤（删除该步数据，回退到上一步） ==========
   async resetStep(id: string, step: number, userId: string) {
     const ticket = await this.prisma.ticket.findUnique({ where: { id } });
     if (!ticket) throw new Error('工单不存在');
@@ -834,67 +834,67 @@ export class TicketsService {
     if (step < 1 || step > 4) throw new Error('步骤范围 1-4');
     if (step > ticket.currentStep && ticket.currentStep !== 0) throw new Error('不能删除未开始的步骤');
 
-    const now = new Date();
     const updateData: any = {};
 
-    // 清除该步及后续所有步骤的数据
-    for (let s = step; s <= 4; s++) {
-      switch (s) {
-        case 1:
-          updateData.step1Status = 'pending';
-          updateData.step1Remark = null;
-          updateData.step1BracketLength1 = null;
-          updateData.step1BracketLength2 = null;
-          updateData.step1BracketLength3 = null;
-          updateData.step1FlangeType = null;
-          updateData.step1BoxDirection = null;
-          updateData.step1Photos = null;
-          updateData.step1At = null;
-          break;
-        case 2:
-          updateData.step2Status = s === step ? null : 'pending';
-          updateData.step2CableMeters = null;
-          updateData.step2PowerType = null;
-          updateData.step2MeterNo = null;
-          updateData.step2ContactName = null;
-          updateData.step2ContactPhone = null;
-          updateData.step2Remark = null;
-          updateData.step2Photos = null;
-          updateData.step2At = null;
-          break;
-        case 3:
-          updateData.step3Status = s === step ? null : 'pending';
-          updateData.step3PoleType = null;
-          updateData.step3PoleCircumference = null;
-          updateData.step3ArmLength = null;
-          updateData.step3Remark = null;
-          updateData.step3Photos = null;
-          updateData.step3At = null;
-          if (ticket.deviceId) {
-            await this.prisma.device.update({ where: { id: ticket.deviceId }, data: { poleInstalled: false } });
-          }
-          break;
-        case 4:
-          updateData.step4Status = null;
-          updateData.step4IpAddress = null;
-          updateData.step4Photos = null;
-          updateData.step4At = null;
-          // 回退时清除关闭状态
-          updateData.status = 'IN_PROGRESS';
-          updateData.closedAt = null;
-          updateData.completedAt = null;
-          break;
-      }
+    // 只清除该步骤的数据
+    switch (step) {
+      case 1:
+        updateData.step1Status = 'pending';
+        updateData.step1Remark = null;
+        updateData.step1BracketLength1 = null;
+        updateData.step1BracketLength2 = null;
+        updateData.step1BracketLength3 = null;
+        updateData.step1FlangeType = null;
+        updateData.step1BoxDirection = null;
+        updateData.step1Photos = null;
+        updateData.step1At = null;
+        break;
+      case 2:
+        updateData.step2Status = null;
+        updateData.step2CableMeters = null;
+        updateData.step2PowerType = null;
+        updateData.step2MeterNo = null;
+        updateData.step2ContactName = null;
+        updateData.step2ContactPhone = null;
+        updateData.step2Remark = null;
+        updateData.step2Photos = null;
+        updateData.step2At = null;
+        break;
+      case 3:
+        updateData.step3Status = null;
+        updateData.step3PoleType = null;
+        updateData.step3PoleCircumference = null;
+        updateData.step3ArmLength = null;
+        updateData.step3Remark = null;
+        updateData.step3Photos = null;
+        updateData.step3At = null;
+        if (ticket.deviceId) {
+          await this.prisma.device.update({ where: { id: ticket.deviceId }, data: { poleInstalled: false } });
+        }
+        break;
+      case 4:
+        updateData.step4Status = null;
+        updateData.step4IpAddress = null;
+        updateData.step4Photos = null;
+        updateData.step4At = null;
+        // 回退时清除关闭状态
+        updateData.status = 'IN_PROGRESS';
+        updateData.closedAt = null;
+        updateData.completedAt = null;
+        break;
     }
 
-    // 回退 currentStep
-    updateData.currentStep = step;
-    if (step === 1) updateData.step1Status = 'pending';
+    // 回退到上一步
+    const prevStep = step - 1;
+    updateData.currentStep = prevStep >= 1 ? prevStep : 1;
+    if (prevStep >= 1) {
+      // 上一步保持已完成状态，不动
+    }
 
     const updated = await this.prisma.ticket.update({ where: { id }, data: updateData });
 
     await this.prisma.operationLog.create({
-      data: { ticketId: id, userId, action: `step${step}_reset`, newValue: JSON.stringify({ step, resetFrom: ticket.currentStep }) },
+      data: { ticketId: id, userId, action: `step${step}_reset`, newValue: JSON.stringify({ step, resetTo: prevStep }) },
     });
 
     if (ticket.deviceId) await this.syncDeviceStatus(ticket.deviceId);
