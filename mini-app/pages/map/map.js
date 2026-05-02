@@ -287,7 +287,7 @@ Page({
     if (!bounds) {
       this._boundsRetryCount = (this._boundsRetryCount || 0) + 1;
       if (this._boundsRetryCount <= 3) {
-        setTimeout(() => { if (this._loadSeq === seq) this._loadMarkers(forceShowLoading); }, 800);
+        setTimeout(() => { if (this._loadSeq === seq) this._loadMarkers(forceShowLoading); }, 350);
         return;
       }
       bounds = { swLat: 30.3, swLng: 106.4, neLat: 30.7, neLng: 106.8 };
@@ -448,7 +448,7 @@ Page({
             this._loadMarkers();
           },
         });
-      }, 800);
+      }, 350);
     }
   },
 
