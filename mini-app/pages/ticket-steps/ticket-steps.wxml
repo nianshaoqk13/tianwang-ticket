@@ -180,7 +180,6 @@
       </view>
       <view wx:if="{{!step2CableMeters && !step2PowerType && !step2Remark && step2Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="2">✏️ 编辑</button>
-      <button wx:if="currentStep === 3" class="btn-return" bindtap="resetStep" data-step="2">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第2步编辑表单 ===== -->
@@ -247,6 +246,7 @@
       <button wx:if="{{editStep !== 2}}" class="btn-primary" loading="{{submitting}}" data-step="2" bindtap="submitStep">完成第2步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="2" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 2}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
+      <button wx:if="{{editStep === 2 && currentStep > 2}}" class="btn-return" bindtap="resetStep" data-step="2">↩️ 返回上一步（回退到此步）</button>
     </view>
 
     <!-- ===== 第3步只读卡片 ===== -->
@@ -267,7 +267,6 @@
       </view>
       <view wx:if="{{!step3Remark && !step3PoleCircumference && !step3ArmLength && step3Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="3">✏️ 编辑</button>
-      <button wx:if="currentStep === 4" class="btn-return" bindtap="resetStep" data-step="3">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第3步编辑表单 ===== -->
@@ -324,6 +323,7 @@
       <button wx:if="{{editStep !== 3}}" class="btn-primary" loading="{{submitting}}" data-step="3" bindtap="submitStep">完成第3步，进入下一步</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="3" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 3}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
+      <button wx:if="{{editStep === 3 && currentStep > 3}}" class="btn-return" bindtap="resetStep" data-step="3">↩️ 返回上一步（回退到此步）</button>
     </view>
 
     <!-- ===== 第4步只读卡片 ===== -->
@@ -341,7 +341,6 @@
       </view>
       <view wx:if="{{!step4IpAddress && step4Photos.length === 0}}" class="empty-hint">暂无填写内容</view>
       <button class="btn-edit" bindtap="enterEdit" data-step="4">✏️ 编辑</button>
-      <button wx:if="currentStep === 0" class="btn-return" bindtap="resetStep" data-step="4">↩️ 返回上一步</button>
     </view>
 
     <!-- ===== 第4步编辑表单 ===== -->
@@ -377,6 +376,7 @@
       <button wx:if="{{editStep !== 4}}" class="btn-primary btn-finish" loading="{{submitting}}" data-step="4" bindtap="submitStep">完成全部步骤 🎉</button>
       <button wx:else class="btn-primary btn-save" loading="{{submitting}}" data-step="4" bindtap="submitStep">保存修改</button>
       <button wx:if="{{editStep === 4}}" class="btn-cancel" bindtap="cancelEdit">取消</button>
+      <button wx:if="{{editStep === 4 && currentStep === 0}}" class="btn-return" bindtap="resetStep" data-step="4">↩️ 返回上一步（回退到此步）</button>
     </view>
   </block>
 
