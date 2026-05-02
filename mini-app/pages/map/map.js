@@ -357,6 +357,9 @@ Page({
         };
       });
 
+      // 拖动中不更新 markers，避免跳动
+      if (this._isDragging) return;
+
       this._deviceMarkers = ms;
       this._lastFetchedBounds = bounds;
       this._isFirstLoad = false;
@@ -413,28 +416,40 @@ Page({
       if (e.type === 'begin') this._startPickPoll();
       else if (e.type === 'end') { this._stopPickPoll(); this._startPickPoll(); }
     }
-    if (e.type !== 'end') return;
-    if (e.region && e.region.swlocation && e.region.nelocation) {
+
+    // 记录视野 bounds
+    if (e.type === 'end' && e.region && e.region.swlocation && e.region.nelocation) {
       this._visibleBounds = {
         swLat: e.region.swlocation.latitude, swLng: e.region.swlocation.longitude,
         neLat: e.region.nelocation.latitude, neLng: e.region.nelocation.longitude,
       };
     }
+
     if (this.data.showDevicePanel) return;
-    if (this._zoomTimer) clearTimeout(this._zoomTimer);
-    this._zoomTimer = setTimeout(() => {
-      const ctx = wx.createMapContext('deviceMap', this);
-      ctx.getScale({
-        success: (r2) => {
-          const oldScale = this._currentScale;
-          this._currentScale = r2.scale || this._currentScale || 13;
-          if (oldScale !== this._currentScale) {
-            this._lastFetchedBounds = null;
-          }
-          this._loadMarkers();
-        },
-      });
-    }, 500);
+
+    // 拖动开始：标记正在拖动
+    if (e.type === 'begin' && e.causedBy === 'gesture') {
+      this._isDragging = true;
+    }
+
+    // 拖动结束：延迟更新 markers（停下来 800ms 后才刷新）
+    if (e.type === 'end') {
+      if (this._dragEndTimer) clearTimeout(this._dragEndTimer);
+      this._dragEndTimer = setTimeout(() => {
+        this._isDragging = false;
+        const ctx = wx.createMapContext('deviceMap', this);
+        ctx.getScale({
+          success: (r2) => {
+            const oldScale = this._currentScale;
+            this._currentScale = r2.scale || this._currentScale || 13;
+            if (oldScale !== this._currentScale) {
+              this._lastFetchedBounds = null;
+            }
+            this._loadMarkers();
+          },
+        });
+      }, 800);
+    }
   },
 
   _icon(status, currentStep) {
