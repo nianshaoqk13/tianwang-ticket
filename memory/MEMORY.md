@@ -1737,6 +1737,6 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 | mini-app/pages/ticket-list/ticket-list.js | onShow 自动刷新 |
 
 *最后更新: 2026-05-02 22:28 GMT+8
-*Git HEAD: 9a1f892
-*系统状态: 后端在线，员工分组+缓存清理已上线
-*小程序版本: v3.2.0
+*Git HEAD: a65b7c3
+*系统状态: 后端在线，员工分组+缓存清理+返回按钮修复已上线
+*小程序版本: v3.2.1
