@@ -384,6 +384,14 @@ Page({
         truncated: (result.total || 0) > ms.length,
         onlineCount:oc, faultCount:fc, offlineCount:ofc,
       });
+
+      // 选了项目/区域筛选后，自动居中到标记点
+      if ((this.data.filterProjectId || this.data.filterAreaId) && ms.length > 0 && !this._mapCentered) {
+        this._mapCentered = true;
+        const pts = ms.map(m => ({ latitude: m.latitude, longitude: m.longitude }));
+        const ctx = wx.createMapContext('deviceMap', this);
+        ctx.includePoints({ points: pts, padding: [60, 60, 60, 60] });
+      }
     } catch(e) {
       if (seq === this._loadSeq) {
         this.setData({ loading: false });
