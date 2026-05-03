@@ -48,10 +48,10 @@
       <view class="info-row"><text class="info-label">类型</text><text class="info-value">{{step1TypeLabel}}</text></view>
       <view wx:if="{{step1Remark}}" class="info-row"><text class="info-label">备注</text><text class="info-value">{{step1Remark}}</text></view>
       <view wx:if="{{step1Status === 'completed'}}">
+        <view wx:if="{{step1FlangeType}}" class="info-row"><text class="info-label">法兰类型</text><text class="info-value">{{step1FlangeType}}</text></view>
         <view wx:if="{{step1BracketLength1}}" class="info-row"><text class="info-label">支臂1长度</text><text class="info-value">{{step1BracketLength1}} m</text></view>
         <view wx:if="{{step1BracketLength2}}" class="info-row"><text class="info-label">支臂2长度</text><text class="info-value">{{step1BracketLength2}} m</text></view>
         <view wx:if="{{step1BracketLength3}}" class="info-row"><text class="info-label">支臂3长度</text><text class="info-value">{{step1BracketLength3}} m</text></view>
-        <view wx:if="{{step1FlangeType}}" class="info-row"><text class="info-label">法兰类型</text><text class="info-value">{{step1FlangeType}}</text></view>
         <view wx:if="{{step1BoxDirection}}" class="info-row"><text class="info-label">箱子方向</text><text class="info-value">{{step1BoxDirection}}</text></view>
       </view>
       <view wx:if="{{step1Status === 'baogan' && step1PoleCircumference}}" class="info-row"><text class="info-label">抱杆周长</text><text class="info-value">{{step1PoleCircumference}} cm</text></view>
@@ -83,20 +83,8 @@
         </picker>
       </view>
 
-      <!-- 基础完成：支臂+法兰+箱子 -->
+      <!-- 基础完成：法兰+支臂+箱子 -->
       <block wx:if="{{step1Status === 'completed'}}">
-        <view class="form-item">
-          <text class="form-label">支臂1长度 (m)</text>
-          <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
-        </view>
-        <view class="form-item">
-          <text class="form-label">支臂2长度 (m)</text>
-          <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
-        </view>
-        <view class="form-item">
-          <text class="form-label">支臂3长度 (m)</text>
-          <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
-        </view>
         <view class="form-item">
           <text class="form-label">法兰类型</text>
           <picker mode="selector" range="{{flangeTypeOptions}}" bindchange="onFlangeTypeChange">
@@ -105,6 +93,18 @@
               <text class="picker-arrow">▼</text>
             </view>
           </picker>
+        </view>
+        <view wx:if="{{step1FlangeType === '球机法兰' || step1FlangeType === '双法兰' || step1FlangeType === '三法兰'}}" class="form-item">
+          <text class="form-label">支臂1长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
+        </view>
+        <view wx:if="{{step1FlangeType === '双法兰' || step1FlangeType === '三法兰'}}" class="form-item">
+          <text class="form-label">支臂2长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
+        </view>
+        <view wx:if="{{step1FlangeType === '三法兰'}}" class="form-item">
+          <text class="form-label">支臂3长度 (m)</text>
+          <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
         </view>
         <view class="form-item">
           <text class="form-label">箱子方向</text>

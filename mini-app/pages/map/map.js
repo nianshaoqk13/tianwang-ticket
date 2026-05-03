@@ -549,7 +549,7 @@ Page({
     const stepNames = ['', '基础', '放线', '立杆', '安装调试'];
     const statusText = { pending: '待完成', completed: '已完成', skipped: '已跳过' };
     const powerText = { open_meter: '开表', negotiate: '协商用电', other: '其他' };
-    const flangeText = { '90度双法兰': '90°双法兰', '180度双法兰': '180°双法兰', '270度三法兰': '270°三法兰' };
+    const flangeText = { '球机法兰': '球机法兰', '双法兰': '双法兰', '三法兰': '三法兰', '90度双法兰': '90°双法兰', '180度双法兰': '180°双法兰', '270度三法兰': '270°三法兰' };
 
     for (let i = 1; i <= 4; i++) {
       const s = ticket['step' + i + 'Status'];

@@ -20,7 +20,7 @@ Page({
     step1BoxDirection: '',
     step1PoleCircumference: '',
     step1TypeOptions: ['基础完成', '壁挂', '抱杆'],
-    flangeTypeOptions: ['90度双法兰', '180度双法兰', '270度三法兰'],
+    flangeTypeOptions: ['球机法兰', '双法兰', '三法兰'],
     boxDirectionOptions: ['90度', '180度'],
     step2PowerTypeIdx: 0,
 
@@ -467,7 +467,16 @@ Page({
   },
 
   onFlangeTypeChange(e) {
-    this.setData({ step1FlangeType: this.data.flangeTypeOptions[e.detail.value] });
+    const flangeType = this.data.flangeTypeOptions[e.detail.value];
+    const update = { step1FlangeType: flangeType };
+    // 球机法兰只有1个支臂，双法兰2个，三法兰3个 — 清除多余的
+    if (flangeType === '球机法兰') {
+      update.step1BracketLength2 = '';
+      update.step1BracketLength3 = '';
+    } else if (flangeType === '双法兰') {
+      update.step1BracketLength3 = '';
+    }
+    this.setData(update);
   },
 
   onBoxDirectionChange(e) {
