@@ -436,6 +436,29 @@ Page({
     this._cleanTempFile(removed);
     this._saveStepPhotos(stepField);
   },
+  // 标注照片
+  annotatePhoto(e) {
+    const field = e.currentTarget.dataset.field;
+    const idx = e.currentTarget.dataset.idx;
+    const photos = this.data[field];
+    if (!photos || idx >= photos.length) return;
+    const src = photos[idx];
+    // 注册回调
+    const self = this;
+    getApp().globalData._annotateCallback = function(newPath, photoIdx, stepField) {
+      const f = stepField || field;
+      const arr = [...self.data[f]];
+      if (photoIdx >= 0 && photoIdx < arr.length) {
+        arr[photoIdx] = newPath;
+        self.setData({ [f]: arr });
+        self._saveStepPhotos(f);
+      }
+    };
+    wx.navigateTo({
+      url: '/pages/photo-annotate/photo-annotate?src=' + encodeURIComponent(src) + '&idx=' + idx + '&field=' + field
+    });
+  },
+
 
   // 清理临时文件
   _cleanTempFile(path) {

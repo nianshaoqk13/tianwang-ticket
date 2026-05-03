@@ -362,6 +362,20 @@
   justify-content: center;
   z-index: 10;
 }
+.photo-edit {
+  position: absolute;
+  top: -10rpx;
+  left: -10rpx;
+  width: 36rpx;
+  height: 36rpx;
+  background: #409eff;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18rpx;
+}
 
 .photo-add {
   width: 180rpx;

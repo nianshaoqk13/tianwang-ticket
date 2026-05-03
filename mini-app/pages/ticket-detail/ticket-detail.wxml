@@ -170,6 +170,7 @@
         <view wx:for="{{completePhotos}}" wx:key="index" class="photo-item">
           <image src="{{item}}" mode="aspectFill" bindtap="previewCompletePhoto" data-src="{{item}}" />
           <view class="photo-remove" data-idx="{{index}}" bindtap="removeCompletePhoto">✕</view>
+          <view class="photo-edit" data-idx="{{index}}" bindtap="annotatePhoto">✏️</view>
         </view>
         <view wx:if="{{completePhotos.length < 9}}" class="photo-btn" bindtap="takeCompletePhoto">
           <text class="photo-btn-icon">📷</text>

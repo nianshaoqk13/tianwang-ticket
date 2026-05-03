@@ -1,0 +1,47 @@
+<!--pages/photo-annotate/photo-annotate.wxml-->
+<view class="annotate-page">
+  <!-- 工具栏 -->
+  <view class="toolbar">
+    <scroll-view scroll-x class="color-bar">
+      <view wx:for="{{colors}}" wx:key="index"
+        class="color-dot {{currentColor === item ? 'active' : ''}}"
+        style="background: {{item}}"
+        data-color="{{item}}" bindtap="pickColor"></view>
+    </scroll-view>
+    <view class="width-bar">
+      <view wx:for="{{widths}}" wx:key="index"
+        class="width-btn {{currentWidth === item.value ? 'active' : ''}}"
+        data-width="{{item.value}}" bindtap="pickWidth">
+        <view class="width-preview" style="width:{{item.value}}px;height:{{item.value}}px;background:{{currentColor}}"></view>
+        <text class="width-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 画布区域 -->
+  <view class="canvas-area" style="height:{{canvasH}}px;">
+    <canvas type="2d" id="draw-canvas"
+      class="draw-canvas"
+      style="width:{{canvasW}}px;height:{{canvasH}}px;"
+      disable-scroll="true"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"></canvas>
+  </view>
+
+  <!-- 底部操作栏 -->
+  <view class="bottom-bar">
+    <view class="action-btn" bindtap="undoDraw">
+      <text class="action-icon">↩️</text>
+      <text class="action-text">撤销</text>
+    </view>
+    <view class="action-btn" bindtap="clearCanvas">
+      <text class="action-icon">🗑️</text>
+      <text class="action-text">清除</text>
+    </view>
+    <view class="action-btn save-btn" bindtap="saveAnnotated">
+      <text class="action-icon">💾</text>
+      <text class="action-text">保存</text>
+    </view>
+  </view>
+</view>

@@ -143,6 +143,7 @@
           <view wx:for="{{step1Photos}}" wx:key="index" class="photo-item">
             <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
             <view class="photo-remove" data-field="step1Photos" data-idx="{{index}}" bindtap="removePhoto">✕</view>
+            <view class="photo-edit" data-field="step1Photos" data-idx="{{index}}" bindtap="annotatePhoto">✏️</view>
           </view>
           <view wx:if="{{step1Photos.length < 9}}" class="photo-btn" data-field="step1Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
@@ -231,6 +232,7 @@
           <view wx:for="{{step2Photos}}" wx:key="index" class="photo-item">
             <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
             <view class="photo-remove" data-field="step2Photos" data-idx="{{index}}" bindtap="removePhoto">✕</view>
+            <view class="photo-edit" data-field="step2Photos" data-idx="{{index}}" bindtap="annotatePhoto">✏️</view>
           </view>
           <view wx:if="{{step2Photos.length < 9}}" class="photo-btn" data-field="step2Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
@@ -308,6 +310,7 @@
           <view wx:for="{{step3Photos}}" wx:key="index" class="photo-item">
             <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
             <view class="photo-remove" data-field="step3Photos" data-idx="{{index}}" bindtap="removePhoto">✕</view>
+            <view class="photo-edit" data-field="step3Photos" data-idx="{{index}}" bindtap="annotatePhoto">✏️</view>
           </view>
           <view wx:if="{{step3Photos.length < 9}}" class="photo-btn" data-field="step3Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>
@@ -361,6 +364,7 @@
           <view wx:for="{{step4Photos}}" wx:key="index" class="photo-item">
             <image src="{{item}}" mode="aspectFill" bindtap="previewImage" data-src="{{item}}" />
             <view class="photo-remove" data-field="step4Photos" data-idx="{{index}}" bindtap="removePhoto">✕</view>
+            <view class="photo-edit" data-field="step4Photos" data-idx="{{index}}" bindtap="annotatePhoto">✏️</view>
           </view>
           <view wx:if="{{step4Photos.length < 9}}" class="photo-btn" data-field="step4Photos" bindtap="takePhoto">
             <text class="photo-btn-icon">📷</text>

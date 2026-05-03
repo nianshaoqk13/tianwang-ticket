@@ -379,6 +379,25 @@ Page({
     return null;
   },
 
+  // 标注照片
+  annotatePhoto(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const photos = this.data.completePhotos || [];
+    if (!photos || idx >= photos.length) return;
+    const src = photos[idx];
+    const self = this;
+    getApp().globalData._annotateCallback = function(newPath, photoIdx) {
+      const arr = [...(self.data.completePhotos || [])];
+      if (photoIdx >= 0 && photoIdx < arr.length) {
+        arr[photoIdx] = newPath;
+        self.setData({ completePhotos: arr });
+      }
+    };
+    wx.navigateTo({
+      url: '/pages/photo-annotate/photo-annotate?src=' + encodeURIComponent(src) + '&idx=' + idx
+    });
+  },
+
   removeCompletePhoto(e) {
     const p = [...this.data.completePhotos];
     const removed = p.splice(e.currentTarget.dataset.idx, 1)[0];

@@ -1,0 +1,110 @@
+/* pages/photo-annotate/photo-annotate.wxss */
+.annotate-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #1a1a2e;
+}
+
+/* 工具栏 */
+.toolbar {
+  padding: 12rpx 16rpx;
+  background: #16213e;
+  border-bottom: 1rpx solid #2a2a4a;
+}
+.color-bar {
+  white-space: nowrap;
+  padding: 8rpx 0;
+}
+.color-dot {
+  display: inline-block;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 50%;
+  margin-right: 16rpx;
+  border: 3rpx solid #444;
+  vertical-align: middle;
+}
+.color-dot.active {
+  border-color: #fff;
+  box-shadow: 0 0 12rpx rgba(255,255,255,0.6);
+  transform: scale(1.15);
+}
+.width-bar {
+  display: flex;
+  gap: 24rpx;
+  padding: 8rpx 0;
+}
+.width-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 8rpx;
+  background: #2a2a4a;
+}
+.width-btn.active {
+  background: #409eff;
+}
+.width-preview {
+  border-radius: 50%;
+}
+.width-label {
+  font-size: 22rpx;
+  color: #ccc;
+}
+.width-btn.active .width-label {
+  color: #fff;
+}
+
+/* 画布区域 */
+.canvas-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8rpx;
+  overflow: hidden;
+}
+.draw-canvas {
+  background: transparent;
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 20rpx 30rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  background: #16213e;
+  border-top: 1rpx solid #2a2a4a;
+}
+.action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12rpx 32rpx;
+  border-radius: 12rpx;
+  background: #2a2a4a;
+}
+.action-btn:active {
+  background: #3a3a5a;
+}
+.save-btn {
+  background: #409eff;
+}
+.save-btn:active {
+  background: #66b1ff;
+}
+.action-icon {
+  font-size: 36rpx;
+}
+.action-text {
+  font-size: 22rpx;
+  color: #ccc;
+  margin-top: 4rpx;
+}
+.save-btn .action-text {
+  color: #fff;
+}

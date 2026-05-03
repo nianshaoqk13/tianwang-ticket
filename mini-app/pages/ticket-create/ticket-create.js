@@ -399,5 +399,25 @@ Page({
         });
       }
     } catch(e) { console.error('Error:', e); }
-  }
+  },
+
+  // 标注照片
+  annotatePhoto(e) {
+    const idx = e.currentTarget.dataset.idx;
+    const photos = this.data.photos || [];
+    if (!photos || idx >= photos.length) return;
+    const src = photos[idx];
+    const self = this;
+    getApp().globalData._annotateCallback = function(newPath, photoIdx) {
+      const arr = [...(self.data.photos || [])];
+      if (photoIdx >= 0 && photoIdx < arr.length) {
+        arr[photoIdx] = newPath;
+        self.setData({ photos: arr });
+      }
+    };
+    wx.navigateTo({
+      url: '/pages/photo-annotate/photo-annotate?src=' + encodeURIComponent(src) + '&idx=' + idx
+    });
+  },
+
 });
