@@ -725,7 +725,7 @@ export class TicketsService {
         } else if (!isEdit) {
           updateData.step1Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
-        updateData.step1At = now;
+        if (!isEdit) updateData.step1At = now;
         if (!isEdit) {
           updateData.currentStep = 2;
           updateData.step2Status = 'pending';
@@ -746,7 +746,7 @@ export class TicketsService {
         } else if (!isEdit) {
           updateData.step2Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
-        updateData.step2At = now;
+        if (!isEdit) updateData.step2At = now;
         if (!isEdit) {
           updateData.currentStep = 3;
           updateData.step3Status = 'pending';
@@ -779,7 +779,7 @@ export class TicketsService {
         } else if (!isEdit) {
           updateData.step3Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
-        updateData.step3At = now;
+        if (!isEdit) updateData.step3At = now;
         if (!isEdit) {
           updateData.currentStep = 4;
           updateData.step4Status = 'pending';
@@ -802,7 +802,7 @@ export class TicketsService {
         } else if (!isEdit) {
           updateData.step4Photos = data.photos ? JSON.stringify(data.photos) : null;
         }
-        updateData.step4At = now;
+        if (!isEdit) updateData.step4At = now;
         if (!isEdit) {
           updateData.currentStep = 0; // 全部完成
           updateData.status = 'CLOSED'; updateData.closedAt = new Date();

@@ -1,3 +1,4 @@
+ 
 // pages/photo-annotate/photo-annotate.js
 const app = getApp();
 
@@ -79,7 +80,17 @@ Page({
       this._canvas = canvas;
       this._ctx = ctx;
       this._paths = [];
-      this._drawBackground();
+      // 预加载背景图
+      const bgImg = canvas.createImage();
+      bgImg.onload = () => {
+        this._bgImage = bgImg;
+        this._drawBackground();
+      };
+      bgImg.onerror = () => {
+        console.error('[Annotate] background image load failed');
+        this._drawBackground();
+      };
+      bgImg.src = this.data.imageSrc;
     });
   },
 
@@ -87,13 +98,9 @@ Page({
     const ctx = this._ctx;
     if (!ctx) return;
     ctx.clearRect(0, 0, this.data.canvasW, this.data.canvasH);
-    // 棋盘格背景表示透明
-    const size = 10;
-    for (let y = 0; y < this.data.canvasH; y += size) {
-      for (let x = 0; x < this.data.canvasW; x += size) {
-        ctx.fillStyle = ((x / size + y / size) % 2 === 0) ? '#f0f0f0' : '#e0e0e0';
-        ctx.fillRect(x, y, size, size);
-      }
+    // 画原图作为背景
+    if (this._bgImage) {
+      ctx.drawImage(this._bgImage, 0, 0, this.data.canvasW, this.data.canvasH);
     }
   },
 
@@ -263,3 +270,4 @@ Page({
     });
   },
 });
+
