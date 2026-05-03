@@ -1,5 +1,5 @@
 const API_BASE = 'https://yxtx.cxnnn.cn/api';
-const CURRENT_VERSION = '3.2.27';
+const CURRENT_VERSION = '3.2.28';
 
 App({
   globalData: {
@@ -63,9 +63,10 @@ App({
         if (res.hasUpdate) {
           console.log('[Update] onShow: 发现新版本');
           um.onUpdateReady(() => {
+            const note = this.updateNotes[CURRENT_VERSION] || '本次更新包含功能优化';
             wx.showModal({
-              title: '发现新版本',
-              content: '新版本已下载，重启后生效',
+              title: '🆕 v' + CURRENT_VERSION + ' 已就绪',
+              content: note,
               confirmText: '立即重启',
               cancelText: '稍后',
               success: (r) => { if (r.confirm) um.applyUpdate(); },
