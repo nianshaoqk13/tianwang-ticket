@@ -543,3 +543,22 @@ function today() {
 **根因：** joinCluster 让微信原生渲染层处理聚合，但 1800+ 个 marker 的初始化和聚合计算本身就很大，原生层不一定比服务端聚合更高效
 **修复：** 改回服务端聚合（zoom 自适应网格），服务端最多返回 200 个 marker（已聚合），前端加请求缓存+拖动防抖
 
+### 坑 40：WXML self-closing 标签与检查脚本（2026-05-03 新增）
+**症状：** WXML 标签平衡检查报错 "canvas 1 opens vs 0 closes"
+**根因：** `<canvas type="2d" id="wm-canvas" ... />` 是合法的 self-closing 写法，但正则 `/<canvas[\s>]/` 匹配到了开始标签，`/<\/canvas>/` 找不到结束标签
+**修复：** 检查脚本应排除 self-closing 标签（以 `/>` 结尾），或只检查需要闭合的标签（view/block/scroll-view 等）
+
+### 坑 41：JS 文件方法插入不能用 rfind（2026-05-03 新增）
+**症状：** 往 JS 文件末尾插入方法后语法报错 "Unexpected identifier"
+**根因：** `rfind('});')` 找到的可能是嵌套的 `});`（如 Page({}) 的闭合），而非最后一个方法的闭合。插入位置错误导致方法被插入到函数体内部而非对象属性层
+**修复：** 用 brace counting 找到目标方法的精确结束位置，或找到前一个方法名后用正则定位
+
+### 坑 42：跨页面回调机制注意事项（2026-05-03 新增）
+**症状：** 标注页面保存后，上一页照片没有替换
+**根因：** 回调函数没有正确注册，或闭包中 `this` 指向错误
+**修复：** 用 `const self = this` 保存页面实例引用，回调中用 `self.setData()` 更新。回调用 `app.globalData._annotateCallback` 传递，用完后置 null 防止重复触发
+
+### 坑 43：更新弹窗需要覆盖所有触发场景（2026-05-03 新增）
+**症状：** 更新后弹窗显示"本次更新包含性能优化和bug修复"，不是实际内容
+**根因：** app.js 中 `onShow` 的 `updateManager.onUpdateReady` 弹窗写死了通用文案，没有读 updateNotes
+**修复：** 所有更新弹窗（`_checkUpdateNotes` + `onShow` 的 `onUpdateReady`）都改为读 `updateNotes[CURRENT_VERSION]`，fallback 也要有意义
