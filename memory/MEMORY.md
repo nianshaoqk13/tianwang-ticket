@@ -1754,9 +1754,11 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - 所有拍照页面（建设步骤/工单详情/创建工单）照片左上角加 ✏️ 编辑按钮
 - 保存后自动替换原照片，通过 globalData 回调通知上一页
 
-#### 3. 更新日志优化
+#### 3. 更新日志优化（多轮迭代）
 - 更新弹窗显示实际更新内容，不再用"性能优化和bug修复"通用文案
 - 首次进入弹窗 + onShow 检测到新版本弹窗都改为显示 updateNotes 内容
+- **关键坑**：upload-miniapp.sh 自动更新 CURRENT_VERSION 但不更新 updateNotes 的 key，导致版本号不一致走 fallback
+- **修复**：upload-miniapp.sh 新增 grep+sed 自动同步 updateNotes 的第一个 key
 
 ### 涉及文件
 | 类别 | 文件数 | 改动 |
@@ -1770,6 +1772,8 @@ dd8e1ad fix: 修复编译错误 — users方法名匹配+auth参数修复+异常
 - JS 方法插入用 brace counting 找准确位置，不能用 rfind('});')
 - 跨页面回调用 globalData，用完必须清除
 - 更新弹窗要覆盖所有触发场景（首次进入+onShow检测）
+- upload-miniapp.sh 必须同步 CURRENT_VERSION 和 updateNotes 的 key，否则更新弹窗永远走 fallback
+- grep -oP 的 \K 在某些 Linux 不可用，用 grep -A1 | grep -oP | tr -d | head -1 链式管道
 
 ---
 
