@@ -94,15 +94,15 @@
             </view>
           </picker>
         </view>
-        <view wx:if="{{step1FlangeType === '球机法兰' || step1FlangeType === '双法兰' || step1FlangeType === '三法兰'}}" class="form-item">
+        <view wx:if="{{step1FlangeType}}" class="form-item">
           <text class="form-label">支臂1长度 (m)</text>
           <input class="input-field" type="digit" placeholder="请输入支臂1长度" data-field="step1BracketLength1" value="{{step1BracketLength1}}" bindinput="onInput" />
         </view>
-        <view wx:if="{{step1FlangeType === '双法兰' || step1FlangeType === '三法兰'}}" class="form-item">
+        <view wx:if="{{step1FlangeType === '90度双法兰' || step1FlangeType === '180度双法兰' || step1FlangeType === '270度三法兰'}}" class="form-item">
           <text class="form-label">支臂2长度 (m)</text>
           <input class="input-field" type="digit" placeholder="请输入支臂2长度" data-field="step1BracketLength2" value="{{step1BracketLength2}}" bindinput="onInput" />
         </view>
-        <view wx:if="{{step1FlangeType === '三法兰'}}" class="form-item">
+        <view wx:if="{{step1FlangeType === '270度三法兰'}}" class="form-item">
           <text class="form-label">支臂3长度 (m)</text>
           <input class="input-field" type="digit" placeholder="请输入支臂3长度" data-field="step1BracketLength3" value="{{step1BracketLength3}}" bindinput="onInput" />
         </view>
