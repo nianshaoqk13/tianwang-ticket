@@ -1,5 +1,5 @@
 const API_BASE = 'https://yxtx.cxnnn.cn/api';
-const CURRENT_VERSION = '3.2.28';
+const CURRENT_VERSION = '3.2.29';
 
 App({
   globalData: {
@@ -10,7 +10,7 @@ App({
 
   // 更新日志 —— 每次发版在这里写更新内容，只显示一次
   updateNotes: {
-    '3.2.27': '1. 照片标注：拍照后可涂鸦标注，圈画重点位置 2. 支臂优化：法兰类型改为球机/90度双/180度双/270度三 3. 支臂自适应：选法兰类型后自动显示对应数量的支臂输入',
+    '3.2.28': '1. 照片标注：拍照后可涂鸦标注，圈画重点位置 2. 支臂优化：法兰类型改为球机/90度双/180度双/270度三 3. 支臂自适应：选法兰类型后自动显示对应数量的支臂输入',
     '3.2.24': '1. 法兰类型移到支臂上面 2. 新增球机法兰选项 3. 支臂数量根据法兰类型自动变化',
   },
 
@@ -38,7 +38,7 @@ App({
         updateManager.onUpdateReady(() => {
           wx.showModal({
             title: '发现新版本',
-            content: '新版本已下载，重启后生效',
+            content: this.updateNotes[CURRENT_VERSION] || '新版本已就绪，重启后生效',
             confirmText: '立即重启',
             cancelText: '稍后',
             success: (res) => {
@@ -102,7 +102,7 @@ App({
       const lastSeen = wx.getStorageSync('lastSeenVersion');
       console.log('[UpdateNotes] current:', CURRENT_VERSION, 'lastSeen:', lastSeen);
       if (lastSeen !== CURRENT_VERSION) {
-        const note = this.updateNotes[CURRENT_VERSION] || '本次更新包含性能优化和bug修复。';
+        const note = this.updateNotes[CURRENT_VERSION] || '本次更新包含功能优化';
         wx.showModal({
           title: '🆕 v' + CURRENT_VERSION + ' 更新内容',
           content: note,
