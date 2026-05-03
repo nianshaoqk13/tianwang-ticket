@@ -34,7 +34,7 @@ APP_JS="$MINI_APP/app.js"
 if [ -f "$APP_JS" ]; then
     sed -i "s/CURRENT_VERSION = '[0-9]*\.[0-9]*\.[0-9]*'/CURRENT_VERSION = '${VERSION}'/" "$APP_JS"
     # 同步更新 updateNotes 中最新版本的 key（第一个 key）
-    OLD_KEY=$(grep -oP "updateNotes:\s*\{\s*'\K[0-9]+\.[0-9]+\.[0-9]+" "$APP_JS" | head -1)
+    OLD_KEY=$(grep -A1 'updateNotes' "$APP_JS" | grep -oP "'[0-9]+\.[0-9]+\.[0-9]+'" | tr -d "'" | head -1)
     if [ -n "$OLD_KEY" ] && [ "$OLD_KEY" != "$VERSION" ]; then
         sed -i "0,/'${OLD_KEY}':/s/'${OLD_KEY}':/'${VERSION}':/" "$APP_JS"
         echo "  ✅ updateNotes key: ${OLD_KEY} → ${VERSION}"
